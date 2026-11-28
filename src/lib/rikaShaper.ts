@@ -3,7 +3,7 @@ import createHarfBuzz from 'harfbuzzjs/hb.js'
 // @ts-expect-error harfbuzzjs wrapper without TS declarations
 import hbjs from 'harfbuzzjs/hbjs.js'
 
-export type RikaFontId = 'rakkas' | 'aref-regular' | 'aref-bold' | 'badeen'
+export type RikaFontId = 'aref-regular' | 'aref-bold'
 export type TextAlignOption = 'center' | 'right'
 
 export interface RikaFontMeta {
@@ -17,36 +17,20 @@ export interface RikaFontMeta {
 
 export const RIKA_FONTS: RikaFontMeta[] = [
   {
-    id: 'rakkas',
-    name: 'Celî Rik\'a (Rakkas)',
-    subtitle: 'Büyük boy levha ve başlıklar için pürüzsüz Osmanlı/Mısır Celî Rik\'a hattı',
-    url: '/fonts/RakkasOttoman-Regular.ttf',
-    cssFamily: "'RakkasOttoman', serif",
-    cssWeight: 400,
-  },
-  {
     id: 'aref-regular',
-    name: 'Klasik Rik\'a (İnce)',
-    subtitle: 'Geleneksel el yazısı ve meşk üslubunda klasik Rik\'a (Aref Ruqaa v1.008)',
+    name: 'İnce Rik\'a',
+    subtitle: 'Klasik el yazısı ve meşk üslubunda Rik\'a hattı',
     url: '/fonts/ArefRuqaaOttoman-Regular.ttf',
     cssFamily: "'RikaOttoman', serif",
     cssWeight: 400,
   },
   {
     id: 'aref-bold',
-    name: 'Klasik Rik\'a (Kalın)',
-    subtitle: 'Dolgun kamış kalem ağzıyla klasik el yazısı Rik\'a (Aref Ruqaa Bold v1.008)',
+    name: 'Kalın Rik\'a',
+    subtitle: 'Dolgun kamış kalem ağzıyla Rik\'a hattı',
     url: '/fonts/ArefRuqaaOttoman-Bold.ttf',
     cssFamily: "'RikaOttoman', serif",
     cssWeight: 700,
-  },
-  {
-    id: 'badeen',
-    name: 'İstif Rik\'a (Badeen)',
-    subtitle: 'Keskin ve tok kalem hareketleriyle dekoratif levha Rik\'ası',
-    url: '/fonts/BadeenOttoman-Regular.ttf',
-    cssFamily: "'BadeenOttoman', serif",
-    cssWeight: 400,
   },
 ]
 
@@ -387,7 +371,7 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     minHeight = 420,
   } = options
 
-  const fontEntry = loadedFonts[fontId] ?? loadedFonts.rakkas
+  const fontEntry = loadedFonts[fontId] ?? loadedFonts['aref-regular']
   if (!hbInstance || !fontEntry || !text.trim()) {
     return {
       width: minWidth,

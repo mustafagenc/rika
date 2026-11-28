@@ -46,15 +46,10 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
   const inkCtx = inkLayer.getContext('2d')!
   inkCtx.scale(scaleMultiplier, scaleMultiplier)
   inkCtx.fillStyle = inkColor
-  inkCtx.strokeStyle = inkColor
-  inkCtx.lineWidth = 0.35
-  inkCtx.lineJoin = 'round'
-  inkCtx.lineCap = 'round'
 
   for (const glyph of doc.glyphs) {
     const path2d = new Path2D(glyph.d)
     inkCtx.fill(path2d)
-    inkCtx.stroke(path2d)
   }
 
   ctx.save()
@@ -101,7 +96,7 @@ export function exportAsSvg(config: ExportConfig): void {
   const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}" shape-rendering="geometricPrecision">
   <title>Rik'a Hat Levhası</title>
-${bgElement}  <g fill="${inkColor}" stroke="${inkColor}" stroke-width="0.35" stroke-linejoin="round" stroke-linecap="round">
+${bgElement}  <g fill="${inkColor}">
 ${pathsXml}
   </g>
 </svg>

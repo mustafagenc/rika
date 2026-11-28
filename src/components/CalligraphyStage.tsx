@@ -139,14 +139,8 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
                 </g>
               )}
 
-              {/* Tamamlanmış ve anlık çizilen harfler (mikro kenar kaynaştırma ile bitişme izlerini pürüzsüzleştirir) */}
-              <g
-                fill={inkColor}
-                stroke={inkColor}
-                strokeWidth="0.35"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              >
+              {/* Tamamlanmış ve anlık çizilen harfler */}
+              <g fill={inkColor}>
                 {doc.glyphs.map((g) => {
                   if (!isAnimating && animProgress >= 1) {
                     return <path key={g.id} d={g.d} />

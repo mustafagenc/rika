@@ -149,24 +149,24 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBa
           <button
             type="button"
             onClick={() => setPreviewRikaOnKeys(false)}
-            className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+            className={`px-2.5 py-0.5 rounded cursor-pointer transition-colors ${
               !previewRikaOnKeys
                 ? 'bg-[#c69c53] text-[#181310] font-semibold'
                 : 'text-[#9e8f7b] hover:text-[#e4d6c0]'
             }`}
           >
-            Okunaklı (Nesih)
+            Nesih
           </button>
           <button
             type="button"
             onClick={() => setPreviewRikaOnKeys(true)}
-            className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+            className={`px-2.5 py-0.5 rounded cursor-pointer transition-colors ${
               previewRikaOnKeys
                 ? 'bg-[#c69c53] text-[#181310] font-semibold'
                 : 'text-[#9e8f7b] hover:text-[#e4d6c0]'
             }`}
           >
-            Rik&apos;a Harf
+            Rik&apos;a
           </button>
         </div>
       </div>
