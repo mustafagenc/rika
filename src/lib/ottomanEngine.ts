@@ -189,11 +189,14 @@ function joinStemAndSuffix(otaStem: string, otaSuffix: string): string {
 }
 
 /**
- * Sözlükte bulunmayan Türkçe kelimeler için ünlü uyumlu fonetik-imlâ dönüşümü
+ * Sözlükte bulunmayan Türkçe kelimeler için ünlü uyumlu fonetik-imlâ dönüşümü.
+ * Arap/Osmanlı imlâsında şeddeli (çift) ünsüzler iki ayrı harf olarak yazılmaz (ör. mm -> م, yy -> ی, ll -> ل).
  */
 export function phoneticTurkishToOttoman(word: string): string {
   if (!word) return ''
-  const w = toTurkishLower(word)
+  // Çift (şeddeli) ünsüzleri tek ünsüze indirge (mm -> m, yy -> y, ll -> l vb.)
+  const rawLower = toTurkishLower(word)
+  const w = rawLower.replace(/([bcçdfgğhjklmnprsştvyz])\1+/g, '$1')
   let out = ''
 
   for (let i = 0; i < w.length; i++) {
@@ -220,17 +223,20 @@ export function phoneticTurkishToOttoman(word: string): string {
         out += 'ا'
       } else if (isLast) {
         out += 'ه'
-      } else {
-        // Osmanlıcada kelime içi 'e' çoğunlukla yazılmaz; açık hece sonunda okutucu ه konmaz (bitişmeyi kesmemek için)
-        out += ''
       }
       continue
     }
     if (ch === 'ı' || ch === 'i' || ch === 'î') {
+      // Kendinden önce veya sonra 'y' varsa ikinci bir 'ی' üretme (ör. seyyid -> سید, iyi -> ایی)
+      if (prev === 'y' || (!isLast && next === 'y')) {
+        if (isFirst) out += 'ا'
+        continue
+      }
       out += isFirst ? 'اي' : 'ى'
       continue
     }
     if (ch === 'o' || ch === 'ö' || ch === 'u' || ch === 'ü' || ch === 'û') {
+      if (prev === 'v') continue
       out += isFirst ? 'او' : 'و'
       continue
     }
@@ -372,15 +378,20 @@ export function convertTurkishWordToOttoman(rawWord: string): string {
     }
   }
 
-  // 4. Sözlükte olmayan kelime için ek ayırıp kökü fonetik çevirme (ör. özel isim + ek: Ahmet'ten -> احمددن / مينه دن)
-  for (const rule of NOMINAL_SUFFIX_RULES) {
-    for (const ending of rule.endings) {
-      if (cleaned.length >= ending.length + 3 && cleaned.endsWith(ending)) {
-        const rawStem = cleaned.slice(0, cleaned.length - ending.length)
-        const back = isBackWord(rawStem)
-        const stemOta = phoneticTurkishToOttoman(rawStem)
-        const suffixOta = normalizeOttomanYeh(rule.render(back))
-        return joinStemAndSuffix(stemOta, suffixOta)
+  // 4. Kesme işaretiyle ayrılmış özel isim ekleri (ör. Ahmet'ten -> احمددن, İzmir'de -> ازميرده)
+  if (rawWord.includes("'") || rawWord.includes('’')) {
+    const parts = rawWord.split(/['’]/)
+    if (parts.length === 2 && parts[0].length >= 2 && parts[1].length >= 1) {
+      const rawStem = toTurkishLower(parts[0])
+      const rawSuffix = toTurkishLower(parts[1])
+      const back = isBackWord(rawStem)
+      const stemOta = OTTOMAN_DICTIONARY[rawStem]
+        ? normalizeOttomanYeh(OTTOMAN_DICTIONARY[rawStem])
+        : phoneticTurkishToOttoman(rawStem)
+      for (const rule of NOMINAL_SUFFIX_RULES) {
+        if (rule.endings.includes(rawSuffix)) {
+          return joinStemAndSuffix(stemOta, normalizeOttomanYeh(rule.render(back)))
+        }
       }
     }
   }
@@ -432,10 +443,22 @@ export function convertToRikaScript(input: string, options: ConvertOptions): str
   const convertedLines = lines.map((line) => {
     let currentLine = line
 
-    // Önce çok kelimeli kalıp ifadeleri (Bismillah, İnşallah, Hüsn-i Hat vb.) yakala
+    // Önce çok kelimeli kalıp ifadeleri (Besmele, Salavat, İnşallah, Hüsn-i Hat vb.) Türkçe büyük/küçük harf duyarlı yakala
     for (const [phrase, otaPhrase] of OTTOMAN_PHRASES) {
-      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const re = new RegExp(`(?<![a-zA-ZçğıöşüÇĞİÖŞÜ])${escaped}(?![a-zA-ZçğıöşüÇĞİÖŞÜ])`, 'gi')
+      const escaped = phrase
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/i/g, '[iİ]')
+        .replace(/ı/g, '[ıI]')
+        .replace(/ş/g, '[şŞ]')
+        .replace(/ğ/g, '[ğĞ]')
+        .replace(/ü/g, '[üÜ]')
+        .replace(/ö/g, '[öÖ]')
+        .replace(/ç/g, '[çÇ]')
+        .replace(/â/g, '[âÂaA]')
+      const re = new RegExp(
+        `(?<![a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ])${escaped}(?![a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ])`,
+        'gi'
+      )
       currentLine = currentLine.replace(re, otaPhrase)
     }
 
