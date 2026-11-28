@@ -1,0 +1,41 @@
+{
+  "id": "/",
+  "name": "Rik'a Hat Atölyesi",
+  "short_name": "Rik'a Hat",
+  "description": "Türkçe (Osmanlıca İmlâ) ve Arapça metinler için çevrimdışı vektörel Rik'a hat ve levha uygulaması.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161310",
+  "theme_color": "#1b1713",
+  "categories": ["art", "education", "utilities"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

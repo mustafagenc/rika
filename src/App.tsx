@@ -109,6 +109,7 @@ export function App() {
   const [animSpeed, setAnimSpeed] = useState<number>(1)
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(false)
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
+  const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -123,6 +124,28 @@ export function App() {
         setShaperError(err instanceof Error ? err.message : 'Font motoru başlatılamadı')
       })
   }, [])
+
+  // PWA Kurulum İstemini (beforeinstallprompt) yakala
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setInstallPromptEvent(e)
+    }
+    const onInstalled = () => setInstallPromptEvent(null)
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const handleInstallPwa = async () => {
+    if (!installPromptEvent) return
+    installPromptEvent.prompt()
+    await installPromptEvent.userChoice
+    setInstallPromptEvent(null)
+  }
 
   // Otomatik dönüştürülen Osmanlıca/Arapça metin
   const autoConvertedText = useMemo(() => {
@@ -991,17 +1014,29 @@ export function App() {
       <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
         <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
           <span>Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması</span>
-          <span>
-            Geliştiren:{' '}
-            <a
-              href="https://mustafagenc.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
-            >
-              Mustafa Genç
-            </a>
-          </span>
+          <div className="flex items-center gap-4">
+            {installPromptEvent && (
+              <button
+                type="button"
+                onClick={handleInstallPwa}
+                className="px-2.5 py-1 rounded-lg bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/40 text-[#ebd29d] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Uygulamayı Cihaza Yükle</span>
+              </button>
+            )}
+            <span>
+              Geliştiren:{' '}
+              <a
+                href="https://mustafagenc.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
+              >
+                Mustafa Genç
+              </a>
+            </span>
+          </div>
         </div>
       </footer>
 
