@@ -36,6 +36,10 @@ body {
   font-feature-settings: "kern" 1, "liga" 1, "rlig" 1, "calt" 1, "curs" 1, "mark" 1, "mkmk" 1;
 }
 
+.font-keyboard-arabic {
+  font-family: 'Noto Naskh Arabic', 'Geeza Pro', 'Traditional Arabic', 'Segoe UI', sans-serif;
+}
+
 /* Şeffaf arkaplan dama deseni */
 .checkerboard-bg {
   background-color: #201c18;

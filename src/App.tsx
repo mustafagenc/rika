@@ -910,7 +910,12 @@ export function App() {
                 {shapedDoc.width}×{shapedDoc.height}px taban boyutu)
               </span>
             </div>
-            <span>Osmanlıca özel harfler: پ • چ • ژ • گ • ڭ • ی</span>
+            <span>
+              Osmanlıca özel harfler:{' '}
+              <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
+                پ • چ • ژ • گ • ڭ • ی
+              </span>
+            </span>
           </div>
         </section>
       </main>
