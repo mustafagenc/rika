@@ -24,34 +24,48 @@ function triggerDownload(blobOrUrl: Blob | string, filename: string) {
 }
 
 /**
- * Yüksek çözünürlüklü (3x baskı kalitesi) Canvas üretir: Kağıt dokusu + HarfBuzz vektör hat yolları
+ * Yüksek çözünürlüklü (3x baskı kalitesi) Canvas üretir.
+ * Mürekkep katmanı tek parça olarak birleştirildiği için bitişik harfler arasında gölge/çizgi izi oluşmaz.
  */
 export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3): HTMLCanvasElement {
   const { doc, paperStyle, showFrame, inkColor } = config
+  const w = Math.round(doc.width * scaleMultiplier)
+  const h = Math.round(doc.height * scaleMultiplier)
+
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(doc.width * scaleMultiplier)
-  canvas.height = Math.round(doc.height * scaleMultiplier)
-
+  canvas.width = w
+  canvas.height = h
   const ctx = canvas.getContext('2d')!
-  renderPaperToCanvas(ctx, canvas.width, canvas.height, paperStyle, showFrame && paperStyle !== 'seffaf')
 
-  ctx.save()
-  ctx.scale(scaleMultiplier, scaleMultiplier)
-  ctx.fillStyle = inkColor
+  renderPaperToCanvas(ctx, w, h, paperStyle, showFrame && paperStyle !== 'seffaf')
 
-  // Hafif doğal mürekkep derinliği
-  if (paperStyle !== 'seffaf') {
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.08)'
-    ctx.shadowBlur = 0.8
-    ctx.shadowOffsetY = 0.4
-  }
+  // Mürekkep katmanını ayrı bir tampon üzerinde birleştirerek harf birleşimlerini pürüzsüzleştir
+  const inkLayer = document.createElement('canvas')
+  inkLayer.width = w
+  inkLayer.height = h
+  const inkCtx = inkLayer.getContext('2d')!
+  inkCtx.scale(scaleMultiplier, scaleMultiplier)
+  inkCtx.fillStyle = inkColor
+  inkCtx.strokeStyle = inkColor
+  inkCtx.lineWidth = 0.35
+  inkCtx.lineJoin = 'round'
+  inkCtx.lineCap = 'round'
 
   for (const glyph of doc.glyphs) {
     const path2d = new Path2D(glyph.d)
-    ctx.fill(path2d)
+    inkCtx.fill(path2d)
+    inkCtx.stroke(path2d)
   }
 
+  ctx.save()
+  if (paperStyle !== 'seffaf') {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.08)'
+    ctx.shadowBlur = 1.2 * scaleMultiplier
+    ctx.shadowOffsetY = 0.4 * scaleMultiplier
+  }
+  ctx.drawImage(inkLayer, 0, 0)
   ctx.restore()
+
   return canvas
 }
 
@@ -82,14 +96,12 @@ export function exportAsSvg(config: ExportConfig): void {
     bgElement = `  <image href="${dataUrl}" x="0" y="0" width="${doc.width}" height="${doc.height}" />\n`
   }
 
-  const pathsXml = doc.glyphs
-    .map((g) => `    <path d="${g.d}" />`)
-    .join('\n')
+  const pathsXml = doc.glyphs.map((g) => `    <path d="${g.d}" />`).join('\n')
 
   const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}" shape-rendering="geometricPrecision">
   <title>Rik'a Hat Levhası</title>
-${bgElement}  <g fill="${inkColor}" fill-rule="nonzero">
+${bgElement}  <g fill="${inkColor}" stroke="${inkColor}" stroke-width="0.35" stroke-linejoin="round" stroke-linecap="round">
 ${pathsXml}
   </g>
 </svg>
@@ -102,12 +114,10 @@ export function exportAsPdf(config: ExportConfig): void {
   const { doc, paperStyle } = config
   const filename = `${config.filenameBase || 'rika-levha'}.pdf`
 
-  // Şeffaf seçiliyse PDF'te temiz beyaz kağıt üzerinde vektör/yüksek çözünürlük görünmesi için
   const canvas = renderCompleteCanvas(config, 3)
   const imgData = canvas.toDataURL('image/png')
 
   const orientation = doc.width >= doc.height ? 'landscape' : 'portrait'
-  // Piksel boyutunu mm'ye çevir (baskı uyumlu oran)
   const pxToMm = 0.264583
   const pdfW = Math.round(doc.width * pxToMm)
   const pdfH = Math.round(doc.height * pxToMm)

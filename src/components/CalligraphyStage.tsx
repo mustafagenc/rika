@@ -42,7 +42,6 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
 
   const currentWeight = animProgress * doc.totalWeight
 
-  // Aktif çizilmekte olan glifi ve kamış kalem ucunun anlık koordinatını hesapla
   const activePenState = useMemo(() => {
     if (!isAnimating || doc.glyphs.length === 0 || animProgress >= 1) return null
 
@@ -62,10 +61,10 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
         ? Math.min(1, Math.max(0, (currentWeight - activeGlyph.startWeight) / activeGlyph.durationWeight))
         : 1
 
-    // Rik'a hattında kalem sağdan sola ilerler (maxX -> minX)
     const penX = activeGlyph.maxX - (activeGlyph.maxX - activeGlyph.minX) * localT
     const penY =
-      activeGlyph.minY + (activeGlyph.maxY - activeGlyph.minY) * (activeGlyph.isMark ? 0.5 : 0.35 + 0.3 * localT)
+      activeGlyph.minY +
+      (activeGlyph.maxY - activeGlyph.minY) * (activeGlyph.isMark ? 0.5 : 0.35 + 0.3 * localT)
 
     return {
       glyph: activeGlyph,
@@ -82,28 +81,28 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
       }`}
     >
       <div
-        className="relative w-full"
+        className="relative mx-auto w-full"
         style={{
           aspectRatio: `${doc.width} / ${doc.height}`,
-          maxHeight: '68vh',
+          maxWidth: `calc(68vh * ${doc.width} / ${doc.height})`,
         }}
       >
         {/* Kağıt & Ebru Dokusu Katmanı */}
         <canvas
           ref={bgCanvasRef}
-          className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+          className="absolute inset-0 w-full h-full block pointer-events-none select-none"
         />
 
         {/* Vektörel Rik'a Hat & Kamış Kalem Katmanı */}
         <svg
           viewBox={`0 0 ${doc.width} ${doc.height}`}
+          shapeRendering="geometricPrecision"
           className="relative w-full h-full block"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
             {activePenState && (
               <clipPath id="active-rika-nib-clip">
-                {/* Sağdan sola kamış kalem ağzı eğimiyle (yaklaşık 65°) açılan maske */}
                 <rect
                   x={
                     activePenState.glyph.maxX -
@@ -132,7 +131,6 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
             </text>
           ) : (
             <>
-              {/* İsteğe bağlı soluk meşk kılavuz izi (animasyon sırasında altta görünür) */}
               {(showGhostGuide || (isAnimating && animProgress < 1)) && showGhostGuide && (
                 <g fill={inkColor} opacity={0.11}>
                   {doc.glyphs.map((g) => (
@@ -141,8 +139,14 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
                 </g>
               )}
 
-              {/* Tamamlanmış ve anlık çizilen harfler */}
-              <g fill={inkColor}>
+              {/* Tamamlanmış ve anlık çizilen harfler (mikro kenar kaynaştırma ile bitişme izlerini pürüzsüzleştirir) */}
+              <g
+                fill={inkColor}
+                stroke={inkColor}
+                strokeWidth="0.35"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              >
                 {doc.glyphs.map((g) => {
                   if (!isAnimating && animProgress >= 1) {
                     return <path key={g.id} d={g.d} />
@@ -169,25 +173,20 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
                   transform={`translate(${activePenState.penX}, ${activePenState.penY}) rotate(-38)`}
                   style={{ pointerEvents: 'none' }}
                 >
-                  {/* Kalem gölgesi */}
                   <ellipse cx="14" cy="-12" rx="18" ry="4" fill="rgba(0,0,0,0.18)" />
-                  {/* Kamış kalem ucu (dil / şak) */}
                   <path
                     d="M 0 0 L 14 -6 L 22 4 L 3 5 Z"
                     fill="#3a2312"
                     stroke="#1c0f07"
                     strokeWidth="0.9"
                   />
-                  {/* Mürekkep damlası parıltısı */}
                   <circle cx="1.5" cy="1.5" r="2.6" fill={inkColor} />
-                  {/* Kamış gövdesi */}
                   <path
                     d="M 14 -6 L 86 -34 L 93 -20 L 22 4 Z"
                     fill="#8f5d30"
                     stroke="#4a2c13"
                     strokeWidth="1"
                   />
-                  {/* Kamış kalem boğum halkası */}
                   <line x1="48" y1="-19" x2="55" y2="-6" stroke="#4a2c13" strokeWidth="2" />
                 </g>
               )}

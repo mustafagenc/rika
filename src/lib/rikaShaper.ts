@@ -3,8 +3,52 @@ import createHarfBuzz from 'harfbuzzjs/hb.js'
 // @ts-expect-error harfbuzzjs wrapper without TS declarations
 import hbjs from 'harfbuzzjs/hbjs.js'
 
-export type FontWeightVariant = 'regular' | 'bold'
+export type RikaFontId = 'rakkas' | 'aref-regular' | 'aref-bold' | 'badeen'
 export type TextAlignOption = 'center' | 'right'
+
+export interface RikaFontMeta {
+  id: RikaFontId
+  name: string
+  subtitle: string
+  url: string
+  cssFamily: string
+  cssWeight?: number
+}
+
+export const RIKA_FONTS: RikaFontMeta[] = [
+  {
+    id: 'rakkas',
+    name: 'Celî Rik\'a (Rakkas)',
+    subtitle: 'Büyük boy levha ve başlıklar için pürüzsüz Osmanlı/Mısır Celî Rik\'a hattı',
+    url: '/fonts/RakkasOttoman-Regular.ttf',
+    cssFamily: "'RakkasOttoman', serif",
+    cssWeight: 400,
+  },
+  {
+    id: 'aref-regular',
+    name: 'Klasik Rik\'a (İnce)',
+    subtitle: 'Geleneksel el yazısı ve meşk üslubunda klasik Rik\'a (Aref Ruqaa v1.008)',
+    url: '/fonts/ArefRuqaaOttoman-Regular.ttf',
+    cssFamily: "'RikaOttoman', serif",
+    cssWeight: 400,
+  },
+  {
+    id: 'aref-bold',
+    name: 'Klasik Rik\'a (Kalın)',
+    subtitle: 'Dolgun kamış kalem ağzıyla klasik el yazısı Rik\'a (Aref Ruqaa Bold v1.008)',
+    url: '/fonts/ArefRuqaaOttoman-Bold.ttf',
+    cssFamily: "'RikaOttoman', serif",
+    cssWeight: 700,
+  },
+  {
+    id: 'badeen',
+    name: 'İstif Rik\'a (Badeen)',
+    subtitle: 'Keskin ve tok kalem hareketleriyle dekoratif levha Rik\'ası',
+    url: '/fonts/BadeenOttoman-Regular.ttf',
+    cssFamily: "'BadeenOttoman', serif",
+    cssWeight: 400,
+  },
+]
 
 export interface ShapedGlyphItem {
   id: string
@@ -38,10 +82,10 @@ interface HbFontEntry {
 
 let hbInstance: any = null
 let initPromise: Promise<void> | null = null
-const loadedFonts: Partial<Record<FontWeightVariant, HbFontEntry>> = {}
+const loadedFonts: Partial<Record<RikaFontId, HbFontEntry>> = {}
 
 export async function initRikaShaper(): Promise<void> {
-  if (hbInstance && loadedFonts.regular && loadedFonts.bold) return
+  if (hbInstance && RIKA_FONTS.every((f) => loadedFonts[f.id])) return
   if (initPromise) return initPromise
 
   initPromise = (async () => {
@@ -50,37 +94,44 @@ export async function initRikaShaper(): Promise<void> {
     })
     hbInstance = hbjs(rawModule)
 
-    const [regBuf, boldBuf] = await Promise.all([
-      fetch('/fonts/ArefRuqaaOttoman-Regular.ttf').then((r) => {
-        if (!r.ok) throw new Error('Regular Rik\'a font yüklenemedi')
-        return r.arrayBuffer()
-      }),
-      fetch('/fonts/ArefRuqaaOttoman-Bold.ttf').then((r) => {
-        if (!r.ok) throw new Error('Bold Rik\'a font yüklenemedi')
-        return r.arrayBuffer()
-      }),
-    ])
+    const buffers = await Promise.all(
+      RIKA_FONTS.map((meta) =>
+        fetch(meta.url).then((r) => {
+          if (!r.ok) throw new Error(`${meta.name} font dosyası yüklenemedi`)
+          return r.arrayBuffer()
+        })
+      )
+    )
 
-    const loadFont = (buf: ArrayBuffer): HbFontEntry => {
+    RIKA_FONTS.forEach((meta, idx) => {
+      const buf = buffers[idx]
       const blob = hbInstance.createBlob(buf)
       const face = hbInstance.createFace(blob, 0)
       const font = hbInstance.createFont(face)
-      return { blob, face, font, upem: face.upem || 1000 }
-    }
-
-    loadedFonts.regular = loadFont(regBuf)
-    loadedFonts.bold = loadFont(boldBuf)
+      loadedFonts[meta.id] = {
+        blob,
+        face,
+        font,
+        upem: face.upem || 1000,
+      }
+    })
   })()
 
   return initPromise
 }
 
 export function isShaperReady(): boolean {
-  return !!(hbInstance && loadedFonts.regular && loadedFonts.bold)
+  return !!(hbInstance && RIKA_FONTS.every((f) => loadedFonts[f.id]))
 }
 
-interface TransformedPath {
-  d: string
+type PathCmd =
+  | { op: 'Z' }
+  | { op: 'M' | 'L'; x: number; y: number }
+  | { op: 'Q'; x1: number; y1: number; x: number; y: number }
+  | { op: 'C'; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
+
+interface ParsedGlyphGeometry {
+  cmds: PathCmd[]
   minX: number
   minY: number
   maxX: number
@@ -88,13 +139,18 @@ interface TransformedPath {
 }
 
 /**
- * HarfBuzz glyphToPath çıktısını (M, L, Q, C, Z) font koordinatlarından (+Y yukarı)
- * doğrudan piksel tabanlı SVG koordinatlarına (+Y aşağı) dönüştürür ve tam sınır kutusunu hesaplar.
+ * HarfBuzz glyphToPath çıktısını kayıpsız kayan nokta (float) komut dizisine dönüştürür;
+ * böylece yuvarlama kaynaklı hiçbir eğri kırılması oluşmaz.
  */
-function transformHbPath(rawPath: string, tx: number, ty: number, scale: number): TransformedPath | null {
+function parseAndProjectHbPath(
+  rawPath: string,
+  tx: number,
+  ty: number,
+  scale: number
+): ParsedGlyphGeometry | null {
   if (!rawPath || !rawPath.trim()) return null
 
-  const tokens = rawPath.match(/[MLQCZ]|-?\d+(?:\.\d+)?/gi)
+  const tokens = rawPath.match(/[MLQCZ]|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)
   if (!tokens || tokens.length === 0) return null
 
   let minX = Infinity
@@ -102,59 +158,59 @@ function transformHbPath(rawPath: string, tx: number, ty: number, scale: number)
   let maxX = -Infinity
   let maxY = -Infinity
 
-  const parts: string[] = []
+  const cmds: PathCmd[] = []
   let i = 0
 
-  const mapPoint = (fx: number, fy: number): [number, number] => {
+  const mapPt = (fx: number, fy: number): [number, number] => {
     const sx = tx + fx * scale
     const sy = ty - fy * scale
     if (sx < minX) minX = sx
     if (sx > maxX) maxX = sx
     if (sy < minY) minY = sy
     if (sy > maxY) maxY = sy
-    return [Math.round(sx * 100) / 100, Math.round(sy * 100) / 100]
+    return [sx, sy]
   }
 
   while (i < tokens.length) {
-    const cmd = tokens[i].toUpperCase()
-    i++
-    if (cmd === 'Z') {
-      parts.push('Z')
-    } else if (cmd === 'M' || cmd === 'L') {
-      const x = parseFloat(tokens[i++])
-      const y = parseFloat(tokens[i++])
-      const [sx, sy] = mapPoint(x, y)
-      parts.push(`${cmd}${sx} ${sy}`)
-    } else if (cmd === 'Q') {
-      const cx = parseFloat(tokens[i++])
-      const cy = parseFloat(tokens[i++])
-      const x = parseFloat(tokens[i++])
-      const y = parseFloat(tokens[i++])
-      const [scx, scy] = mapPoint(cx, cy)
-      const [sx, sy] = mapPoint(x, y)
-      parts.push(`Q${scx} ${scy} ${sx} ${sy}`)
-    } else if (cmd === 'C') {
-      const c1x = parseFloat(tokens[i++])
-      const c1y = parseFloat(tokens[i++])
-      const c2x = parseFloat(tokens[i++])
-      const c2y = parseFloat(tokens[i++])
-      const x = parseFloat(tokens[i++])
-      const y = parseFloat(tokens[i++])
-      const [sc1x, sc1y] = mapPoint(c1x, c1y)
-      const [sc2x, sc2y] = mapPoint(c2x, c2y)
-      const [sx, sy] = mapPoint(x, y)
-      parts.push(`C${sc1x} ${sc1y} ${sc2x} ${sc2y} ${sx} ${sy}`)
+    const op = tokens[i++].toUpperCase()
+    if (op === 'Z') {
+      cmds.push({ op: 'Z' })
+    } else if (op === 'M' || op === 'L') {
+      const [x, y] = mapPt(parseFloat(tokens[i++]), parseFloat(tokens[i++]))
+      cmds.push({ op, x, y })
+    } else if (op === 'Q') {
+      const [x1, y1] = mapPt(parseFloat(tokens[i++]), parseFloat(tokens[i++]))
+      const [x, y] = mapPt(parseFloat(tokens[i++]), parseFloat(tokens[i++]))
+      cmds.push({ op: 'Q', x1, y1, x, y })
+    } else if (op === 'C') {
+      const [x1, y1] = mapPt(parseFloat(tokens[i++]), parseFloat(tokens[i++]))
+      const [x2, y2] = mapPt(parseFloat(tokens[i++]), parseFloat(tokens[i++]))
+      const [x, y] = mapPt(parseFloat(tokens[i++]), parseFloat(tokens[i++]))
+      cmds.push({ op: 'C', x1, y1, x2, y2, x, y })
     }
   }
 
   if (!isFinite(minX)) return null
-  return {
-    d: parts.join(' '),
-    minX,
-    minY,
-    maxX,
-    maxY,
+  return { cmds, minX, minY, maxX, maxY }
+}
+
+function serializeShiftedPath(cmds: PathCmd[], dx: number, dy: number): string {
+  const fmt = (n: number) => Math.round(n * 1000) / 1000
+  const out: string[] = []
+  for (const c of cmds) {
+    if (c.op === 'Z') {
+      out.push('Z')
+    } else if (c.op === 'M' || c.op === 'L') {
+      out.push(`${c.op}${fmt(c.x + dx)} ${fmt(c.y + dy)}`)
+    } else if (c.op === 'Q') {
+      out.push(`Q${fmt(c.x1 + dx)} ${fmt(c.y1 + dy)} ${fmt(c.x + dx)} ${fmt(c.y + dy)}`)
+    } else if (c.op === 'C') {
+      out.push(
+        `C${fmt(c.x1 + dx)} ${fmt(c.y1 + dy)} ${fmt(c.x2 + dx)} ${fmt(c.y2 + dy)} ${fmt(c.x + dx)} ${fmt(c.y + dy)}`
+      )
+    }
   }
+  return out.join(' ')
 }
 
 interface RawLineShape {
@@ -172,6 +228,41 @@ interface RawLineShape {
   advanceWidth: number
 }
 
+// Doğu/Batı rakam dizilerini RTL satır içinde ters çevirmemek için BiDi koşularına ayırır
+const LTR_NUMBER_RUN_RE = /[0-9\u0660-\u0669\u06F0-\u06F9]+/g
+
+function splitBidiRuns(lineText: string): Array<{ text: string; dir: 'rtl' | 'ltr'; baseCluster: number }> {
+  const runs: Array<{ text: string; dir: 'rtl' | 'ltr'; baseCluster: number }> = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  LTR_NUMBER_RUN_RE.lastIndex = 0
+
+  while ((match = LTR_NUMBER_RUN_RE.exec(lineText)) !== null) {
+    if (match.index > lastIndex) {
+      runs.push({
+        text: lineText.slice(lastIndex, match.index),
+        dir: 'rtl',
+        baseCluster: lastIndex,
+      })
+    }
+    runs.push({
+      text: match[0],
+      dir: 'ltr',
+      baseCluster: match.index,
+    })
+    lastIndex = match.index + match[0].length
+  }
+
+  if (lastIndex < lineText.length) {
+    runs.push({
+      text: lineText.slice(lastIndex),
+      dir: 'rtl',
+      baseCluster: lastIndex,
+    })
+  }
+  return runs
+}
+
 function shapeSingleLineRaw(
   lineText: string,
   fontEntry: HbFontEntry,
@@ -181,42 +272,50 @@ function shapeSingleLineRaw(
     return { items: [], advanceWidth: 0 }
   }
 
-  const buffer = hbInstance.createBuffer()
-  buffer.addText(lineText)
-  buffer.setDirection('rtl')
-  buffer.setScript('Arab')
-  buffer.setLanguage('ota')
-  hbInstance.shape(fontEntry.font, buffer)
-  const shaped: Array<{ g: number; cl: number; ax: number; ay: number; dx: number; dy: number }> =
-    buffer.json(fontEntry.font)
-  buffer.destroy()
+  // Ana paragraf yönü RTL olduğu için görsel soldan sağa sıralamada son koşu en soldadır
+  const logicalRuns = splitBidiRuns(lineText)
+  const visualRuns = [...logicalRuns].reverse()
 
   let xCursor = 0
   let yCursor = 0
   const items: RawLineShape['items'] = []
 
-  for (const glyph of shaped) {
-    const rawPath = fontEntry.font.glyphToPath(glyph.g) as string
-    const isSpace = !rawPath || rawPath.trim().length === 0
-    const extraAdvance = isSpace && glyph.ax > 0 ? wordSpacingUnits : 0
+  for (const run of visualRuns) {
+    const buffer = hbInstance.createBuffer()
+    buffer.addText(run.text)
+    if (run.dir === 'rtl') {
+      buffer.setDirection('rtl')
+      buffer.setScript('Arab')
+    } else {
+      buffer.setDirection('ltr')
+      buffer.guessSegmentProperties()
+    }
+    hbInstance.shape(fontEntry.font, buffer)
+    const shaped: Array<{ g: number; cl: number; ax: number; ay: number; dx: number; dy: number }> =
+      buffer.json(fontEntry.font)
+    buffer.destroy()
 
-    items.push({
-      ...glyph,
-      xPos: xCursor + glyph.dx,
-      yPos: yCursor + glyph.dy,
-      rawPath,
-    })
+    for (const glyph of shaped) {
+      const rawPath = fontEntry.font.glyphToPath(glyph.g) as string
+      const isSpace = !rawPath || rawPath.trim().length === 0
+      const extraAdvance = isSpace && glyph.ax > 0 ? wordSpacingUnits : 0
 
-    xCursor += glyph.ax + extraAdvance
-    yCursor += glyph.ay
+      items.push({
+        ...glyph,
+        cl: run.baseCluster + glyph.cl,
+        xPos: xCursor + glyph.dx,
+        yPos: yCursor + glyph.dy,
+        rawPath,
+      })
+
+      xCursor += glyph.ax + extraAdvance
+      yCursor += glyph.ay
+    }
   }
 
   return { items, advanceWidth: xCursor }
 }
 
-/**
- * Uzun satırları kelime sınırlarından bölerek estetik levha oranını korur
- */
 function wrapParagraphLines(
   text: string,
   fontEntry: HbFontEntry,
@@ -262,7 +361,7 @@ export interface ShapeRikaOptions {
   fontSize: number
   lineHeight: number
   wordSpacing: number
-  weight: FontWeightVariant
+  fontId: RikaFontId
   align: TextAlignOption
   autoWrap: boolean
   maxLineWidth?: number
@@ -278,7 +377,7 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     fontSize,
     lineHeight,
     wordSpacing,
-    weight,
+    fontId,
     align,
     autoWrap,
     maxLineWidth = 860,
@@ -288,7 +387,7 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     minHeight = 420,
   } = options
 
-  const fontEntry = loadedFonts[weight] ?? loadedFonts.regular
+  const fontEntry = loadedFonts[fontId] ?? loadedFonts.rakkas
   if (!hbInstance || !fontEntry || !text.trim()) {
     return {
       width: minWidth,
@@ -314,9 +413,8 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   const shapedLines = lines.map((line) => shapeSingleLineRaw(line, fontEntry, wordSpacingUnits))
   const lineStepPx = fontSize * lineHeight
 
-  // Önce geçici koordinatlarda (x=0, baseline=lineIdx*lineStepPx) dönüştürüp gerçek sınırları bulalım
   interface TempGlyph {
-    transformed: TransformedPath
+    geom: ParsedGlyphGeometry
     isMark: boolean
     lineIndex: number
     cl: number
@@ -341,12 +439,12 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     lineShape.items.forEach((item, vIdx) => {
       const tx = lineOffsetX + item.xPos * scale
       const ty = baselineY - item.yPos * scale
-      const transformed = transformHbPath(item.rawPath, tx, ty, scale)
-      if (!transformed) return
+      const geom = parseAndProjectHbPath(item.rawPath, tx, ty, scale)
+      if (!geom) return
 
       const isMark = item.ax === 0 && (Math.abs(item.dx) > 0 || Math.abs(item.dy) > 0)
       group.push({
-        transformed,
+        geom,
         isMark,
         lineIndex: lineIdx,
         cl: item.cl,
@@ -354,9 +452,6 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
       })
     })
 
-    // Sağdan sola (RTL) hattat yazılış sırasına diz:
-    // HarfBuzz RTL çıktısında visualIndex 0 en soldaki glif, sonuncu ise en sağdaki (ilk yazılan) gliftir.
-    // Aynı küme (cluster) içinde önce harf gövdesi (!isMark), hemen ardından noktası/harekesi (isMark) çizilsin.
     group.sort((a, b) => {
       if (a.cl !== b.cl) return a.cl - b.cl
       if (a.isMark !== b.isMark) return a.isMark ? 1 : -1
@@ -383,10 +478,10 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   let rawMaxY = -Infinity
 
   for (const g of allTemp) {
-    if (g.transformed.minX < rawMinX) rawMinX = g.transformed.minX
-    if (g.transformed.minY < rawMinY) rawMinY = g.transformed.minY
-    if (g.transformed.maxX > rawMaxX) rawMaxX = g.transformed.maxX
-    if (g.transformed.maxY > rawMaxY) rawMaxY = g.transformed.maxY
+    if (g.geom.minX < rawMinX) rawMinX = g.geom.minX
+    if (g.geom.minY < rawMinY) rawMinY = g.geom.minY
+    if (g.geom.maxX > rawMaxX) rawMaxX = g.geom.maxX
+    if (g.geom.maxY > rawMaxY) rawMaxY = g.geom.maxY
   }
 
   const contentW = rawMaxX - rawMinX
@@ -395,58 +490,25 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   const finalWidth = Math.max(minWidth, Math.ceil(contentW + paddingX * 2))
   const finalHeight = Math.max(minHeight, Math.ceil(contentH + paddingY * 2))
 
-  // İçeriği levhanın tam ortasına (veya sağ hizalıysa dengeli biçimde) yerleştir
   const shiftX = (finalWidth - contentW) / 2 - rawMinX
   const shiftY = (finalHeight - contentH) / 2 - rawMinY
 
-  const shiftPath = (d: string, dx: number, dy: number): string => {
-    const tokens = d.match(/[MLQCZ]|-?\d+(?:\.\d+)?/gi)
-    if (!tokens) return d
-    const out: string[] = []
-    let idx = 0
-    while (idx < tokens.length) {
-      const t = tokens[idx++]
-      const upper = t.toUpperCase()
-      if (upper === 'Z') {
-        out.push('Z')
-      } else if (upper === 'M' || upper === 'L') {
-        const x = Math.round((parseFloat(tokens[idx++]) + dx) * 100) / 100
-        const y = Math.round((parseFloat(tokens[idx++]) + dy) * 100) / 100
-        out.push(`${upper}${x} ${y}`)
-      } else if (upper === 'Q') {
-        const x1 = Math.round((parseFloat(tokens[idx++]) + dx) * 100) / 100
-        const y1 = Math.round((parseFloat(tokens[idx++]) + dy) * 100) / 100
-        const x = Math.round((parseFloat(tokens[idx++]) + dx) * 100) / 100
-        const y = Math.round((parseFloat(tokens[idx++]) + dy) * 100) / 100
-        out.push(`Q${x1} ${y1} ${x} ${y}`)
-      } else if (upper === 'C') {
-        const x1 = Math.round((parseFloat(tokens[idx++]) + dx) * 100) / 100
-        const y1 = Math.round((parseFloat(tokens[idx++]) + dy) * 100) / 100
-        const x2 = Math.round((parseFloat(tokens[idx++]) + dx) * 100) / 100
-        const y2 = Math.round((parseFloat(tokens[idx++]) + dy) * 100) / 100
-        const x = Math.round((parseFloat(tokens[idx++]) + dx) * 100) / 100
-        const y = Math.round((parseFloat(tokens[idx++]) + dy) * 100) / 100
-        out.push(`C${x1} ${y1} ${x2} ${y2} ${x} ${y}`)
-      }
-    }
-    return out.join(' ')
-  }
-
   let runningWeight = 0
   const finalGlyphs: ShapedGlyphItem[] = allTemp.map((g, idx) => {
-    const minX = g.transformed.minX + shiftX
-    const maxX = g.transformed.maxX + shiftX
-    const minY = g.transformed.minY + shiftY
-    const maxY = g.transformed.maxY + shiftY
+    const minX = g.geom.minX + shiftX
+    const maxX = g.geom.maxX + shiftX
+    const minY = g.geom.minY + shiftY
+    const maxY = g.geom.maxY + shiftY
     const span = Math.hypot(maxX - minX, maxY - minY)
-    // Gövde harfler uzunluğuna göre, noktalar ise kısa bir dokunuş süresiyle çizilir
-    const durationWeight = g.isMark ? Math.max(0.35, span / (fontSize * 1.4)) : Math.max(0.75, span / (fontSize * 0.7))
+    const durationWeight = g.isMark
+      ? Math.max(0.35, span / (fontSize * 1.4))
+      : Math.max(0.75, span / (fontSize * 0.7))
     const startWeight = runningWeight
     runningWeight += durationWeight
 
     return {
       id: `g-${g.lineIndex}-${idx}`,
-      d: shiftPath(g.transformed.d, shiftX, shiftY),
+      d: serializeShiftedPath(g.geom.cmds, shiftX, shiftY),
       minX,
       minY,
       maxX,

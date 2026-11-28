@@ -27,8 +27,9 @@ import {
 } from './lib/ottomanEngine'
 import {
   initRikaShaper,
+  RIKA_FONTS,
   shapeRikaText,
-  type FontWeightVariant,
+  type RikaFontId,
   type TextAlignOption,
 } from './lib/rikaShaper'
 import {
@@ -59,9 +60,9 @@ export function App() {
   const [shaperReady, setShaperReady] = useState<boolean>(false)
   const [shaperError, setShaperError] = useState<string | null>(null)
   const [fontSize, setFontSize] = useState<number>(78)
-  const [lineHeight, setLineHeight] = useState<number>(1.72)
-  const [wordSpacing, setWordSpacing] = useState<number>(0.2)
-  const [fontWeight, setFontWeight] = useState<FontWeightVariant>('regular')
+  const [lineHeight, setLineHeight] = useState<number>(1.65)
+  const [wordSpacing, setWordSpacing] = useState<number>(0.1)
+  const [fontId, setFontId] = useState<RikaFontId>('rakkas')
   const [textAlign, setTextAlign] = useState<TextAlignOption>('center')
   const [autoWrap, setAutoWrap] = useState<boolean>(true)
 
@@ -120,7 +121,7 @@ export function App() {
       fontSize,
       lineHeight,
       wordSpacing,
-      weight: fontWeight,
+      fontId,
       align: textAlign,
       autoWrap,
     })
@@ -130,10 +131,15 @@ export function App() {
     fontSize,
     lineHeight,
     wordSpacing,
-    fontWeight,
+    fontId,
     textAlign,
     autoWrap,
   ])
+
+  const activeFontMeta = useMemo(
+    () => RIKA_FONTS.find((f) => f.id === fontId) ?? RIKA_FONTS[0],
+    [fontId]
+  )
 
   // Kalem yazılış animasyonu döngüsü
   useEffect(() => {
@@ -547,6 +553,10 @@ export function App() {
                 }
               }}
               placeholder="Osmanlıca / Arapça harflere buradan doğrudan müdahale edebilirsiniz..."
+              style={{
+                fontFamily: activeFontMeta.cssFamily,
+                fontWeight: activeFontMeta.cssWeight,
+              }}
               className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
             />
 
@@ -779,34 +789,28 @@ export function App() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#e8dac2]">
                   <Sliders className="w-4 h-4 text-[#c69c53]" />
-                  <span>Kalem Ağzı &amp; İstif Ayarları</span>
+                  <span>Rik&apos;a Yazı Tipi &amp; İstif Ayarları</span>
                 </div>
+              </div>
 
-                {/* İnce / Celî Kalem Seçimi */}
-                <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+              {/* 4 Farklı Rik'a / Levha Yazı Tipi Seçici */}
+              <div className="grid grid-cols-2 gap-1.5">
+                {RIKA_FONTS.map((f) => (
                   <button
+                    key={f.id}
                     type="button"
-                    onClick={() => setFontWeight('regular')}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      fontWeight === 'regular'
-                        ? 'bg-[#c69c53] text-[#181310] font-semibold'
-                        : 'text-[#a89a85]'
+                    onClick={() => setFontId(f.id)}
+                    title={f.subtitle}
+                    className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                      fontId === f.id
+                        ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f7e5be]'
+                        : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
                     }`}
                   >
-                    İnce Rik&apos;a
+                    <div className="text-xs font-semibold truncate">{f.name}</div>
+                    <div className="text-[10px] text-[#9b8c76] truncate">{f.subtitle}</div>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setFontWeight('bold')}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                      fontWeight === 'bold'
-                        ? 'bg-[#c69c53] text-[#181310] font-semibold'
-                        : 'text-[#a89a85]'
-                    }`}
-                  >
-                    Celî (Kalın)
-                  </button>
-                </div>
+                ))}
               </div>
 
               {/* Kalem Boyutu */}
