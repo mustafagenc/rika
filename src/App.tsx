@@ -47,6 +47,7 @@ import { exportAsPdf, exportAsPng, exportAsSvg } from './lib/exporter'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
 import { PresetsModal } from './components/PresetsModal'
+import { RikaLogo } from './components/RikaLogo'
 
 function PaperSwatch({ paper }: { paper: PaperStyle }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -333,10 +334,8 @@ export function App() {
       {/* Üst Başlık Çubuğu */}
       <header className="border-b border-[#2e2720] bg-[#1b1713]/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-[1520px] mx-auto px-3 sm:px-6 min-h-14 sm:h-16 py-2 sm:py-0 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#d3ac63] to-[#8f6728] flex items-center justify-center shadow-lg shadow-[#c69c53]/15 text-[#181310]">
-              <Feather className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            </div>
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <RikaLogo className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_4px_12px_rgba(198,156,83,0.2)]" />
             <div className="min-w-0">
               <h1 className="font-display-serif text-lg sm:text-2xl font-semibold tracking-wide text-[#f7eedc] whitespace-nowrap truncate">
                 Rik&apos;a Hat Atölyesi
