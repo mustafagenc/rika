@@ -84,7 +84,6 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
         className="relative mx-auto w-full"
         style={{
           aspectRatio: `${doc.width} / ${doc.height}`,
-          maxWidth: `calc(68vh * ${doc.width} / ${doc.height})`,
         }}
       >
         {/* Kağıt & Ebru Dokusu Katmanı */}

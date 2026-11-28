@@ -17,6 +17,8 @@ import {
   Sliders,
   Palette,
   AlignCenter,
+  AlignJustify,
+  AlignLeft,
   AlignRight,
   Eye,
 } from 'lucide-react'
@@ -85,7 +87,8 @@ export function App() {
   // Hat & İstif Ayarları
   const [shaperReady, setShaperReady] = useState<boolean>(false)
   const [shaperError, setShaperError] = useState<string | null>(null)
-  const [fontSize, setFontSize] = useState<number>(78)
+  const [penNibMm, setPenNibMm] = useState<number>(2.5)
+  const fontSize = Math.round(penNibMm * 32)
   const [lineHeight, setLineHeight] = useState<number>(1.72)
   const [wordSpacing, setWordSpacing] = useState<number>(0.15)
   const [fontId, setFontId] = useState<RikaFontId>('aref-regular')
@@ -135,8 +138,8 @@ export function App() {
   const shapedDoc = useMemo(() => {
     if (!shaperReady) {
       return {
-        width: 900,
-        height: 480,
+        width: 1000,
+        height: 540,
         glyphs: [],
         totalWeight: 0,
         lineCount: 0,
@@ -805,18 +808,37 @@ export function App() {
                 </div>
               </div>
 
-              {/* Kalem Boyutu */}
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-[#b5a58d]">
-                  <span>Kalem Boyutu (Punto)</span>
-                  <span className="tabular-nums text-[#e6d5b8]">{fontSize}px</span>
+              {/* Kalem Ağzı (mm) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-[#b5a58d]">
+                  <span>Kalem Ağzı (mm)</span>
+                  <div className="flex items-center gap-1.5">
+                    {[1.5, 2.5, 3.5, 5.0].map((mm) => (
+                      <button
+                        key={mm}
+                        type="button"
+                        onClick={() => setPenNibMm(mm)}
+                        className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums border cursor-pointer transition-colors ${
+                          Math.abs(penNibMm - mm) < 0.05
+                            ? 'bg-[#c69c53]/25 border-[#c69c53] text-[#f5dfb2] font-semibold'
+                            : 'bg-[#171410] border-[#2e2720] text-[#9c8d78] hover:text-[#dfd2be]'
+                        }`}
+                      >
+                        {mm.toFixed(1)}
+                      </button>
+                    ))}
+                    <span className="tabular-nums font-semibold text-[#e6d5b8] ml-1">
+                      {penNibMm.toFixed(1)} mm
+                    </span>
+                  </div>
                 </div>
                 <input
                   type="range"
-                  min={38}
-                  max={136}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
+                  min={1.0}
+                  max={5.0}
+                  step={0.1}
+                  value={penNibMm}
+                  onChange={(e) => setPenNibMm(Number(e.target.value))}
                   className="w-full accent-[#c69c53] cursor-pointer"
                 />
               </div>
@@ -856,32 +878,30 @@ export function App() {
               </div>
 
               {/* Hizalama ve Satır Kaydırma */}
-              <div className="flex items-center justify-between pt-1 border-t border-[#2c251d]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#2c251d]">
                 <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setTextAlign('center')}
-                    className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                      textAlign === 'center'
-                        ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-medium'
-                        : 'text-[#9e8f7a]'
-                    }`}
-                  >
-                    <AlignCenter className="w-3.5 h-3.5" />
-                    <span>Ortalı Levha</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTextAlign('right')}
-                    className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                      textAlign === 'right'
-                        ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-medium'
-                        : 'text-[#9e8f7a]'
-                    }`}
-                  >
-                    <AlignRight className="w-3.5 h-3.5" />
-                    <span>Sağa Yaslı</span>
-                  </button>
+                  {(
+                    [
+                      ['center', 'Ortalı', AlignCenter],
+                      ['right', 'Sağa', AlignRight],
+                      ['left', 'Sola', AlignLeft],
+                      ['justify', 'İki Yana', AlignJustify],
+                    ] as const
+                  ).map(([val, lbl, Icon]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setTextAlign(val)}
+                      className={`px-2 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        textAlign === val
+                          ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-medium'
+                          : 'text-[#9e8f7a] hover:text-[#dfd2be]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{lbl}</span>
+                    </button>
+                  ))}
                 </div>
 
                 <label className="inline-flex items-center gap-1.5 text-xs text-[#b5a58d] cursor-pointer select-none">

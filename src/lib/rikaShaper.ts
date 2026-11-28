@@ -4,7 +4,7 @@ import createHarfBuzz from 'harfbuzzjs/hb.js'
 import hbjs from 'harfbuzzjs/hbjs.js'
 
 export type RikaFontId = 'aref-regular' | 'aref-bold'
-export type TextAlignOption = 'center' | 'right'
+export type TextAlignOption = 'center' | 'right' | 'left' | 'justify'
 
 export interface RikaFontMeta {
   id: RikaFontId
@@ -364,11 +364,11 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     fontId,
     align,
     autoWrap,
-    maxLineWidth = 860,
-    paddingX = 88,
-    paddingY = 84,
-    minWidth = 760,
-    minHeight = 420,
+    maxLineWidth = 832,
+    paddingX = 84,
+    paddingY = 76,
+    minWidth = 1000,
+    minHeight = 540,
   } = options
 
   const fontEntry = loadedFonts[fontId] ?? loadedFonts['aref-regular']
@@ -407,21 +407,66 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
 
   const lineGlyphGroups: TempGlyph[][] = []
   const maxAdvancePx = Math.max(...shapedLines.map((l) => l.advanceWidth * scale), 1)
+  const justifyTargetPx =
+    shapedLines.length === 1
+      ? Math.max(maxAdvancePx, Math.min(maxLineWidth, maxAdvancePx * 1.35))
+      : maxAdvancePx
 
   shapedLines.forEach((lineShape, lineIdx) => {
     const lineWidthPx = lineShape.advanceWidth * scale
     let lineOffsetX = 0
-    if (align === 'center') {
+    let extraPerSpacePx = 0
+    const interiorSpaceSet = new Set<number>()
+
+    if (align === 'justify') {
+      const firstVis = lineShape.items.findIndex((it) => it.rawPath && it.rawPath.trim().length > 0)
+      let lastVis = -1
+      for (let k = lineShape.items.length - 1; k >= 0; k--) {
+        if (lineShape.items[k].rawPath && lineShape.items[k].rawPath.trim().length > 0) {
+          lastVis = k
+          break
+        }
+      }
+      if (firstVis !== -1 && lastVis > firstVis) {
+        for (let k = firstVis + 1; k < lastVis; k++) {
+          const it = lineShape.items[k]
+          if ((!it.rawPath || !it.rawPath.trim()) && it.ax > 0) {
+            interiorSpaceSet.add(k)
+          }
+        }
+      }
+
+      const deficitPx = justifyTargetPx - lineWidthPx
+      const isVeryShortLastLine =
+        shapedLines.length > 1 &&
+        lineIdx === shapedLines.length - 1 &&
+        lineWidthPx < justifyTargetPx * 0.45
+
+      if (interiorSpaceSet.size > 0 && deficitPx > 0 && !isVeryShortLastLine) {
+        extraPerSpacePx = deficitPx / interiorSpaceSet.size
+        lineOffsetX = 0
+      } else {
+        // Tek kelimelik veya çok kısa son satırı klasik Arap/Osmanlı dizgisindeki gibi sağa yasla
+        lineOffsetX = Math.max(0, justifyTargetPx - lineWidthPx)
+      }
+    } else if (align === 'center') {
       lineOffsetX = (maxAdvancePx - lineWidthPx) / 2
     } else if (align === 'right') {
       lineOffsetX = maxAdvancePx - lineWidthPx
+    } else if (align === 'left') {
+      lineOffsetX = 0
     }
 
     const baselineY = lineIdx * lineStepPx
     const group: TempGlyph[] = []
+    let addedJustifyPx = 0
 
     lineShape.items.forEach((item, vIdx) => {
-      const tx = lineOffsetX + item.xPos * scale
+      if (interiorSpaceSet.has(vIdx)) {
+        addedJustifyPx += extraPerSpacePx
+        return
+      }
+      const tx = lineOffsetX + item.xPos * scale + addedJustifyPx
       const ty = baselineY - item.yPos * scale
       const geom = parseAndProjectHbPath(item.rawPath, tx, ty, scale)
       if (!geom) return
@@ -474,7 +519,14 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   const finalWidth = Math.max(minWidth, Math.ceil(contentW + paddingX * 2))
   const finalHeight = Math.max(minHeight, Math.ceil(contentH + paddingY * 2))
 
-  const shiftX = (finalWidth - contentW) / 2 - rawMinX
+  let shiftX: number
+  if (align === 'right') {
+    shiftX = finalWidth - paddingX - rawMaxX
+  } else if (align === 'left') {
+    shiftX = paddingX - rawMinX
+  } else {
+    shiftX = (finalWidth - contentW) / 2 - rawMinX
+  }
   const shiftY = (finalHeight - contentH) / 2 - rawMinY
 
   let runningWeight = 0

@@ -173,9 +173,12 @@ export interface InkPreset {
 export const INK_PRESETS: InkPreset[] = [
   { id: 'is', name: 'İs Mürekkebi', color: '#181310' },
   { id: 'surh', name: 'Lâl / Surh', color: '#7c1d1d' },
-  { id: 'lacivert', name: 'Çivit Lâcivert', color: '#183059' },
-  { id: 'zumrut', name: 'Zümrüt Yeşili', color: '#144536' },
+  { id: 'asi', name: 'Aşı Boyası', color: '#8c381c' },
   { id: 'ceviz', name: 'Ceviz Kabuğu', color: '#472d18' },
+  { id: 'lacivert', name: 'Çivit Lâcivert', color: '#183059' },
+  { id: 'firuze', name: 'Fîrûze', color: '#145b69' },
+  { id: 'zumrut', name: 'Zümrüt Yeşili', color: '#144536' },
+  { id: 'erguvan', name: 'Erguvân', color: '#531c45' },
   { id: 'zer', name: 'Altın Varak (Zer)', color: '#d4af53' },
   { id: 'tebesir', name: 'Beyaz Mürekkep', color: '#f5efe4' },
 ]
