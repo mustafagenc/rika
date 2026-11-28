@@ -183,6 +183,29 @@ export const INK_PRESETS: InkPreset[] = [
   { id: 'tebesir', name: 'Beyaz Mürekkep', color: '#f5efe4' },
 ]
 
+export const FRAME_COLOR_PRESETS: InkPreset[] = [
+  { id: 'altin', name: 'Klasik Altın (Zer)', color: '#9a7432' },
+  { id: 'acik-altin', name: 'Parlak Altın', color: '#dab65c' },
+  { id: 'bakir', name: 'Kızıl Altın / Bakır', color: '#9e522a' },
+  { id: 'surh', name: 'Surh (Lâl)', color: '#862222' },
+  { id: 'lacivert', name: 'Bedahşî Lâcivert', color: '#1f3f73' },
+  { id: 'zumrut', name: 'Zümrüt', color: '#1b5441' },
+  { id: 'gumus', name: 'Gümüş (Sim)', color: '#9aa3ad' },
+]
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '')
+  if (clean.length === 6) {
+    const r = parseInt(clean.slice(0, 2), 16)
+    const g = parseInt(clean.slice(2, 4), 16)
+    const b = parseInt(clean.slice(4, 6), 16)
+    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`
+    }
+  }
+  return hex
+}
+
 function seededRandom(seed: number) {
   let s = seed % 2147483647
   if (s <= 0) s += 2147483646
@@ -313,7 +336,8 @@ export function renderPaperToCanvas(
   width: number,
   height: number,
   styleId: PaperStyleId,
-  showFrame: boolean
+  showFrame: boolean,
+  frameColor?: string
 ) {
   ctx.save()
   ctx.clearRect(0, 0, width, height)
@@ -682,8 +706,9 @@ export function renderPaperToCanvas(
     const pad = Math.round(Math.min(width, height) * 0.048)
     const innerPad = pad + Math.max(5, Math.round(Math.min(width, height) * 0.01))
     const isDark = styleId === 'ebru-gece' || styleId === 'zumrut-zer'
-    const goldOuter = isDark ? 'rgba(218, 182, 92, 0.76)' : 'rgba(154, 116, 50, 0.64)'
-    const goldInner = isDark ? 'rgba(218, 182, 92, 0.42)' : 'rgba(122, 86, 34, 0.38)'
+    const resolvedHex = frameColor || (isDark ? '#dab65c' : '#9a7432')
+    const goldOuter = hexToRgba(resolvedHex, 0.78)
+    const goldInner = hexToRgba(resolvedHex, 0.44)
 
     ctx.globalAlpha = 1
     ctx.strokeStyle = goldOuter

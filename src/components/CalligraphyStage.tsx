@@ -6,6 +6,7 @@ interface CalligraphyStageProps {
   doc: ShapedDocument
   paperStyle: PaperStyleId
   showFrame: boolean
+  frameColor: string
   inkColor: string
   isAnimating: boolean
   animProgress: number // 0..1
@@ -16,6 +17,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
   doc,
   paperStyle,
   showFrame,
+  frameColor,
   inkColor,
   isAnimating,
   animProgress,
@@ -36,9 +38,10 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
       canvas.width,
       canvas.height,
       paperStyle,
-      showFrame && paperStyle !== 'seffaf'
+      showFrame && paperStyle !== 'seffaf',
+      frameColor
     )
-  }, [doc.width, doc.height, paperStyle, showFrame])
+  }, [doc.width, doc.height, paperStyle, showFrame, frameColor])
 
   const currentWeight = animProgress * doc.totalWeight
 

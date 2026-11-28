@@ -35,6 +35,7 @@ import {
   type TextAlignOption,
 } from './lib/rikaShaper'
 import {
+  FRAME_COLOR_PRESETS,
   INK_PRESETS,
   PAPER_STYLES,
   renderPaperToCanvas,
@@ -98,6 +99,7 @@ export function App() {
   // Kağıt & Mürekkep Ayarları
   const [paperStyle, setPaperStyle] = useState<PaperStyleId>('aharli')
   const [showFrame, setShowFrame] = useState<boolean>(true)
+  const [frameColor, setFrameColor] = useState<string>('#9a7432')
   const [inkColor, setInkColor] = useState<string>('#181310')
 
   // Kalem Yazılış Animasyonu Durumu
@@ -282,6 +284,11 @@ export function App() {
       } else if (!found.isDark && goldInks.includes(inkColor.toLowerCase())) {
         setInkColor(found.recommendedInk)
       }
+      if (found.isDark && frameColor.toLowerCase() === '#9a7432') {
+        setFrameColor('#dab65c')
+      } else if (!found.isDark && frameColor.toLowerCase() === '#dab65c') {
+        setFrameColor('#9a7432')
+      }
     }
   }
 
@@ -309,6 +316,7 @@ export function App() {
         doc: shapedDoc,
         paperStyle,
         showFrame,
+        frameColor,
         inkColor,
         filenameBase: 'rika-hat-levhasi',
       }
@@ -595,6 +603,7 @@ export function App() {
                 doc={shapedDoc}
                 paperStyle={paperStyle}
                 showFrame={showFrame}
+                frameColor={frameColor}
                 inkColor={inkColor}
                 isAnimating={isAnimating}
                 animProgress={animProgress}
@@ -717,6 +726,43 @@ export function App() {
                   </label>
                 )}
               </div>
+
+              {showFrame && paperStyle !== 'seffaf' && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#161310] border border-[#2c251d]">
+                  <span className="text-[11px] text-[#a69680]">Cetvel Rengi</span>
+                  <div className="flex items-center gap-1.5">
+                    {FRAME_COLOR_PRESETS.map((fc) => {
+                      const active = frameColor.toLowerCase() === fc.color.toLowerCase()
+                      return (
+                        <button
+                          key={fc.id}
+                          type="button"
+                          onClick={() => setFrameColor(fc.color)}
+                          title={fc.name}
+                          className={`w-5 h-5 rounded-full cursor-pointer transition-transform ${
+                            active
+                              ? 'ring-2 ring-[#f3dfb4] ring-offset-1 ring-offset-[#161310] scale-110'
+                              : 'opacity-80 hover:opacity-100 hover:scale-105 border border-white/15'
+                          }`}
+                          style={{ backgroundColor: fc.color }}
+                        />
+                      )
+                    })}
+                    <label
+                      title="Özel cetvel rengi seç"
+                      className="w-5 h-5 rounded-full border border-dashed border-[#7c6d58] hover:border-[#c69c53] flex items-center justify-center cursor-pointer overflow-hidden"
+                    >
+                      <input
+                        type="color"
+                        value={frameColor}
+                        onChange={(e) => setFrameColor(e.target.value)}
+                        className="w-6 h-6 bg-transparent border-0 cursor-pointer p-0 opacity-0 absolute"
+                      />
+                      <span className="text-[10px] text-[#cbbca6] leading-none">+</span>
+                    </label>
+                  </div>
+                </div>
+              )}
 
               {/* Kağıt Seçenekleri */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
@@ -878,8 +924,8 @@ export function App() {
               </div>
 
               {/* Hizalama ve Satır Kaydırma */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#2c251d]">
-                <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+              <div className="space-y-2.5 pt-2 border-t border-[#2c251d]">
+                <div className="w-full grid grid-cols-4 gap-1 rounded-xl bg-[#15120f] p-1 border border-[#2d261f] text-xs">
                   {(
                     [
                       ['center', 'Ortalı', AlignCenter],
@@ -892,26 +938,26 @@ export function App() {
                       key={val}
                       type="button"
                       onClick={() => setTextAlign(val)}
-                      className={`px-2 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      className={`py-1.5 px-2 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                         textAlign === val
-                          ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-medium'
+                          ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-semibold'
                           : 'text-[#9e8f7a] hover:text-[#dfd2be]'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{lbl}</span>
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{lbl}</span>
                     </button>
                   ))}
                 </div>
 
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#b5a58d] cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 text-xs text-[#b5a58d] cursor-pointer select-none px-0.5">
                   <input
                     type="checkbox"
                     checked={autoWrap}
                     onChange={(e) => setAutoWrap(e.target.checked)}
                     className="accent-[#c69c53]"
                   />
-                  <span>Otomatik Satır Kaydır</span>
+                  <span>Uzun metinlerde otomatik satır kaydır</span>
                 </label>
               </div>
             </div>

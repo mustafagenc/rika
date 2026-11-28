@@ -6,6 +6,7 @@ export interface ExportConfig {
   doc: ShapedDocument
   paperStyle: PaperStyleId
   showFrame: boolean
+  frameColor: string
   inkColor: string
   filenameBase?: string
 }
@@ -28,7 +29,7 @@ function triggerDownload(blobOrUrl: Blob | string, filename: string) {
  * Mürekkep katmanı tek parça olarak birleştirildiği için bitişik harfler arasında gölge/çizgi izi oluşmaz.
  */
 export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3): HTMLCanvasElement {
-  const { doc, paperStyle, showFrame, inkColor } = config
+  const { doc, paperStyle, showFrame, frameColor, inkColor } = config
   const w = Math.round(doc.width * scaleMultiplier)
   const h = Math.round(doc.height * scaleMultiplier)
 
@@ -37,7 +38,7 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
   canvas.height = h
   const ctx = canvas.getContext('2d')!
 
-  renderPaperToCanvas(ctx, w, h, paperStyle, showFrame && paperStyle !== 'seffaf')
+  renderPaperToCanvas(ctx, w, h, paperStyle, showFrame && paperStyle !== 'seffaf', frameColor)
 
   // Mürekkep katmanını ayrı bir tampon üzerinde birleştirerek harf birleşimlerini pürüzsüzleştir
   const inkLayer = document.createElement('canvas')
@@ -77,7 +78,7 @@ export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Pr
 }
 
 export function exportAsSvg(config: ExportConfig): void {
-  const { doc, paperStyle, showFrame, inkColor } = config
+  const { doc, paperStyle, showFrame, frameColor, inkColor } = config
   const filename = `${config.filenameBase || 'rika-levha'}.svg`
 
   let bgElement = ''
@@ -86,7 +87,7 @@ export function exportAsSvg(config: ExportConfig): void {
     bgCanvas.width = doc.width * 2
     bgCanvas.height = doc.height * 2
     const bgCtx = bgCanvas.getContext('2d')!
-    renderPaperToCanvas(bgCtx, bgCanvas.width, bgCanvas.height, paperStyle, showFrame)
+    renderPaperToCanvas(bgCtx, bgCanvas.width, bgCanvas.height, paperStyle, showFrame, frameColor)
     const dataUrl = bgCanvas.toDataURL('image/png')
     bgElement = `  <image href="${dataUrl}" x="0" y="0" width="${doc.width}" height="${doc.height}" />\n`
   }
