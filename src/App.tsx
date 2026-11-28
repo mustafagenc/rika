@@ -37,16 +37,18 @@ import {
   PAPER_STYLES,
   type PaperStyleId,
 } from './lib/paperTextures'
-import { SAMPLE_PRESETS } from './lib/presets'
+import { type SamplePreset } from './lib/presets'
 import { exportAsPdf, exportAsPng, exportAsSvg } from './lib/exporter'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
+import { PresetsModal } from './components/PresetsModal'
 
 export function App() {
   // Giriş & İmlâ Durumu
   const [sourceText, setSourceText] = useState<string>(
     'Gönülden gönüle yol vardır,\nsana selam olsun dost.'
   )
+  const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
   const [langMode, setLangMode] = useState<InputLanguageMode>('auto')
   const [removeHarakat, setRemoveHarakat] = useState<boolean>(false)
   const [useEasternDigits, setUseEasternDigits] = useState<boolean>(true)
@@ -60,9 +62,9 @@ export function App() {
   const [shaperReady, setShaperReady] = useState<boolean>(false)
   const [shaperError, setShaperError] = useState<string | null>(null)
   const [fontSize, setFontSize] = useState<number>(78)
-  const [lineHeight, setLineHeight] = useState<number>(1.65)
-  const [wordSpacing, setWordSpacing] = useState<number>(0.1)
-  const [fontId, setFontId] = useState<RikaFontId>('rakkas')
+  const [lineHeight, setLineHeight] = useState<number>(1.72)
+  const [wordSpacing, setWordSpacing] = useState<number>(0.15)
+  const [fontId, setFontId] = useState<RikaFontId>('aref-regular')
   const [textAlign, setTextAlign] = useState<TextAlignOption>('center')
   const [autoWrap, setAutoWrap] = useState<boolean>(true)
 
@@ -255,9 +257,7 @@ export function App() {
     }
   }
 
-  const handleSelectPreset = (presetId: string) => {
-    const preset = SAMPLE_PRESETS.find((p) => p.id === presetId)
-    if (!preset) return
+  const handleSelectPreset = (preset: SamplePreset) => {
     setSourceText(preset.input)
     setLangMode('auto')
     setManualOverrideText(null)
@@ -302,14 +302,9 @@ export function App() {
               <Feather className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="font-display-serif text-2xl font-semibold tracking-wide text-[#f7eedc]">
-                  Meşk
-                </h1>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#c69c53]/15 border border-[#c69c53]/35 text-[#e2c285] font-medium">
-                  Rik&apos;a Hat Atölyesi
-                </span>
-              </div>
+              <h1 className="font-display-serif text-2xl font-semibold tracking-wide text-[#f7eedc]">
+                Rik&apos;a Hat Atölyesi
+              </h1>
               <p className="text-xs text-[#9f917d] hidden sm:block">
                 Türkçe (Osmanlıca İmlâ) &amp; Arapça Metinler İçin Vektörel Rik&apos;a Hattı
               </p>
@@ -355,37 +350,9 @@ export function App() {
       <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* SOL PANEL: Metin Girişi, Osmanlıca İmlâ Düzenleyici & Sanal Klavye */}
         <section className="lg:col-span-5 space-y-4">
-          {/* Örnek İbareler */}
-          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#e8dac2]">
-                <BookOpen className="w-4 h-4 text-[#c69c53]" />
-                <span>Hazır Meşk &amp; Levha Örnekleri</span>
-              </div>
-              <span className="text-[11px] text-[#968773]">Tek tıkla yükle</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {SAMPLE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleSelectPreset(preset.id)}
-                  title={preset.note}
-                  className={`text-xs px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
-                    sourceText === preset.input
-                      ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f6e3ba]'
-                      : 'bg-[#26211b] border-[#383027] text-[#cfc2ae] hover:border-[#594b3c] hover:text-[#f1e7d6]'
-                  }`}
-                >
-                  {preset.title}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Kaynak Metin (Türkçe veya Arapça) */}
           <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#c69c53]" />
                 <label htmlFor="source-input" className="text-sm font-semibold text-[#e8dac2]">
@@ -393,7 +360,20 @@ export function App() {
                 </label>
               </div>
 
-              {/* Dil Modu Seçici */}
+              <button
+                type="button"
+                onClick={() => setIsPresetsOpen(true)}
+                title="Hazır Meşk & Levha Örnekleri Kütüphanesini Aç"
+                className="h-8 px-3 rounded-lg bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/45 hover:border-[#c69c53] text-xs font-medium text-[#f3dfb4] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#dab368]" />
+                <span>Hazır Örnekler</span>
+              </button>
+            </div>
+
+            {/* Dil Modu Seçici */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-[#9c8d78]">Dönüşüm Modu:</span>
               <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
                 {(
                   [
@@ -789,28 +769,26 @@ export function App() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#e8dac2]">
                   <Sliders className="w-4 h-4 text-[#c69c53]" />
-                  <span>Rik&apos;a Yazı Tipi &amp; İstif Ayarları</span>
+                  <span>Kalem Ağzı &amp; İstif Ayarları</span>
                 </div>
-              </div>
 
-              {/* 4 Farklı Rik'a / Levha Yazı Tipi Seçici */}
-              <div className="grid grid-cols-2 gap-1.5">
-                {RIKA_FONTS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setFontId(f.id)}
-                    title={f.subtitle}
-                    className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-                      fontId === f.id
-                        ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f7e5be]'
-                        : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold truncate">{f.name}</div>
-                    <div className="text-[10px] text-[#9b8c76] truncate">{f.subtitle}</div>
-                  </button>
-                ))}
+                <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+                  {RIKA_FONTS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setFontId(f.id)}
+                      title={f.subtitle}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                        fontId === f.id
+                          ? 'bg-[#c69c53] text-[#181310] font-semibold'
+                          : 'text-[#a89a85] hover:text-[#e8dac2]'
+                      }`}
+                    >
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Kalem Boyutu */}
@@ -923,6 +901,30 @@ export function App() {
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
+        <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
+          <span>Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması</span>
+          <span>
+            Geliştiren:{' '}
+            <a
+              href="https://mustafagenc.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
+            >
+              Mustafa Genç
+            </a>
+          </span>
+        </div>
+      </footer>
+
+      <PresetsModal
+        isOpen={isPresetsOpen}
+        activeInput={sourceText}
+        onClose={() => setIsPresetsOpen(false)}
+        onSelect={handleSelectPreset}
+      />
     </div>
   )
 }

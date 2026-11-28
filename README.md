@@ -1,4 +1,4 @@
-# Meşk — Osmanlıca & Arapça Rik'a Hat Atölyesi
+# Rik'a Hat Atölyesi
 
 Arapça veya Türkçe (Latin ya da Osmanlıca) girilen metinleri **Rik'a (Ruq'ah / رقعة)** hattıyla vektörel olarak şekillendiren, kamış kalem yazılış animasyonu sunan ve yüksek çözünürlüklü levha çıktısı üreten web uygulaması.
 
