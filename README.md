@@ -38,9 +38,12 @@ pnpm build
 pnpm preview
 ```
 
-## Dağıtım (Vercel)
+## Dağıtım (Vercel) & Analitik
 
 Proje tamamen istemci taraflı (sunucusuz statik uygulama) çalışır. İçerisindeki `vercel.json` yapılandırması `pnpm` derleme komutlarını ve `hb.wasm` / `.ttf` önbellek başlıklarını otomatik olarak tanımlar.
+
+- **Vercel Speed Insights:** `@vercel/speed-insights` entegredir; Vercel proje panelinden *Speed Insights* özelliğini etkinleştirmeniz yeterlidir.
+- **Google Analytics 4:** Vercel ortam değişkenlerine (veya yerel `.env` dosyasına) `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX` tanımladığınızda üretim ortamında otomatik olarak devreye girer.
 
 ## Geliştirici & Lisans
 

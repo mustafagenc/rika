@@ -86,6 +86,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/_vercel/')) return;
 
   // Sayfa gezinmelerinde önce ağ, çevrimdışıysa önbellekteki index.html
   if (request.mode === 'navigate') {

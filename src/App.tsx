@@ -48,6 +48,7 @@ import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
 import { PresetsModal } from './components/PresetsModal'
 import { RikaLogo } from './components/RikaLogo'
+import { trackEvent } from './lib/analytics'
 
 function PaperSwatch({ paper }: { paper: PaperStyle }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -238,7 +239,8 @@ export function App() {
     }
     lastFrameTimeRef.current = null
     setIsAnimating(true)
-  }, [animProgress, shapedDoc.glyphs.length])
+    trackEvent('play_animation', { speed: animSpeed })
+  }, [animProgress, animSpeed, shapedDoc.glyphs.length])
 
   const handleReplayAnimation = useCallback(() => {
     if (shapedDoc.glyphs.length === 0) return
@@ -322,6 +324,7 @@ export function App() {
     setManualOverrideText(null)
     setIsAnimating(false)
     setAnimProgress(1)
+    trackEvent('select_preset', { preset_id: preset.id, category: preset.category })
   }
 
   const handleCopyOttoman = async () => {
@@ -347,6 +350,7 @@ export function App() {
       if (fmt === 'png') await exportAsPng(config, 3)
       else if (fmt === 'svg') exportAsSvg(config)
       else exportAsPdf(config)
+      trackEvent('export_levha', { format: fmt, paper: paperStyle })
     } finally {
       setTimeout(() => setExportingFormat(null), 350)
     }
