@@ -1,26 +1,48 @@
 # Rik'a Hat Atölyesi
 
-Arapça veya Türkçe (Latin ya da Osmanlıca) girilen metinleri **Rik'a (Ruq'ah / رقعة)** hattıyla vektörel olarak şekillendiren, kamış kalem yazılış animasyonu sunan ve yüksek çözünürlüklü levha çıktısı üreten web uygulaması.
+Türkçe (Latin veya Osmanlıca) ve Arapça metinleri **Rik'a (Ruq'ah / رقعة)** hattıyla tarayıcı üzerinde vektörel olarak şekillendiren, kamış kalem yazılış animasyonu sunan ve baskı kalitesinde hat levhası üreten açık kaynaklı web uygulaması.
 
-## Özellikler
+## Başlıca Özellikler
 
-- **Çevrimdışı Türkçe → Osmanlı Türkçesi İmlâ Motoru:** Arapça/Farsça alıntı sözlüğü, asli Türkçe kökler (`ط، ص، ق، غ، ڭ`), ünsüz yumuşaması çözümleyici ve klasik Osmanlıca çekim/yapım ekleri (`لر، ده، دن، ڭ، مق/مك` vb.) ile API anahtarı gerektirmeden dönüşüm yapar.
-- **Özel Osmanlıca Rik'a Fontu:** Açık kaynak *Aref Ruqaa* fontuna Osmanlı Türkçesindeki **Kâf-ı Nûnî / Sağır Kef (`ڭ` — U+06AD)** harfi, Rik'a hattının özgün üç nokta kemeriyle doğal OpenType (`ccmp` + `mark`) kuralı olarak eklenmiştir (`پ، چ، ژ، گ، ڭ، ی` tam destekli).
-- **HarfBuzz WASM Vektörel Şekillendirme:** Tüm bağlamsal ligatürler ve Rik'a eğimleri doğrudan tarayıcıda gerçek SVG vektör eğrilerine dönüştürülür.
-- **Sanal Osmanlıca & Arapça Klavye:** Dönüştürülen metne harf bazında elle müdahale, hareke ekleme/gizleme ve `ZWNJ` (bitişme kesici) desteği.
-- **Kamış Kalem Yazılış Animasyonu:** Sağdan sola (hattat kalem sırasına göre önce harf gövdesi, ardından noktası) canlı çizim, hız ayarı ve soluk meşk kılavuz izi.
-- **Kağıt Dokuları & Çıktı:** Aharlı kağıt, Hatip/Battal ebru, Fildişi levha, Lâcivert & Zer levha ve şeffaf zemin seçenekleriyle **3x HD PNG**, **gerçek vektör SVG** ve **PDF** dışa aktarma.
+- **Çevrimdışı Türkçe → Osmanlı Türkçesi İmlâ Motoru:** Arapça/Farsça alıntı sözlüğü, klasik salavat ve dua ibareleri, asli Türkçe kökler (`ط، ص، ق، غ، ڭ`), ünsüz yumuşaması çözümleyici ve kalıplaşmış Osmanlıca çekim/yapım ekleri (`لر، ده، دن، ڭ، مق/مك` vb.) ile API anahtarı gerektirmeden anında dönüşüm yapar.
+- **HarfBuzz WASM Vektörel Hat Çizimi:** *Aref Ruqaa (v1.008)* İnce ve Kalın ağırlıkları (`پ، چ، ژ، گ، ڭ، ی، ۀ` tam destekli) WebAssembly üzerinde çalışan **HarfBuzz** motoruyla işlenerek doğrudan gerçek SVG `<path>` eğrilerine dönüştürülür.
+- **Hazır Meşk & Levha Kütüphanesi:** *Dualar & Salavatlar*, *Klasik Levhalar*, *Âyet & Hadisler*, *Tasavvuf & Divan* ve *Osmanlıca Edebi* kategorilerinde arama destekli 31 seçkin ibare ve beyit.
+- **Mobil Uyumlu Sanal Osmanlıca & Arapça Klavye:** `Nesih` ve `Rik'a` görünüm modları, masaüstü ve sekmeli mobil düzeni (`Harfler` / `Hareke & ١٢٣`), hareke ve bitişme kesici (`ZWNJ`) tuşlarıyla harf bazında elle müdahale imkânı.
+- **Kamış Kalem Yazılış Animasyonu:** Hattat kalem sırasına uygun biçimde sağdan sola (önce harf gövdesi, ardından noktası) canlı çizim, hız ayarı (`0.5x`, `1x`, `2x`) ve isteğe bağlı **Meşk İzi** kılavuzu.
+- **Geleneksel Kağıt & Ebru Dokuları:** *Aharlı Kağıt*, *Eskitme Âbâdî*, *Zerefşânlı Fildişi*, *Ham Keten & Pamuk*, *Hafif (Yazılı) Ebru*, *Battal Ebru*, *Şal & Gelgit Ebru*, *Taraklı Ebru*, *Gül Kurusu Ebru*, *Zümrüt & Zer*, *Lâcivert & Zer* ve *Şeffaf Zemin* seçenekleri.
+- **Mürekkep, Tezhip Cetveli & İstif Ayarları:** 10 geleneksel mürekkep rengi (*İs, Surh, Aşı Boyası, Ceviz Kabuğu, Çivit Lâcivert, Fîrûze, Zümrüt, Erguvân, Altın Varak, Beyaz*), özelleştirilebilir **Tezhip Cetveli** renkleri, `1.0 – 5.0 mm` kamış kalem ağzı ölçeği ve 4 yönlü hizalama (*Ortalı, Sağa, Sola, İki Yana*).
+- **Yüksek Çözünürlüklü Çıktı:** **3x HD PNG**, tasarım yazılımlarıyla uyumlu **gerçek vektör SVG** ve baskıya hazır **PDF** indirme.
+
+## Teknoloji Yığını
+
+- **Arayüz:** React 19, TypeScript, Tailwind CSS v4, Vite
+- **Tipografi & Vektör Motoru:** HarfBuzz (`harfbuzzjs` WASM), Aref Ruqaa v1.008 (SIL OFL 1.1)
+- **Dışa Aktarma:** Canvas 2D API, SVG Path Geometry, jsPDF
 
 ## Kurulum ve Çalıştırma
 
-```bash
-npm install
-npm run dev
-```
-
-Üretim derlemesi için:
+Gereksinimler: **Node.js 20+** ve **pnpm**
 
 ```bash
-npm run build
-npm run preview
+# Bağımlılıkları yükle
+pnpm install
+
+# Geliştirme sunucusunu başlat (http://localhost:5173)
+pnpm dev
 ```
+
+Üretim derlemesi ve önizleme:
+
+```bash
+pnpm build
+pnpm preview
+```
+
+## Dağıtım (Vercel)
+
+Proje tamamen istemci taraflı (sunucusuz statik uygulama) çalışır. İçerisindeki `vercel.json` yapılandırması `pnpm` derleme komutlarını ve `hb.wasm` / `.ttf` önbellek başlıklarını otomatik olarak tanımlar.
+
+## Geliştirici & Lisans
+
+- **Geliştiren:** [Mustafa Genç](https://mustafagenc.com)
+- **Lisans:** [Apache License 2.0](./LICENSE)

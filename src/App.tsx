@@ -106,7 +106,7 @@ export function App() {
   const [isAnimating, setIsAnimating] = useState<boolean>(false)
   const [animProgress, setAnimProgress] = useState<number>(1)
   const [animSpeed, setAnimSpeed] = useState<number>(1)
-  const [showGhostGuide, setShowGhostGuide] = useState<boolean>(true)
+  const [showGhostGuide, setShowGhostGuide] = useState<boolean>(false)
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
 
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -332,50 +332,57 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-[#161310] text-[#f3ece1]">
       {/* Üst Başlık Çubuğu */}
       <header className="border-b border-[#2e2720] bg-[#1b1713]/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-[1520px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#d3ac63] to-[#8f6728] flex items-center justify-center shadow-lg shadow-[#c69c53]/15 text-[#181310]">
-              <Feather className="w-5 h-5" />
+        <div className="max-w-[1520px] mx-auto px-3 sm:px-6 min-h-14 sm:h-16 py-2 sm:py-0 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#d3ac63] to-[#8f6728] flex items-center justify-center shadow-lg shadow-[#c69c53]/15 text-[#181310]">
+              <Feather className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
             </div>
-            <div>
-              <h1 className="font-display-serif text-2xl font-semibold tracking-wide text-[#f7eedc]">
+            <div className="min-w-0">
+              <h1 className="font-display-serif text-lg sm:text-2xl font-semibold tracking-wide text-[#f7eedc] whitespace-nowrap truncate">
                 Rik&apos;a Hat Atölyesi
               </h1>
-              <p className="text-xs text-[#9f917d] hidden sm:block">
+              <p className="text-xs text-[#9f917d] hidden sm:block truncate">
                 Türkçe (Osmanlıca İmlâ) &amp; Arapça Metinler İçin Vektörel Rik&apos;a Hattı
               </p>
             </div>
           </div>
 
-          {/* Hızlı Örnek Seçici ve İndirme Butonları */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* İndirme Butonları */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => handleExport('png')}
               disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              className="h-9 px-3 sm:px-3.5 rounded-lg bg-[#c69c53] hover:bg-[#d4ab63] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              title="3x Yüksek Çözünürlüklü PNG İndir"
+              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#c69c53] hover:bg-[#d4ab63] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer shadow-sm"
             >
-              <FileImage className="w-4 h-4" />
-              <span>PNG (3x HD)</span>
+              <FileImage className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>
+                PNG<span className="hidden md:inline"> (3x HD)</span>
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => handleExport('svg')}
               disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              className="h-9 px-3 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] disabled:opacity-40 text-[#ede2cf] font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Gerçek Vektör SVG İndir"
+              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] disabled:opacity-40 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
-              <FileType2 className="w-4 h-4 text-[#c69c53]" />
-              <span>Vektör SVG</span>
+              <FileType2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#c69c53] shrink-0" />
+              <span>
+                <span className="hidden md:inline">Vektör </span>SVG
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => handleExport('pdf')}
               disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              className="h-9 px-3 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] disabled:opacity-40 text-[#ede2cf] font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Baskıya Uygun PDF İndir"
+              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] disabled:opacity-40 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-[#c69c53]" />
+              <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#c69c53] shrink-0" />
               <span>PDF</span>
             </button>
           </div>
@@ -408,9 +415,9 @@ export function App() {
             </div>
 
             {/* Dil Modu Seçici */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-[#9c8d78]">Dönüşüm Modu:</span>
-              <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-[#9c8d78] hidden sm:inline">Dönüşüm Modu:</span>
+              <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
                 {(
                   [
                     ['auto', 'Otomatik'],
@@ -425,7 +432,7 @@ export function App() {
                       setLangMode(val)
                       setManualOverrideText(null)
                     }}
-                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    className={`px-2 py-1 rounded-md text-center truncate transition-colors cursor-pointer ${
                       langMode === val
                         ? 'bg-[#c69c53] text-[#181310] font-semibold'
                         : 'text-[#a89a85] hover:text-[#e8dac2]'
