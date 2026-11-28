@@ -123,7 +123,11 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
               x={doc.width / 2}
               y={doc.height / 2}
               textAnchor="middle"
-              fill={paperStyle === 'ebru-gece' ? 'rgba(229,193,108,0.4)' : 'rgba(90,70,45,0.45)'}
+              fill={
+                paperStyle === 'ebru-gece' || paperStyle === 'zumrut-zer'
+                  ? 'rgba(229,193,108,0.4)'
+                  : 'rgba(90,70,45,0.45)'
+              }
               fontSize="22"
               fontFamily="Plus Jakarta Sans, sans-serif"
             >

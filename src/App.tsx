@@ -35,6 +35,8 @@ import {
 import {
   INK_PRESETS,
   PAPER_STYLES,
+  renderPaperToCanvas,
+  type PaperStyle,
   type PaperStyleId,
 } from './lib/paperTextures'
 import { type SamplePreset } from './lib/presets'
@@ -42,6 +44,28 @@ import { exportAsPdf, exportAsPng, exportAsSvg } from './lib/exporter'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
 import { PresetsModal } from './components/PresetsModal'
+
+function PaperSwatch({ paper }: { paper: PaperStyle }) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    if (paper.isTransparent || !ref.current) return
+    const ctx = ref.current.getContext('2d')
+    if (!ctx) return
+    renderPaperToCanvas(ctx, 72, 52, paper.id, false)
+  }, [paper.id, paper.isTransparent])
+
+  if (paper.isTransparent) {
+    return <span className="w-7 h-5 rounded-md shrink-0 border border-black/30 checkerboard-bg" />
+  }
+  return (
+    <canvas
+      ref={ref}
+      width={72}
+      height={52}
+      className="w-7 h-5 rounded-md shrink-0 border border-black/30 object-cover"
+    />
+  )
+}
 
 export function App() {
   // Giriş & İmlâ Durumu
@@ -248,10 +272,11 @@ export function App() {
     setPaperStyle(styleId)
     const found = PAPER_STYLES.find((p) => p.id === styleId)
     if (found) {
-      // Gece zeminine geçildiğinde koyu mürekkep kalmışsa altın varağa, açık zemine geçildiğinde altın kalmışsa is mürekkebine uyarla
-      if (styleId === 'ebru-gece' && (inkColor === '#181310' || inkColor === '#1b1612')) {
+      const darkInks = ['#181310', '#1b1612', '#1c140d', '#1a1715', '#1c1917', '#171310', '#17120e', '#161310', '#211310']
+      const goldInks = ['#e5c16c', '#e7c675', '#d4af53']
+      if (found.isDark && darkInks.includes(inkColor.toLowerCase())) {
         setInkColor(found.recommendedInk)
-      } else if (styleId !== 'ebru-gece' && (inkColor === '#e5c16c' || inkColor === '#d4af53')) {
+      } else if (!found.isDark && goldInks.includes(inkColor.toLowerCase())) {
         setInkColor(found.recommendedInk)
       }
     }
@@ -691,31 +716,20 @@ export function App() {
               </div>
 
               {/* Kağıt Seçenekleri */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
                 {PAPER_STYLES.map((p) => (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectPaper(p.id)}
                     title={p.subtitle}
-                    className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                    className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                       paperStyle === p.id
                         ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
                         : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
                     }`}
                   >
-                    <span
-                      className={`w-5 h-5 rounded-md shrink-0 border border-black/25 ${
-                        p.isTransparent ? 'checkerboard-bg' : ''
-                      }`}
-                      style={
-                        p.isTransparent
-                          ? undefined
-                          : {
-                              background: `linear-gradient(135deg, ${p.baseColor}, ${p.secondaryColor})`,
-                            }
-                      }
-                    />
+                    <PaperSwatch paper={p} />
                     <span className="text-xs font-medium truncate">{p.name}</span>
                   </button>
                 ))}
