@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import type { ShapedDocument, ShapedGlyphItem } from '../lib/rikaShaper'
-import { type PaperStyleId, renderPaperToCanvas } from '../lib/paperTextures'
+import { type PaperStyleId, getWatermarkSpec, renderPaperToCanvas } from '../lib/paperTextures'
 
 interface CalligraphyStageProps {
   doc: ShapedDocument
@@ -192,6 +192,35 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
               )}
             </>
           )}
+
+          {/* Sağ Alt Dış Pervaz İmza / Watermark */}
+          {(() => {
+            const wm = getWatermarkSpec(
+              doc.width,
+              doc.height,
+              paperStyle,
+              showFrame && paperStyle !== 'seffaf',
+              frameColor,
+              inkColor
+            )
+            return (
+              <text
+                x={wm.x}
+                y={wm.y}
+                textAnchor="end"
+                dominantBaseline="central"
+                fill={wm.color}
+                fillOpacity={wm.opacity}
+                fontSize={wm.fontSize}
+                fontWeight={600}
+                fontFamily="'Cormorant Garamond', Georgia, serif"
+                letterSpacing="0.02em"
+                style={{ userSelect: 'none', pointerEvents: 'none' }}
+              >
+                {wm.text}
+              </text>
+            )
+          })()}
         </svg>
       </div>
     </div>

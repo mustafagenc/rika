@@ -1,6 +1,11 @@
 import { jsPDF } from 'jspdf'
 import type { ShapedDocument } from './rikaShaper'
-import { type PaperStyleId, renderPaperToCanvas } from './paperTextures'
+import {
+  type PaperStyleId,
+  drawWatermarkToCanvas,
+  getWatermarkSpec,
+  renderPaperToCanvas,
+} from './paperTextures'
 
 export interface ExportConfig {
   doc: ShapedDocument
@@ -62,6 +67,16 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
   ctx.drawImage(inkLayer, 0, 0)
   ctx.restore()
 
+  drawWatermarkToCanvas(
+    ctx,
+    w,
+    h,
+    paperStyle,
+    showFrame && paperStyle !== 'seffaf',
+    frameColor,
+    inkColor
+  )
+
   return canvas
 }
 
@@ -93,6 +108,15 @@ export function exportAsSvg(config: ExportConfig): void {
   }
 
   const pathsXml = doc.glyphs.map((g) => `    <path d="${g.d}" />`).join('\n')
+  const wm = getWatermarkSpec(
+    doc.width,
+    doc.height,
+    paperStyle,
+    showFrame && paperStyle !== 'seffaf',
+    frameColor,
+    inkColor
+  )
+  const escapedWm = wm.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
   const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}" shape-rendering="geometricPrecision">
@@ -100,6 +124,7 @@ export function exportAsSvg(config: ExportConfig): void {
 ${bgElement}  <g fill="${inkColor}">
 ${pathsXml}
   </g>
+  <text x="${wm.x}" y="${wm.y}" text-anchor="end" dominant-baseline="central" fill="${wm.color}" fill-opacity="${wm.opacity}" font-size="${wm.fontSize}" font-weight="600" font-family="'Cormorant Garamond', Georgia, serif" letter-spacing="0.02em">${escapedWm}</text>
 </svg>
 `
   const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' })

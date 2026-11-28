@@ -193,6 +193,64 @@ export const FRAME_COLOR_PRESETS: InkPreset[] = [
   { id: 'gumus', name: 'Gümüş (Sim)', color: '#9aa3ad' },
 ]
 
+export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • rika.mustafagenc.com"
+
+export function getWatermarkSpec(
+  width: number,
+  height: number,
+  styleId: PaperStyleId,
+  showFrame: boolean,
+  frameColor: string,
+  inkColor: string
+) {
+  const minDim = Math.min(width, height)
+  const pad = Math.round(minDim * 0.048)
+  const fontSize = Math.max(12, Math.round(minDim * 0.025 * 10) / 10)
+  const x = width - pad
+  const y = height - pad * 0.45
+  const isDark = styleId === 'ebru-gece' || styleId === 'zumrut-zer'
+
+  let color: string
+  let opacity: number
+  if (styleId === 'seffaf') {
+    color = inkColor
+    opacity = 0.65
+  } else if (isDark) {
+    color = showFrame && frameColor ? frameColor : '#e5c470'
+    opacity = 0.8
+  } else {
+    // Açık zeminlerde cetvel altın/açık tondaysa okunaklı koyu antik bronz tonu kullan
+    const lowContrastOnLight = ['#9a7432', '#dab65c', '#9aa3ad']
+    color =
+      showFrame && frameColor && !lowContrastOnLight.includes(frameColor.toLowerCase())
+        ? frameColor
+        : '#5e4319'
+    opacity = 0.78
+  }
+
+  return { text: WATERMARK_TEXT, x, y, fontSize, color, opacity }
+}
+
+export function drawWatermarkToCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  styleId: PaperStyleId,
+  showFrame: boolean,
+  frameColor: string,
+  inkColor: string
+) {
+  const spec = getWatermarkSpec(width, height, styleId, showFrame, frameColor, inkColor)
+  ctx.save()
+  ctx.globalAlpha = spec.opacity
+  ctx.fillStyle = spec.color
+  ctx.font = `600 ${spec.fontSize}px "Cormorant Garamond", Georgia, serif`
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(spec.text, spec.x, spec.y)
+  ctx.restore()
+}
+
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '')
   if (clean.length === 6) {
