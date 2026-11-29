@@ -97,7 +97,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
   }, [isAnimating, doc.glyphs, doc.totalWeight, animProgress, currentWeight])
 
   const aspectNum = (doc.width / Math.max(1, doc.height)).toFixed(5)
-  const maxStageHeight = 'max(300px, calc(100dvh - 14.5rem))'
+  const maxStageHeight = 'max(300px, calc(100dvh - 18rem))'
 
   return (
     <div

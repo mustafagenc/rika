@@ -31,9 +31,11 @@ import {
   type InputLanguageMode,
 } from './lib/ottomanEngine'
 import {
+  CANVAS_PRESETS,
   initRikaShaper,
   RIKA_FONTS,
   shapeRikaText,
+  type CanvasPresetId,
   type RikaFontId,
   type TextAlignOption,
 } from './lib/rikaShaper'
@@ -128,6 +130,7 @@ export function App() {
   const [copied, setCopied] = useState<boolean>(false)
 
   // Hat & İstif Ayarları
+  const [canvasPreset, setCanvasPreset] = useState<CanvasPresetId>('auto')
   const [isIstifOpen, setIsIstifOpen] = useState<boolean>(false)
   const [shaperReady, setShaperReady] = useState<boolean>(false)
   const [shaperError, setShaperError] = useState<string | null>(null)
@@ -208,12 +211,17 @@ export function App() {
   const finalRikaText = manualOverrideText !== null ? manualOverrideText : autoConvertedText
   const detectedScript = useMemo(() => detectScript(sourceText), [sourceText])
 
+  const activeCanvasPreset = useMemo(
+    () => CANVAS_PRESETS.find((c) => c.id === canvasPreset) ?? CANVAS_PRESETS[0],
+    [canvasPreset]
+  )
+
   // HarfBuzz Vektör Rik'a Şekillendirme
   const shapedDoc = useMemo(() => {
     if (!shaperReady) {
       return {
-        width: 1000,
-        height: 540,
+        width: activeCanvasPreset.fixedWidth ?? activeCanvasPreset.minWidth,
+        height: activeCanvasPreset.fixedHeight ?? activeCanvasPreset.minHeight,
         glyphs: [],
         totalWeight: 0,
         lineCount: 0,
@@ -221,12 +229,19 @@ export function App() {
     }
     return shapeRikaText({
       text: finalRikaText,
-      fontSize,
+      fontSize: Math.round(fontSize * activeCanvasPreset.fontMultiplier),
       lineHeight,
       wordSpacing,
       fontId,
       align: textAlign,
       autoWrap,
+      maxLineWidth: activeCanvasPreset.maxLineWidth,
+      paddingX: activeCanvasPreset.paddingX,
+      paddingY: activeCanvasPreset.paddingY,
+      minWidth: activeCanvasPreset.minWidth,
+      minHeight: activeCanvasPreset.minHeight,
+      fixedWidth: activeCanvasPreset.fixedWidth,
+      fixedHeight: activeCanvasPreset.fixedHeight,
     })
   }, [
     shaperReady,
@@ -237,6 +252,7 @@ export function App() {
     fontId,
     textAlign,
     autoWrap,
+    activeCanvasPreset,
   ])
 
   const activeFontMeta = useMemo(
@@ -410,12 +426,15 @@ export function App() {
         frameStyle,
         frameColor,
         inkColor,
-        filenameBase: 'rika-hat-levhasi',
+        filenameBase:
+          canvasPreset === 'auto'
+            ? 'rika-hat-levhasi'
+            : `rika-hat-levhasi-${activeCanvasPreset.fileSlug}`,
       }
-      if (fmt === 'png') await exportAsPng(config, 3)
+      if (fmt === 'png') await exportAsPng(config, activeCanvasPreset.pngScale)
       else if (fmt === 'svg') await exportAsSvg(config)
       else await exportAsPdf(config)
-      trackEvent('export_levha', { format: fmt, paper: paperStyle })
+      trackEvent('export_levha', { format: fmt, paper: paperStyle, preset: canvasPreset })
     } finally {
       setTimeout(() => setExportingFormat(null), 350)
     }
@@ -444,12 +463,12 @@ export function App() {
               type="button"
               onClick={() => handleExport('png')}
               disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              title="3x Yüksek Çözünürlüklü PNG İndir"
+              title={`${shapedDoc.width * activeCanvasPreset.pngScale}×${shapedDoc.height * activeCanvasPreset.pngScale}px Yüksek Çözünürlüklü PNG İndir`}
               className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#c69c53] hover:bg-[#d4ab63] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer shadow-sm"
             >
               <FileImage className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>
-                PNG<span className="hidden md:inline"> (3x HD)</span>
+                PNG<span className="hidden md:inline"> ({activeCanvasPreset.pngScale}x HD)</span>
               </span>
             </button>
 
@@ -483,7 +502,57 @@ export function App() {
       {/* Ana Çalışma Alanı */}
       <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* SOL PANEL: Sabit (Sticky) Canlı Rik'a Levhası & Kamış Kalem Animasyonu */}
-        <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-3">
+        <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-2.5">
+          {/* Levha Boyutu & Sosyal Medya Format Seçici */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+              {CANVAS_PRESETS.map((preset) => {
+                const active = canvasPreset === preset.id
+                const shapeClass =
+                  preset.id === 'square-1x1'
+                    ? 'w-3 h-3'
+                    : preset.id === 'post-4x5'
+                      ? 'w-2.5 h-3.5'
+                      : preset.id === 'reels-9x16'
+                        ? 'w-2 h-3.5'
+                        : preset.id === 'wide-16x9'
+                          ? 'w-4 h-2.5'
+                          : 'w-3.5 h-2.5 border-dashed'
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setCanvasPreset(preset.id)}
+                    title={preset.subtitle}
+                    className={`h-8 px-2.5 rounded-xl border text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                      active
+                        ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f7e5bd] font-semibold shadow-xs'
+                        : 'bg-[#161310] border-[#2d261f] text-[#a89a85] hover:text-[#e8dac2] hover:border-[#493e33]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block rounded-[2px] border border-current shrink-0 ${shapeClass}`}
+                    />
+                    <span>{preset.name}</span>
+                    {preset.id !== 'auto' && (
+                      <span
+                        className={`text-[10px] tabular-nums ${
+                          active ? 'text-[#e3c27d]' : 'text-[#7f7260]'
+                        }`}
+                      >
+                        {preset.shortRatio}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            <span className="text-[11px] tabular-nums text-[#9c8d78] px-1.5 hidden xl:inline">
+              {shapedDoc.width}×{shapedDoc.height}px
+            </span>
+          </div>
+
           {shaperError ? (
             <div className="rounded-2xl bg-red-950/40 border border-red-800/60 p-6 text-red-200 text-sm">
               Hat şekillendirme motoru yüklenirken hata oluştu: {shaperError}

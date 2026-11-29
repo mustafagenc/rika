@@ -5,6 +5,105 @@ import hbjs from 'harfbuzzjs/hbjs.js'
 
 export type RikaFontId = 'aref-regular' | 'aref-bold'
 export type TextAlignOption = 'center' | 'right' | 'left' | 'justify'
+export type CanvasPresetId = 'auto' | 'square-1x1' | 'post-4x5' | 'reels-9x16' | 'wide-16x9'
+
+export interface CanvasPresetMeta {
+  id: CanvasPresetId
+  name: string
+  shortRatio: string
+  subtitle: string
+  fixedWidth?: number
+  fixedHeight?: number
+  minWidth: number
+  minHeight: number
+  maxLineWidth: number
+  paddingX: number
+  paddingY: number
+  fontMultiplier: number
+  pngScale: number
+  fileSlug: string
+}
+
+export const CANVAS_PRESETS: CanvasPresetMeta[] = [
+  {
+    id: 'auto',
+    name: 'Klasik Levha',
+    shortRatio: 'Esnek',
+    subtitle: 'Metin uzunluğuna göre doğal genişleyen geleneksel yatay levha',
+    minWidth: 1000,
+    minHeight: 540,
+    maxLineWidth: 832,
+    paddingX: 84,
+    paddingY: 76,
+    fontMultiplier: 1,
+    pngScale: 3,
+    fileSlug: 'klasik',
+  },
+  {
+    id: 'square-1x1',
+    name: 'Kare Post',
+    shortRatio: '1:1',
+    subtitle: 'Instagram kare gönderi ve profil levhası (1080×1080)',
+    fixedWidth: 1080,
+    fixedHeight: 1080,
+    minWidth: 1080,
+    minHeight: 1080,
+    maxLineWidth: 810,
+    paddingX: 135,
+    paddingY: 140,
+    fontMultiplier: 1.18,
+    pngScale: 2,
+    fileSlug: '1x1-kare',
+  },
+  {
+    id: 'post-4x5',
+    name: 'Dikey Post',
+    shortRatio: '4:5',
+    subtitle: 'Instagram akış için önerilen dikey gönderi (1080×1350)',
+    fixedWidth: 1080,
+    fixedHeight: 1350,
+    minWidth: 1080,
+    minHeight: 1350,
+    maxLineWidth: 800,
+    paddingX: 140,
+    paddingY: 165,
+    fontMultiplier: 1.22,
+    pngScale: 2,
+    fileSlug: '4x5-post',
+  },
+  {
+    id: 'reels-9x16',
+    name: 'Reels / Story',
+    shortRatio: '9:16',
+    subtitle: 'Instagram Reels, Hikâye ve telefon duvar kağıdı (1080×1920)',
+    fixedWidth: 1080,
+    fixedHeight: 1920,
+    minWidth: 1080,
+    minHeight: 1920,
+    maxLineWidth: 790,
+    paddingX: 145,
+    paddingY: 235,
+    fontMultiplier: 1.25,
+    pngScale: 2,
+    fileSlug: '9x16-reels',
+  },
+  {
+    id: 'wide-16x9',
+    name: 'Yatay Kapak',
+    shortRatio: '16:9',
+    subtitle: 'Masaüstü duvar kağıdı, YouTube ve X paylaşımı (1920×1080)',
+    fixedWidth: 1920,
+    fixedHeight: 1080,
+    minWidth: 1920,
+    minHeight: 1080,
+    maxLineWidth: 1500,
+    paddingX: 210,
+    paddingY: 150,
+    fontMultiplier: 1.55,
+    pngScale: 2,
+    fileSlug: '16x9-yatay',
+  },
+]
 
 export interface RikaFontMeta {
   id: RikaFontId
@@ -178,19 +277,21 @@ function parseAndProjectHbPath(
   return { cmds, minX, minY, maxX, maxY }
 }
 
-function serializeShiftedPath(cmds: PathCmd[], dx: number, dy: number): string {
+function serializeShiftedPath(cmds: PathCmd[], dx: number, dy: number, fitScale = 1): string {
   const fmt = (n: number) => Math.round(n * 1000) / 1000
   const out: string[] = []
   for (const c of cmds) {
     if (c.op === 'Z') {
       out.push('Z')
     } else if (c.op === 'M' || c.op === 'L') {
-      out.push(`${c.op}${fmt(c.x + dx)} ${fmt(c.y + dy)}`)
+      out.push(`${c.op}${fmt(c.x * fitScale + dx)} ${fmt(c.y * fitScale + dy)}`)
     } else if (c.op === 'Q') {
-      out.push(`Q${fmt(c.x1 + dx)} ${fmt(c.y1 + dy)} ${fmt(c.x + dx)} ${fmt(c.y + dy)}`)
+      out.push(
+        `Q${fmt(c.x1 * fitScale + dx)} ${fmt(c.y1 * fitScale + dy)} ${fmt(c.x * fitScale + dx)} ${fmt(c.y * fitScale + dy)}`
+      )
     } else if (c.op === 'C') {
       out.push(
-        `C${fmt(c.x1 + dx)} ${fmt(c.y1 + dy)} ${fmt(c.x2 + dx)} ${fmt(c.y2 + dy)} ${fmt(c.x + dx)} ${fmt(c.y + dy)}`
+        `C${fmt(c.x1 * fitScale + dx)} ${fmt(c.y1 * fitScale + dy)} ${fmt(c.x2 * fitScale + dx)} ${fmt(c.y2 * fitScale + dy)} ${fmt(c.x * fitScale + dx)} ${fmt(c.y * fitScale + dy)}`
       )
     }
   }
@@ -353,6 +454,8 @@ export interface ShapeRikaOptions {
   paddingY?: number
   minWidth?: number
   minHeight?: number
+  fixedWidth?: number
+  fixedHeight?: number
 }
 
 export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
@@ -369,13 +472,15 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     paddingY = 76,
     minWidth = 1000,
     minHeight = 540,
+    fixedWidth,
+    fixedHeight,
   } = options
 
   const fontEntry = loadedFonts[fontId] ?? loadedFonts['aref-regular']
   if (!hbInstance || !fontEntry || !text.trim()) {
     return {
-      width: minWidth,
-      height: minHeight,
+      width: fixedWidth ?? minWidth,
+      height: fixedHeight ?? minHeight,
       glyphs: [],
       totalWeight: 0,
       lineCount: 0,
@@ -493,8 +598,8 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   const allTemp = lineGlyphGroups.flat()
   if (allTemp.length === 0) {
     return {
-      width: minWidth,
-      height: minHeight,
+      width: fixedWidth ?? minWidth,
+      height: fixedHeight ?? minHeight,
       glyphs: [],
       totalWeight: 0,
       lineCount: lines.length,
@@ -516,35 +621,54 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   const contentW = rawMaxX - rawMinX
   const contentH = rawMaxY - rawMinY
 
-  const finalWidth = Math.max(minWidth, Math.ceil(contentW + paddingX * 2))
-  const finalHeight = Math.max(minHeight, Math.ceil(contentH + paddingY * 2))
+  const isFixedCanvas = Boolean(fixedWidth && fixedHeight)
+  const finalWidth = isFixedCanvas
+    ? fixedWidth!
+    : Math.max(minWidth, Math.ceil(contentW + paddingX * 2))
+  const finalHeight = isFixedCanvas
+    ? fixedHeight!
+    : Math.max(minHeight, Math.ceil(contentH + paddingY * 2))
+
+  let fitScale = 1
+  if (isFixedCanvas) {
+    const safeW = Math.max(120, finalWidth - paddingX * 2)
+    const safeH = Math.max(120, finalHeight - paddingY * 2)
+    fitScale = Math.min(1, safeW / Math.max(1, contentW), safeH / Math.max(1, contentH))
+  }
+
+  const scaledContentW = contentW * fitScale
+  const scaledContentH = contentH * fitScale
+  const scaledRawMinX = rawMinX * fitScale
+  const scaledRawMaxX = rawMaxX * fitScale
+  const scaledRawMinY = rawMinY * fitScale
 
   let shiftX: number
   if (align === 'right') {
-    shiftX = finalWidth - paddingX - rawMaxX
+    shiftX = finalWidth - paddingX - scaledRawMaxX
   } else if (align === 'left') {
-    shiftX = paddingX - rawMinX
+    shiftX = paddingX - scaledRawMinX
   } else {
-    shiftX = (finalWidth - contentW) / 2 - rawMinX
+    shiftX = (finalWidth - scaledContentW) / 2 - scaledRawMinX
   }
-  const shiftY = (finalHeight - contentH) / 2 - rawMinY
+  const shiftY = (finalHeight - scaledContentH) / 2 - scaledRawMinY
 
+  const effectiveFontSize = fontSize * fitScale
   let runningWeight = 0
   const finalGlyphs: ShapedGlyphItem[] = allTemp.map((g, idx) => {
-    const minX = g.geom.minX + shiftX
-    const maxX = g.geom.maxX + shiftX
-    const minY = g.geom.minY + shiftY
-    const maxY = g.geom.maxY + shiftY
+    const minX = g.geom.minX * fitScale + shiftX
+    const maxX = g.geom.maxX * fitScale + shiftX
+    const minY = g.geom.minY * fitScale + shiftY
+    const maxY = g.geom.maxY * fitScale + shiftY
     const span = Math.hypot(maxX - minX, maxY - minY)
     const durationWeight = g.isMark
-      ? Math.max(0.35, span / (fontSize * 1.4))
-      : Math.max(0.75, span / (fontSize * 0.7))
+      ? Math.max(0.35, span / (effectiveFontSize * 1.4))
+      : Math.max(0.75, span / (effectiveFontSize * 0.7))
     const startWeight = runningWeight
     runningWeight += durationWeight
 
     return {
       id: `g-${g.lineIndex}-${idx}`,
-      d: serializeShiftedPath(g.geom.cmds, shiftX, shiftY),
+      d: serializeShiftedPath(g.geom.cmds, shiftX, shiftY, fitScale),
       minX,
       minY,
       maxX,
