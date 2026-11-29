@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
-import type { ShapedDocument, ShapedGlyphItem } from '../lib/rikaShaper'
+import type { ShapedDocument } from '../lib/rikaShaper'
+import { getPenFrame, getPenLiftOffset, getPenShadow } from '../lib/penMotion'
 import {
   type FrameStyleId,
   type PaperStyleId,
@@ -62,39 +63,14 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
     return subscribePaperTextures(paintBackground)
   }, [paintBackground])
 
-  const currentWeight = animProgress * doc.totalWeight
-
-  const activePenState = useMemo(() => {
-    if (!isAnimating || doc.glyphs.length === 0 || animProgress >= 1) return null
-
-    let activeGlyph: ShapedGlyphItem | null = null
-    for (const g of doc.glyphs) {
-      if (currentWeight >= g.startWeight && currentWeight <= g.endWeight) {
-        activeGlyph = g
-        break
-      }
-    }
-    if (!activeGlyph) {
-      activeGlyph = doc.glyphs[0]
-    }
-
-    const localT =
-      activeGlyph.durationWeight > 0
-        ? Math.min(1, Math.max(0, (currentWeight - activeGlyph.startWeight) / activeGlyph.durationWeight))
-        : 1
-
-    const penX = activeGlyph.maxX - (activeGlyph.maxX - activeGlyph.minX) * localT
-    const penY =
-      activeGlyph.minY +
-      (activeGlyph.maxY - activeGlyph.minY) * (activeGlyph.isMark ? 0.5 : 0.35 + 0.3 * localT)
-
-    return {
-      glyph: activeGlyph,
-      localT,
-      penX,
-      penY,
-    }
-  }, [isAnimating, doc.glyphs, doc.totalWeight, animProgress, currentWeight])
+  const penFrame = useMemo(
+    () => (doc.glyphs.length > 0 && animProgress < 1 ? getPenFrame(doc, animProgress) : null),
+    [doc, animProgress]
+  )
+  const showPen = isAnimating && penFrame !== null && !penFrame.finished
+  const penLift = penFrame ? getPenLiftOffset(penFrame.z) : { dx: 0, dy: 0 }
+  const penShadow = penFrame ? getPenShadow(penFrame.z) : null
+  const partialPolygon = penFrame?.partial?.polygon ?? null
 
   const aspectNum = (doc.width / Math.max(1, doc.height)).toFixed(5)
   const maxStageHeight = 'max(300px, calc(100dvh - 18rem))'
@@ -127,19 +103,9 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
-            {activePenState && (
+            {partialPolygon && (
               <clipPath id="active-rika-nib-clip">
-                <rect
-                  x={
-                    activePenState.glyph.maxX -
-                    (activePenState.glyph.maxX - activePenState.glyph.minX + 24) * activePenState.localT
-                  }
-                  y={activePenState.glyph.minY - 16}
-                  width={
-                    (activePenState.glyph.maxX - activePenState.glyph.minX + 36) * activePenState.localT + 4
-                  }
-                  height={activePenState.glyph.maxY - activePenState.glyph.minY + 32}
-                />
+                <polygon points={partialPolygon} />
               </clipPath>
             )}
           </defs>
@@ -171,19 +137,19 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
 
               {/* Tamamlanmış ve anlık çizilen harfler */}
               <g fill={inkColor}>
-                {doc.glyphs.map((g) => {
-                  if (!isAnimating && animProgress >= 1) {
+                {doc.glyphs.map((g, gi) => {
+                  if (!penFrame) {
                     return <path key={g.id} d={g.d} />
                   }
-                  if (currentWeight >= g.endWeight) {
+                  if (gi < penFrame.doneCount) {
                     return <path key={g.id} d={g.d} />
                   }
-                  if (activePenState && activePenState.glyph.id === g.id) {
+                  if (penFrame.partial && penFrame.partial.index === gi) {
                     return (
                       <path
                         key={g.id}
                         d={g.d}
-                        clipPath="url(#active-rika-nib-clip)"
+                        clipPath={penFrame.partial.polygon ? 'url(#active-rika-nib-clip)' : undefined}
                       />
                     )
                   }
@@ -191,27 +157,55 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
                 })}
               </g>
 
+              {/* Islak mürekkep parlaması (yeni yazılan kısım kısa süre parlak görünür) */}
+              {penFrame && (
+                <g fill="#fff6de" style={{ pointerEvents: 'none' }}>
+                  {penFrame.wet.map((w) => (
+                    <path
+                      key={`wet-${doc.glyphs[w.index].id}`}
+                      d={doc.glyphs[w.index].d}
+                      fillOpacity={0.2 * w.amount}
+                    />
+                  ))}
+                  {penFrame.partial && (
+                    <path
+                      d={doc.glyphs[penFrame.partial.index].d}
+                      fillOpacity={0.2}
+                      clipPath={penFrame.partial.polygon ? 'url(#active-rika-nib-clip)' : undefined}
+                    />
+                  )}
+                </g>
+              )}
+
               {/* Hareketli Kamış Kalem (Reed Pen) İmleci */}
-              {activePenState && (
-                <g
-                  transform={`translate(${activePenState.penX}, ${activePenState.penY}) rotate(-38)`}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  <ellipse cx="14" cy="-12" rx="18" ry="4" fill="rgba(0,0,0,0.18)" />
-                  <path
-                    d="M 0 0 L 14 -6 L 22 4 L 3 5 Z"
-                    fill="#3a2312"
-                    stroke="#1c0f07"
-                    strokeWidth="0.9"
+              {showPen && penFrame && penShadow && (
+                <g style={{ pointerEvents: 'none' }}>
+                  <ellipse
+                    cx={penFrame.x + penShadow.dx}
+                    cy={penFrame.y + penShadow.dy}
+                    rx={penShadow.rx}
+                    ry={penShadow.ry}
+                    fill={`rgba(0,0,0,${penShadow.opacity})`}
+                    transform={`rotate(-14 ${penFrame.x + penShadow.dx} ${penFrame.y + penShadow.dy})`}
                   />
-                  <circle cx="1.5" cy="1.5" r="2.6" fill={inkColor} />
-                  <path
-                    d="M 14 -6 L 86 -34 L 93 -20 L 22 4 Z"
-                    fill="#8f5d30"
-                    stroke="#4a2c13"
-                    strokeWidth="1"
-                  />
-                  <line x1="48" y1="-19" x2="55" y2="-6" stroke="#4a2c13" strokeWidth="2" />
+                  <g
+                    transform={`translate(${penFrame.x + penLift.dx}, ${penFrame.y + penLift.dy}) rotate(${penFrame.tiltDeg})`}
+                  >
+                    <path
+                      d="M 0 0 L 14 -6 L 22 4 L 3 5 Z"
+                      fill="#3a2312"
+                      stroke="#1c0f07"
+                      strokeWidth="0.9"
+                    />
+                    <circle cx="1.5" cy="1.5" r="2.6" fill={inkColor} opacity={1 - penFrame.z * 0.6} />
+                    <path
+                      d="M 14 -6 L 86 -34 L 93 -20 L 22 4 Z"
+                      fill="#8f5d30"
+                      stroke="#4a2c13"
+                      strokeWidth="1"
+                    />
+                    <line x1="48" y1="-19" x2="55" y2="-6" stroke="#4a2c13" strokeWidth="2" />
+                  </g>
                 </g>
               )}
             </>

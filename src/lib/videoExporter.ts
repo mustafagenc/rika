@@ -1,5 +1,5 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
-import type { ShapedGlyphItem } from './rikaShaper'
+import { getAnimationDurationSec, getPenFrame, getPenLiftOffset, getPenShadow } from './penMotion'
 import { drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'
 import type { ExportConfig } from './exporter'
 
@@ -157,16 +157,9 @@ export async function exportAsMp4(config: ExportConfig, options: VideoExportOpti
     framerate: FPS,
   })
 
-  const drawSec = Math.max(1.6, doc.totalWeight * 0.16) / Math.max(0.1, speed)
+  const drawSec = getAnimationDurationSec(doc) / Math.max(0.1, speed)
   const totalFrames = Math.ceil((INTRO_SEC + drawSec + OUTRO_SEC) * FPS)
   const frameDurationUs = Math.round(1_000_000 / FPS)
-
-  const findActiveGlyph = (weight: number): ShapedGlyphItem | null => {
-    for (const g of doc.glyphs) {
-      if (weight >= g.startWeight && weight <= g.endWeight) return g
-    }
-    return doc.glyphs[0] ?? null
-  }
 
   try {
     for (let i = 0; i < totalFrames; i++) {
@@ -174,8 +167,8 @@ export async function exportAsMp4(config: ExportConfig, options: VideoExportOpti
 
       const tSec = i / FPS
       const progress = Math.min(1, Math.max(0, (tSec - INTRO_SEC) / drawSec))
-      const currentWeight = progress * doc.totalWeight
-      const writing = progress < 1 && tSec >= INTRO_SEC
+      const penFrame = getPenFrame(doc, progress)
+      const writing = !penFrame.finished
 
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.globalAlpha = 1
@@ -191,65 +184,58 @@ export async function exportAsMp4(config: ExportConfig, options: VideoExportOpti
         ctx.globalAlpha = 1
       }
 
+      // Tamamlanmış harfler
       ctx.fillStyle = inkColor
-      let activeGlyph: ShapedGlyphItem | null = null
-      let activeIdx = -1
-      if (writing) {
-        activeGlyph = findActiveGlyph(currentWeight)
-        activeIdx = activeGlyph ? doc.glyphs.indexOf(activeGlyph) : -1
+      for (let gi = 0; gi < penFrame.doneCount; gi++) {
+        ctx.fill(glyphPaths[gi])
       }
 
-      for (let gi = 0; gi < doc.glyphs.length; gi++) {
-        const g = doc.glyphs[gi]
-        if (!writing && progress >= 1) {
-          ctx.fill(glyphPaths[gi])
-        } else if (progress < 1 && tSec < INTRO_SEC) {
-          // giriş: boş kağıt
-        } else if (currentWeight >= g.endWeight) {
-          ctx.fill(glyphPaths[gi])
-        }
-      }
-
-      if (writing && activeGlyph && activeIdx >= 0) {
-        const localT =
-          activeGlyph.durationWeight > 0
-            ? Math.min(
-                1,
-                Math.max(0, (currentWeight - activeGlyph.startWeight) / activeGlyph.durationWeight)
-              )
-            : 1
-
-        // Aktif harfi sağdan sola açılan maske ile çiz
-        const clipX =
-          activeGlyph.maxX - (activeGlyph.maxX - activeGlyph.minX + 24) * localT
-        const clipW = (activeGlyph.maxX - activeGlyph.minX + 36) * localT + 4
+      // Kısmen yazılan harf (eğik açılış kenarı)
+      const partial = penFrame.partial
+      const drawPartial = (fillStyle: string, alpha: number) => {
+        if (!partial) return
         ctx.save()
+        if (partial.polygon) {
+          const pts = partial.polygon.split(' ').map((pair) => pair.split(',').map(Number))
+          ctx.beginPath()
+          pts.forEach(([px, py], pi) => (pi === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)))
+          ctx.closePath()
+          ctx.clip()
+        }
+        ctx.globalAlpha = alpha
+        ctx.fillStyle = fillStyle
+        ctx.fill(glyphPaths[partial.index])
+        ctx.restore()
+      }
+      drawPartial(inkColor, 1)
+
+      // Islak mürekkep parlaması
+      for (const w of penFrame.wet) {
+        ctx.save()
+        ctx.globalAlpha = 0.2 * w.amount
+        ctx.fillStyle = '#fff6de'
+        ctx.fill(glyphPaths[w.index])
+        ctx.restore()
+      }
+      drawPartial('#fff6de', 0.2)
+
+      // Kamış kalem imleci
+      if (writing) {
+        const shadow = getPenShadow(penFrame.z)
+        const lift = getPenLiftOffset(penFrame.z)
+
+        ctx.save()
+        ctx.fillStyle = `rgba(0,0,0,${shadow.opacity})`
+        ctx.translate(penFrame.x + shadow.dx, penFrame.y + shadow.dy)
+        ctx.rotate((-14 * Math.PI) / 180)
         ctx.beginPath()
-        ctx.rect(
-          clipX,
-          activeGlyph.minY - 16,
-          clipW,
-          activeGlyph.maxY - activeGlyph.minY + 32
-        )
-        ctx.clip()
-        ctx.fill(glyphPaths[activeIdx])
+        ctx.ellipse(0, 0, shadow.rx, shadow.ry, 0, 0, Math.PI * 2)
+        ctx.fill()
         ctx.restore()
 
-        // Kamış kalem imleci
-        const penX = activeGlyph.maxX - (activeGlyph.maxX - activeGlyph.minX) * localT
-        const penY =
-          activeGlyph.minY +
-          (activeGlyph.maxY - activeGlyph.minY) *
-            (activeGlyph.isMark ? 0.5 : 0.35 + 0.3 * localT)
-
         ctx.save()
-        ctx.translate(penX, penY)
-        ctx.rotate((-38 * Math.PI) / 180)
-
-        ctx.fillStyle = 'rgba(0,0,0,0.18)'
-        ctx.beginPath()
-        ctx.ellipse(14, -12, 18, 4, 0, 0, Math.PI * 2)
-        ctx.fill()
+        ctx.translate(penFrame.x + lift.dx, penFrame.y + lift.dy)
+        ctx.rotate((penFrame.tiltDeg * Math.PI) / 180)
 
         ctx.fillStyle = '#3a2312'
         ctx.strokeStyle = '#1c0f07'
@@ -257,10 +243,13 @@ export async function exportAsMp4(config: ExportConfig, options: VideoExportOpti
         ctx.fill(penTip)
         ctx.stroke(penTip)
 
+        ctx.save()
+        ctx.globalAlpha = 1 - penFrame.z * 0.6
         ctx.fillStyle = inkColor
         ctx.beginPath()
         ctx.arc(1.5, 1.5, 2.6, 0, Math.PI * 2)
         ctx.fill()
+        ctx.restore()
 
         ctx.fillStyle = '#8f5d30'
         ctx.strokeStyle = '#4a2c13'

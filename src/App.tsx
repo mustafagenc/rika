@@ -56,6 +56,7 @@ import {
 import { type SamplePreset } from './lib/presets'
 import { exportAsPdf, exportAsPng, exportAsSvg } from './lib/exporter'
 import { exportAsMp4 } from './lib/videoExporter'
+import { getAnimationDurationSec } from './lib/penMotion'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
 import { PresetsModal } from './components/PresetsModal'
@@ -583,7 +584,7 @@ export function App() {
       return
     }
 
-    const totalDurationSec = Math.max(1.6, shapedDoc.totalWeight * 0.16) / animSpeed
+    const totalDurationSec = getAnimationDurationSec(shapedDoc) / animSpeed
 
     const step = (timestamp: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -608,7 +609,7 @@ export function App() {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
-  }, [isAnimating, shapedDoc.totalWeight, animSpeed])
+  }, [isAnimating, shapedDoc, animSpeed])
 
   const handleStartAnimation = useCallback(() => {
     if (shapedDoc.glyphs.length === 0) return
