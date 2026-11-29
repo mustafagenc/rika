@@ -10,6 +10,7 @@ import {
   FileImage,
   FileText,
   FileType2,
+  Film,
   Frame,
   Keyboard,
   Layers,
@@ -54,6 +55,7 @@ import {
 } from './lib/paperTextures'
 import { type SamplePreset } from './lib/presets'
 import { exportAsPdf, exportAsPng, exportAsSvg } from './lib/exporter'
+import { exportAsMp4 } from './lib/videoExporter'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
 import { PresetsModal } from './components/PresetsModal'
@@ -364,6 +366,8 @@ export function App() {
   const [animSpeed, setAnimSpeed] = useState<number>(initialState.animSpeed)
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(initialState.showGhostGuide)
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
+  const [videoProgress, setVideoProgress] = useState<number | null>(null)
+  const [videoError, setVideoError] = useState<string | null>(null)
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -736,6 +740,41 @@ export function App() {
     }
   }
 
+  const handleExportVideo = async () => {
+    if (shapedDoc.glyphs.length === 0 || videoProgress !== null) return
+    setIsAnimating(false)
+    setVideoError(null)
+    setVideoProgress(0)
+    try {
+      await exportAsMp4(
+        {
+          doc: shapedDoc,
+          paperStyle,
+          textureIntensity,
+          showFrame,
+          frameStyle,
+          frameColor,
+          inkColor,
+        },
+        {
+          speed: animSpeed,
+          showGhostGuide,
+          onProgress: setVideoProgress,
+          filenameBase:
+            canvasPreset === 'auto'
+              ? 'rika-hat-animasyonu'
+              : `rika-hat-animasyonu-${activeCanvasPreset.fileSlug}`,
+        }
+      )
+      trackEvent('export_video', { paper: paperStyle, preset: canvasPreset, speed: animSpeed })
+    } catch (err) {
+      console.error(err)
+      setVideoError(err instanceof Error ? err.message : 'Video oluşturulamadı.')
+    } finally {
+      setVideoProgress(null)
+    }
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#161310] text-[#f3ece1]">
       {/* Üst Başlık Çubuğu */}
@@ -979,8 +1018,32 @@ export function App() {
                 <Eye className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Meşk İzi</span>
               </button>
+
+              <button
+                type="button"
+                onClick={handleExportVideo}
+                disabled={
+                  !shaperReady ||
+                  shapedDoc.glyphs.length === 0 ||
+                  videoProgress !== null ||
+                  exportingFormat !== null
+                }
+                title={`Kalemle yazılış animasyonunu ${shapedDoc.width}×${shapedDoc.height} Instagram uyumlu MP4 video olarak indir`}
+                className="h-8 px-2.5 rounded-lg border border-[#c69c53]/50 bg-[#c69c53]/15 hover:bg-[#c69c53]/25 disabled:opacity-60 text-xs text-[#f3dfb4] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Film className="w-3.5 h-3.5 text-[#dab368]" />
+                <span className="tabular-nums">
+                  {videoProgress !== null ? `Hazırlanıyor %${Math.round(videoProgress * 100)}` : 'Video (MP4)'}
+                </span>
+              </button>
             </div>
           </div>
+
+          {videoError && (
+            <p className="text-[11px] text-red-300 bg-red-950/40 border border-red-800/50 rounded-xl px-3 py-2">
+              {videoError}
+            </p>
+          )}
 
           {/* Alt Bilgi & Ayarları Sıfırlama */}
           <div className="rounded-xl bg-[#1a1612] border border-[#2a231c] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#958672]">
