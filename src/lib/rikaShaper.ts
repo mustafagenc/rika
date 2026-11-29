@@ -18,7 +18,7 @@ export interface RikaFontMeta {
 export const RIKA_FONTS: RikaFontMeta[] = [
   {
     id: 'aref-regular',
-    name: 'İnce Rik\'a',
+    name: 'İnce',
     subtitle: 'Klasik el yazısı ve meşk üslubunda Rik\'a hattı',
     url: '/fonts/ArefRuqaaOttoman-Regular.ttf',
     cssFamily: "'RikaOttoman', serif",
@@ -26,7 +26,7 @@ export const RIKA_FONTS: RikaFontMeta[] = [
   },
   {
     id: 'aref-bold',
-    name: 'Kalın Rik\'a',
+    name: 'Kalın',
     subtitle: 'Dolgun kamış kalem ağzıyla Rik\'a hattı',
     url: '/fonts/ArefRuqaaOttoman-Bold.ttf',
     cssFamily: "'RikaOttoman', serif",

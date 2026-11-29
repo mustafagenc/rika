@@ -100,11 +100,10 @@ interface VirtualKeyboardProps {
 }
 
 export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBackspace }) => {
-  const [previewRikaOnKeys, setPreviewRikaOnKeys] = useState(false)
   const [mobileTab, setMobileTab] = useState<'letters' | 'marks'>('letters')
 
   const renderKeyButton = (k: KeyDef, forceStandardFont = false, isCompactGrid = false) => {
-    const useRikaFont = previewRikaOnKeys && !forceStandardFont
+    const useRikaFont = !forceStandardFont
     return (
       <button
         key={k.char + k.hint}
@@ -159,57 +158,30 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBa
           <span className="sm:hidden">Sanal Klavye</span>
         </span>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Mobil Katman Seçici (Harfler / Hareke & ١٢٣) */}
-          <div className="inline-flex sm:hidden rounded-md bg-[#14110e] p-0.5 border border-[#2d261f] text-[11px]">
-            <button
-              type="button"
-              onClick={() => setMobileTab('letters')}
-              className={`px-2 py-0.5 rounded cursor-pointer transition-colors touch-manipulation ${
-                mobileTab === 'letters'
-                  ? 'bg-[#362e25] text-[#f5ead7] font-semibold'
-                  : 'text-[#9e8f7b]'
-              }`}
-            >
-              Harfler
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileTab('marks')}
-              className={`px-2 py-0.5 rounded cursor-pointer transition-colors touch-manipulation ${
-                mobileTab === 'marks'
-                  ? 'bg-[#362e25] text-[#f5ead7] font-semibold'
-                  : 'text-[#9e8f7b]'
-              }`}
-            >
-              Hareke &amp; ١٢٣
-            </button>
-          </div>
-
-          <div className="inline-flex rounded-md bg-[#14110e] p-0.5 border border-[#2d261f] text-[11px]">
-            <button
-              type="button"
-              onClick={() => setPreviewRikaOnKeys(false)}
-              className={`px-2 sm:px-2.5 py-0.5 rounded cursor-pointer transition-colors touch-manipulation ${
-                !previewRikaOnKeys
-                  ? 'bg-[#c69c53] text-[#181310] font-semibold'
-                  : 'text-[#9e8f7b] hover:text-[#e4d6c0]'
-              }`}
-            >
-              Nesih
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewRikaOnKeys(true)}
-              className={`px-2 sm:px-2.5 py-0.5 rounded cursor-pointer transition-colors touch-manipulation ${
-                previewRikaOnKeys
-                  ? 'bg-[#c69c53] text-[#181310] font-semibold'
-                  : 'text-[#9e8f7b] hover:text-[#e4d6c0]'
-              }`}
-            >
-              Rik&apos;a
-            </button>
-          </div>
+        {/* Mobil Katman Seçici (Harfler / Hareke & ١٢٣) */}
+        <div className="inline-flex sm:hidden rounded-md bg-[#14110e] p-0.5 border border-[#2d261f] text-[11px] shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileTab('letters')}
+            className={`px-2 py-0.5 rounded cursor-pointer transition-colors touch-manipulation ${
+              mobileTab === 'letters'
+                ? 'bg-[#362e25] text-[#f5ead7] font-semibold'
+                : 'text-[#9e8f7b]'
+            }`}
+          >
+            Harfler
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('marks')}
+            className={`px-2 py-0.5 rounded cursor-pointer transition-colors touch-manipulation ${
+              mobileTab === 'marks'
+                ? 'bg-[#362e25] text-[#f5ead7] font-semibold'
+                : 'text-[#9e8f7b]'
+            }`}
+          >
+            Hareke &amp; ١٢٣
+          </button>
         </div>
       </div>
 

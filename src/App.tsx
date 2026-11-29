@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Eraser,
@@ -38,7 +39,9 @@ import {
   FRAME_COLOR_PRESETS,
   INK_PRESETS,
   PAPER_STYLES,
+  preloadAllPaperTextures,
   renderPaperToCanvas,
+  subscribePaperTextures,
   type PaperStyle,
   type PaperStyleId,
 } from './lib/paperTextures'
@@ -54,9 +57,13 @@ function PaperSwatch({ paper }: { paper: PaperStyle }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => {
     if (paper.isTransparent || !ref.current) return
-    const ctx = ref.current.getContext('2d')
-    if (!ctx) return
-    renderPaperToCanvas(ctx, 72, 52, paper.id, false)
+    const paint = () => {
+      const ctx = ref.current?.getContext('2d')
+      if (!ctx) return
+      renderPaperToCanvas(ctx, 72, 52, paper.id, false, undefined, 1)
+    }
+    paint()
+    return subscribePaperTextures(paint)
   }, [paper.id, paper.isTransparent])
 
   if (paper.isTransparent) {
@@ -74,6 +81,7 @@ function PaperSwatch({ paper }: { paper: PaperStyle }) {
 
 export function App() {
   // Giriş & İmlâ Durumu
+  const [isInputOpen, setIsInputOpen] = useState<boolean>(true)
   const [sourceText, setSourceText] = useState<string>(
     'Gönülden gönüle yol vardır,\nsana selam olsun dost.'
   )
@@ -84,10 +92,12 @@ export function App() {
 
   // Kullanıcının sanal klavye veya elle müdahale ettiği Osmanlıca/Arapça metin
   const [manualOverrideText, setManualOverrideText] = useState<string | null>(null)
+  const [isRikaEditorOpen, setIsRikaEditorOpen] = useState<boolean>(false)
   const [showKeyboard, setShowKeyboard] = useState<boolean>(true)
   const [copied, setCopied] = useState<boolean>(false)
 
   // Hat & İstif Ayarları
+  const [isIstifOpen, setIsIstifOpen] = useState<boolean>(false)
   const [shaperReady, setShaperReady] = useState<boolean>(false)
   const [shaperError, setShaperError] = useState<string | null>(null)
   const [penNibMm, setPenNibMm] = useState<number>(2.5)
@@ -99,7 +109,9 @@ export function App() {
   const [autoWrap, setAutoWrap] = useState<boolean>(true)
 
   // Kağıt & Mürekkep Ayarları
+  const [isPaperOpen, setIsPaperOpen] = useState<boolean>(true)
   const [paperStyle, setPaperStyle] = useState<PaperStyleId>('aharli')
+  const [textureIntensity, setTextureIntensity] = useState<number>(1)
   const [showFrame, setShowFrame] = useState<boolean>(true)
   const [frameColor, setFrameColor] = useState<string>('#9a7432')
   const [inkColor, setInkColor] = useState<string>('#181310')
@@ -116,8 +128,9 @@ export function App() {
   const rafRef = useRef<number | null>(null)
   const lastFrameTimeRef = useRef<number | null>(null)
 
-  // HarfBuzz WASM ve Osmanlıca Rik'a fontlarını yükle
+  // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve gerçek ebru dokularını yükle
   useEffect(() => {
+    preloadAllPaperTextures()
     initRikaShaper()
       .then(() => setShaperReady(true))
       .catch((err) => {
@@ -195,6 +208,11 @@ export function App() {
   const activeFontMeta = useMemo(
     () => RIKA_FONTS.find((f) => f.id === fontId) ?? RIKA_FONTS[0],
     [fontId]
+  )
+
+  const activePaperMeta = useMemo(
+    () => PAPER_STYLES.find((p) => p.id === paperStyle) ?? PAPER_STYLES[0],
+    [paperStyle]
   )
 
   // Kalem yazılış animasyonu döngüsü
@@ -303,7 +321,8 @@ export function App() {
     setPaperStyle(styleId)
     const found = PAPER_STYLES.find((p) => p.id === styleId)
     if (found) {
-      const darkInks = ['#181310', '#1b1612', '#1c140d', '#1a1715', '#1c1917', '#171310', '#17120e', '#161310', '#211310']
+      setTextureIntensity(found.defaultIntensity ?? 1)
+      const darkInks = ['#181310', '#1b1612', '#1c140d', '#1a1715', '#1c1917', '#171310', '#17120e', '#161310', '#211310', '#18120e']
       const goldInks = ['#e5c16c', '#e7c675', '#d4af53']
       if (found.isDark && darkInks.includes(inkColor.toLowerCase())) {
         setInkColor(found.recommendedInk)
@@ -342,14 +361,15 @@ export function App() {
       const config = {
         doc: shapedDoc,
         paperStyle,
+        textureIntensity,
         showFrame,
         frameColor,
         inkColor,
         filenameBase: 'rika-hat-levhasi',
       }
       if (fmt === 'png') await exportAsPng(config, 3)
-      else if (fmt === 'svg') exportAsSvg(config)
-      else exportAsPdf(config)
+      else if (fmt === 'svg') await exportAsSvg(config)
+      else await exportAsPdf(config)
       trackEvent('export_levha', { format: fmt, paper: paperStyle })
     } finally {
       setTimeout(() => setExportingFormat(null), 350)
@@ -417,582 +437,120 @@ export function App() {
 
       {/* Ana Çalışma Alanı */}
       <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* SOL PANEL: Metin Girişi, Osmanlıca İmlâ Düzenleyici & Sanal Klavye */}
-        <section className="lg:col-span-5 space-y-4">
-          {/* Kaynak Metin (Türkçe veya Arapça) */}
-          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#c69c53]" />
-                <label htmlFor="source-input" className="text-sm font-semibold text-[#e8dac2]">
-                  1. Metin Girişi (Türkçe veya Arapça)
-                </label>
-              </div>
+        {/* SOL PANEL: Sabit (Sticky) Canlı Rik'a Levhası & Kamış Kalem Animasyonu */}
+        <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-3">
+          {shaperError ? (
+            <div className="rounded-2xl bg-red-950/40 border border-red-800/60 p-6 text-red-200 text-sm">
+              Hat şekillendirme motoru yüklenirken hata oluştu: {shaperError}
+            </div>
+          ) : !shaperReady ? (
+            <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] h-[420px] flex flex-col items-center justify-center gap-3 text-[#b5a58d]">
+              <div className="w-8 h-8 rounded-full border-2 border-[#c69c53] border-t-transparent animate-spin" />
+              <span className="text-sm">HarfBuzz OpenType Rik&apos;a Motoru Hazırlanıyor...</span>
+            </div>
+          ) : (
+            <CalligraphyStage
+              doc={shapedDoc}
+              paperStyle={paperStyle}
+              textureIntensity={textureIntensity}
+              showFrame={showFrame}
+              frameColor={frameColor}
+              inkColor={inkColor}
+              isAnimating={isAnimating}
+              animProgress={animProgress}
+              showGhostGuide={showGhostGuide}
+            />
+          )}
+
+          {/* Kamış Kalem Yazılış Animasyonu Kontrol Çubuğu */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => (isAnimating ? setIsAnimating(false) : handleStartAnimation())}
+                disabled={!shaperReady || shapedDoc.glyphs.length === 0}
+                className="h-9 px-4 rounded-xl bg-[#c69c53] hover:bg-[#d5ad64] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                {isAnimating ? (
+                  <>
+                    <Pause className="w-4 h-4" />
+                    <span>Duraklat</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 fill-current" />
+                    <span>Kalemle Yazdır</span>
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
-                onClick={() => setIsPresetsOpen(true)}
-                title="Hazır Meşk & Levha Örnekleri Kütüphanesini Aç"
-                className="h-8 px-3 rounded-lg bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/45 hover:border-[#c69c53] text-xs font-medium text-[#f3dfb4] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                onClick={handleReplayAnimation}
+                disabled={!shaperReady || shapedDoc.glyphs.length === 0}
+                title="Baştan kamış kalemle çiz"
+                className="h-9 px-3 rounded-xl bg-[#27221c] hover:bg-[#322b24] border border-[#3d342a] disabled:opacity-40 text-xs text-[#dfd2be] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#dab368]" />
-                <span>Hazır Örnekler</span>
+                <RotateCcw className="w-3.5 h-3.5 text-[#c69c53]" />
+                <span>Baştan</span>
               </button>
             </div>
 
-            {/* Dil Modu Seçici */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-[#9c8d78] hidden sm:inline">Dönüşüm Modu:</span>
-              <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
-                {(
-                  [
-                    ['auto', 'Otomatik'],
-                    ['tr-to-ota', 'Türkçe → Osmanlıca'],
-                    ['direct-arabic', 'Doğrudan Arapça'],
-                  ] as const
-                ).map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => {
-                      setLangMode(val)
-                      setManualOverrideText(null)
-                    }}
-                    className={`px-2 py-1 rounded-md text-center truncate transition-colors cursor-pointer ${
-                      langMode === val
-                        ? 'bg-[#c69c53] text-[#181310] font-semibold'
-                        : 'text-[#a89a85] hover:text-[#e8dac2]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <textarea
-              id="source-input"
-              rows={3}
-              value={sourceText}
-              dir={detectedScript === 'arabic' ? 'rtl' : 'ltr'}
-              onChange={(e) => {
-                setSourceText(e.target.value)
-                setManualOverrideText(null)
-                if (isAnimating) {
+            {/* Zaman Çubuğu (Scrubber) */}
+            <div className="flex-1 min-w-[160px] flex items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.002}
+                value={animProgress}
+                onChange={(e) => {
                   setIsAnimating(false)
-                  setAnimProgress(1)
-                }
-              }}
-              placeholder="Türkçe bir cümle (ör. 'Bu da geçer ya Hu') veya Arapça/Osmanlıca bir metin yazın..."
-              className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none p-3.5 text-base text-[#f5ede0] placeholder:text-[#6f6353] resize-y"
-            />
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#a4957f]">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={removeHarakat}
-                    onChange={(e) => {
-                      setRemoveHarakat(e.target.checked)
-                      setManualOverrideText(null)
-                    }}
-                    className="accent-[#c69c53] rounded"
-                  />
-                  <span>Harekeleri Gizle (Klasik Rik&apos;a)</span>
-                </label>
-
-                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={useEasternDigits}
-                    onChange={(e) => {
-                      setUseEasternDigits(e.target.checked)
-                      setManualOverrideText(null)
-                    }}
-                    className="accent-[#c69c53] rounded"
-                  />
-                  <span>Doğu Rakamları (١٢٣)</span>
-                </label>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceText('')
-                  setManualOverrideText(null)
+                  setAnimProgress(parseFloat(e.target.value))
                 }}
-                className="inline-flex items-center gap-1 text-[#9e8e78] hover:text-[#e5c99b] cursor-pointer"
-              >
-                <Eraser className="w-3.5 h-3.5" />
-                <span>Temizle</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Osmanlıca / Arapça Harf Düzenleme Kutusu */}
-          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-[#e8dac2]">
-                  2. Rik&apos;a Metni &amp; Harf Müdahalesi
-                </span>
-                {manualOverrideText !== null && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
-                    Elle düzenlendi
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {manualOverrideText !== null && (
-                  <button
-                    type="button"
-                    onClick={() => setManualOverrideText(null)}
-                    title="Otomatik imlâ dönüşümüne geri dön"
-                    className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] cursor-pointer"
-                  >
-                    Otomatiğe Sıfırla
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleCopyOttoman}
-                  className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Kopyalandı</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5 text-[#c69c53]" />
-                      <span>Metni Kopyala</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowKeyboard((v) => !v)}
-                  className={`h-7 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    showKeyboard
-                      ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f5dfb2]'
-                      : 'bg-[#28221c] border-[#3d342a] text-[#d6c5ab]'
-                  }`}
-                >
-                  <Keyboard className="w-3.5 h-3.5" />
-                  <span>Klavye</span>
-                </button>
-              </div>
-            </div>
-
-            <textarea
-              ref={otaTextareaRef}
-              rows={2}
-              dir="rtl"
-              value={finalRikaText}
-              onChange={(e) => {
-                setManualOverrideText(e.target.value)
-                if (isAnimating) {
-                  setIsAnimating(false)
-                  setAnimProgress(1)
-                }
-              }}
-              placeholder="Osmanlıca / Arapça harflere buradan doğrudan müdahale edebilirsiniz..."
-              style={{
-                fontFamily: activeFontMeta.cssFamily,
-                fontWeight: activeFontMeta.cssWeight,
-              }}
-              className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
-            />
-
-            {showKeyboard && (
-              <VirtualKeyboard
-                onInsert={handleKeyboardInsert}
-                onBackspace={handleKeyboardBackspace}
+                className="w-full accent-[#c69c53] cursor-pointer"
               />
-            )}
-          </div>
-        </section>
-
-        {/* SAĞ PANEL: Canlı Rik'a Levhası, Kalem Animasyonu & Kağıt/Mürekkep Ayarları */}
-        <section className="lg:col-span-7 space-y-4">
-          {/* Canlı Rik'a Levha Önizleme */}
-          <div className="space-y-3">
-            {shaperError ? (
-              <div className="rounded-2xl bg-red-950/40 border border-red-800/60 p-6 text-red-200 text-sm">
-                Hat şekillendirme motoru yüklenirken hata oluştu: {shaperError}
-              </div>
-            ) : !shaperReady ? (
-              <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] h-[420px] flex flex-col items-center justify-center gap-3 text-[#b5a58d]">
-                <div className="w-8 h-8 rounded-full border-2 border-[#c69c53] border-t-transparent animate-spin" />
-                <span className="text-sm">HarfBuzz OpenType Rik&apos;a Motoru Hazırlanıyor...</span>
-              </div>
-            ) : (
-              <CalligraphyStage
-                doc={shapedDoc}
-                paperStyle={paperStyle}
-                showFrame={showFrame}
-                frameColor={frameColor}
-                inkColor={inkColor}
-                isAnimating={isAnimating}
-                animProgress={animProgress}
-                showGhostGuide={showGhostGuide}
-              />
-            )}
-
-            {/* Kamış Kalem Yazılış Animasyonu Kontrol Çubuğu */}
-            <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => (isAnimating ? setIsAnimating(false) : handleStartAnimation())}
-                  disabled={!shaperReady || shapedDoc.glyphs.length === 0}
-                  className="h-9 px-4 rounded-xl bg-[#c69c53] hover:bg-[#d5ad64] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  {isAnimating ? (
-                    <>
-                      <Pause className="w-4 h-4" />
-                      <span>Duraklat</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>Kalemle Yazdır</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleReplayAnimation}
-                  disabled={!shaperReady || shapedDoc.glyphs.length === 0}
-                  title="Baştan kamış kalemle çiz"
-                  className="h-9 px-3 rounded-xl bg-[#27221c] hover:bg-[#322b24] border border-[#3d342a] disabled:opacity-40 text-xs text-[#dfd2be] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#c69c53]" />
-                  <span>Baştan</span>
-                </button>
-              </div>
-
-              {/* Zaman Çubuğu (Scrubber) */}
-              <div className="flex-1 min-w-[160px] flex items-center gap-3">
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.002}
-                  value={animProgress}
-                  onChange={(e) => {
-                    setIsAnimating(false)
-                    setAnimProgress(parseFloat(e.target.value))
-                  }}
-                  className="w-full accent-[#c69c53] cursor-pointer"
-                />
-                <span className="text-xs tabular-nums text-[#a89a85] w-10 text-right">
-                  %{Math.round(animProgress * 100)}
-                </span>
-              </div>
-
-              {/* Hız ve Kılavuz Seçenekleri */}
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
-                  {[
-                    [0.5, '0.5x'],
-                    [1, '1x'],
-                    [2, '2x'],
-                  ].map(([spd, lbl]) => (
-                    <button
-                      key={lbl}
-                      type="button"
-                      onClick={() => setAnimSpeed(spd as number)}
-                      className={`px-2 py-1 rounded-md cursor-pointer ${
-                        animSpeed === spd
-                          ? 'bg-[#c69c53]/25 text-[#f3dfb4] font-semibold'
-                          : 'text-[#9c8e79] hover:text-[#e5d8c3]'
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowGhostGuide((v) => !v)}
-                  title="Yazılırken altta soluk meşk kılavuz çizgisini göster"
-                  className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer ${
-                    showGhostGuide
-                      ? 'bg-[#c69c53]/15 border-[#c69c53]/50 text-[#ebd5a7]'
-                      : 'bg-[#26211b] border-[#383027] text-[#9c8e79]'
-                  }`}
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Meşk İzi</span>
-                </button>
-              </div>
+              <span className="text-xs tabular-nums text-[#a89a85] w-10 text-right">
+                %{Math.round(animProgress * 100)}
+              </span>
             </div>
-          </div>
 
-          {/* Kağıt Dokusu, Mürekkep ve İstif Ayarları */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Kağıt & Mürekkep Kartı */}
-            <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#e8dac2]">
-                  <Palette className="w-4 h-4 text-[#c69c53]" />
-                  <span>Kağıt Dokusu &amp; Mürekkep</span>
-                </div>
-
-                {paperStyle !== 'seffaf' && (
-                  <label className="inline-flex items-center gap-1.5 text-xs text-[#b5a58d] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={showFrame}
-                      onChange={(e) => setShowFrame(e.target.checked)}
-                      className="accent-[#c69c53]"
-                    />
-                    <span>Tezhip Cetveli</span>
-                  </label>
-                )}
-              </div>
-
-              {showFrame && paperStyle !== 'seffaf' && (
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#161310] border border-[#2c251d]">
-                  <span className="text-[11px] text-[#a69680]">Cetvel Rengi</span>
-                  <div className="flex items-center gap-1.5">
-                    {FRAME_COLOR_PRESETS.map((fc) => {
-                      const active = frameColor.toLowerCase() === fc.color.toLowerCase()
-                      return (
-                        <button
-                          key={fc.id}
-                          type="button"
-                          onClick={() => setFrameColor(fc.color)}
-                          title={fc.name}
-                          className={`w-5 h-5 rounded-full cursor-pointer transition-transform ${
-                            active
-                              ? 'ring-2 ring-[#f3dfb4] ring-offset-1 ring-offset-[#161310] scale-110'
-                              : 'opacity-80 hover:opacity-100 hover:scale-105 border border-white/15'
-                          }`}
-                          style={{ backgroundColor: fc.color }}
-                        />
-                      )
-                    })}
-                    <label
-                      title="Özel cetvel rengi seç"
-                      className="w-5 h-5 rounded-full border border-dashed border-[#7c6d58] hover:border-[#c69c53] flex items-center justify-center cursor-pointer overflow-hidden"
-                    >
-                      <input
-                        type="color"
-                        value={frameColor}
-                        onChange={(e) => setFrameColor(e.target.value)}
-                        className="w-6 h-6 bg-transparent border-0 cursor-pointer p-0 opacity-0 absolute"
-                      />
-                      <span className="text-[10px] text-[#cbbca6] leading-none">+</span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* Kağıt Seçenekleri */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
-                {PAPER_STYLES.map((p) => (
+            {/* Hız ve Kılavuz Seçenekleri */}
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+                {[
+                  [0.5, '0.5x'],
+                  [1, '1x'],
+                  [2, '2x'],
+                ].map(([spd, lbl]) => (
                   <button
-                    key={p.id}
+                    key={lbl}
                     type="button"
-                    onClick={() => handleSelectPaper(p.id)}
-                    title={p.subtitle}
-                    className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
-                      paperStyle === p.id
-                        ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
-                        : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
+                    onClick={() => setAnimSpeed(spd as number)}
+                    className={`px-2 py-1 rounded-md cursor-pointer ${
+                      animSpeed === spd
+                        ? 'bg-[#c69c53]/25 text-[#f3dfb4] font-semibold'
+                        : 'text-[#9c8e79] hover:text-[#e5d8c3]'
                     }`}
                   >
-                    <PaperSwatch paper={p} />
-                    <span className="text-xs font-medium truncate">{p.name}</span>
+                    {lbl}
                   </button>
                 ))}
               </div>
 
-              {/* Mürekkep Seçenekleri */}
-              <div className="space-y-2 pt-1 border-t border-[#2c251d]">
-                <div className="flex items-center justify-between text-xs text-[#a89a85]">
-                  <span>Mürekkep Rengi</span>
-                  <span className="font-mono text-[11px] uppercase">{inkColor}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {INK_PRESETS.map((ink) => (
-                    <button
-                      key={ink.id}
-                      type="button"
-                      onClick={() => setInkColor(ink.color)}
-                      title={ink.name}
-                      className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
-                        inkColor.toLowerCase() === ink.color.toLowerCase()
-                          ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
-                          : 'border-[#383027] bg-[#25201a] text-[#cbbca6] hover:border-[#574a3b]'
-                      }`}
-                    >
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-white/20"
-                        style={{ backgroundColor: ink.color }}
-                      />
-                      <span>{ink.name}</span>
-                    </button>
-                  ))}
-
-                  <label
-                    title="Özel mürekkep rengi seç"
-                    className="h-8 px-2.5 rounded-lg border border-[#383027] bg-[#25201a] text-xs text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
-                  >
-                    <input
-                      type="color"
-                      value={inkColor}
-                      onChange={(e) => setInkColor(e.target.value)}
-                      className="w-4 h-4 bg-transparent border-0 cursor-pointer p-0"
-                    />
-                    <span>Özel</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Kalem Kalınlığı, Boyut ve İstif Kartı */}
-            <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] p-4 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#e8dac2]">
-                  <Sliders className="w-4 h-4 text-[#c69c53]" />
-                  <span>Kalem Ağzı &amp; İstif Ayarları</span>
-                </div>
-
-                <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
-                  {RIKA_FONTS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFontId(f.id)}
-                      title={f.subtitle}
-                      className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
-                        fontId === f.id
-                          ? 'bg-[#c69c53] text-[#181310] font-semibold'
-                          : 'text-[#a89a85] hover:text-[#e8dac2]'
-                      }`}
-                    >
-                      {f.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Kalem Ağzı (mm) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-[#b5a58d]">
-                  <span>Kalem Ağzı (mm)</span>
-                  <div className="flex items-center gap-1.5">
-                    {[1.5, 2.5, 3.5, 5.0].map((mm) => (
-                      <button
-                        key={mm}
-                        type="button"
-                        onClick={() => setPenNibMm(mm)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums border cursor-pointer transition-colors ${
-                          Math.abs(penNibMm - mm) < 0.05
-                            ? 'bg-[#c69c53]/25 border-[#c69c53] text-[#f5dfb2] font-semibold'
-                            : 'bg-[#171410] border-[#2e2720] text-[#9c8d78] hover:text-[#dfd2be]'
-                        }`}
-                      >
-                        {mm.toFixed(1)}
-                      </button>
-                    ))}
-                    <span className="tabular-nums font-semibold text-[#e6d5b8] ml-1">
-                      {penNibMm.toFixed(1)} mm
-                    </span>
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  min={1.0}
-                  max={5.0}
-                  step={0.1}
-                  value={penNibMm}
-                  onChange={(e) => setPenNibMm(Number(e.target.value))}
-                  className="w-full accent-[#c69c53] cursor-pointer"
-                />
-              </div>
-
-              {/* Satır Aralığı */}
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-[#b5a58d]">
-                  <span>Satır Aralığı</span>
-                  <span className="tabular-nums text-[#e6d5b8]">{lineHeight.toFixed(2)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min={1.25}
-                  max={2.4}
-                  step={0.05}
-                  value={lineHeight}
-                  onChange={(e) => setLineHeight(Number(e.target.value))}
-                  className="w-full accent-[#c69c53] cursor-pointer"
-                />
-              </div>
-
-              {/* Kelime Aralığı */}
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-[#b5a58d]">
-                  <span>Kelime Aralığı (İstif Sıklığı)</span>
-                  <span className="tabular-nums text-[#e6d5b8]">{wordSpacing.toFixed(1)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={-0.6}
-                  max={2.0}
-                  step={0.1}
-                  value={wordSpacing}
-                  onChange={(e) => setWordSpacing(Number(e.target.value))}
-                  className="w-full accent-[#c69c53] cursor-pointer"
-                />
-              </div>
-
-              {/* Hizalama ve Satır Kaydırma */}
-              <div className="space-y-2.5 pt-2 border-t border-[#2c251d]">
-                <div className="w-full grid grid-cols-4 gap-1 rounded-xl bg-[#15120f] p-1 border border-[#2d261f] text-xs">
-                  {(
-                    [
-                      ['center', 'Ortalı', AlignCenter],
-                      ['right', 'Sağa', AlignRight],
-                      ['left', 'Sola', AlignLeft],
-                      ['justify', 'İki Yana', AlignJustify],
-                    ] as const
-                  ).map(([val, lbl, Icon]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setTextAlign(val)}
-                      className={`py-1.5 px-2 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                        textAlign === val
-                          ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-semibold'
-                          : 'text-[#9e8f7a] hover:text-[#dfd2be]'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{lbl}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <label className="inline-flex items-center gap-2 text-xs text-[#b5a58d] cursor-pointer select-none px-0.5">
-                  <input
-                    type="checkbox"
-                    checked={autoWrap}
-                    onChange={(e) => setAutoWrap(e.target.checked)}
-                    className="accent-[#c69c53]"
-                  />
-                  <span>Uzun metinlerde otomatik satır kaydır</span>
-                </label>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowGhostGuide((v) => !v)}
+                title="Yazılırken altta soluk meşk kılavuz çizgisini göster"
+                className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer ${
+                  showGhostGuide
+                    ? 'bg-[#c69c53]/15 border-[#c69c53]/50 text-[#ebd5a7]'
+                    : 'bg-[#26211b] border-[#383027] text-[#9c8e79]'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Meşk İzi</span>
+              </button>
             </div>
           </div>
 
@@ -1011,6 +569,583 @@ export function App() {
                 پ • چ • ژ • گ • ڭ • ی
               </span>
             </span>
+          </div>
+        </section>
+
+        {/* SAĞ PANEL: Metin Girişi, Harf Müdahalesi, İstif & Kağıt/Mürekkep Ayarları */}
+        <section className="lg:col-span-5 space-y-4">
+          {/* Kaynak Metin (Türkçe veya Arapça) (Accordion - Varsayılan Açık) */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isInputOpen}
+              onClick={() => setIsInputOpen((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="text-sm font-semibold text-[#e8dac2] truncate">
+                  Metin Girişi (Türkçe veya Arapça)
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[11px] text-[#9c8d78] hidden sm:inline">
+                  {isInputOpen
+                    ? 'Gizle'
+                    : langMode === 'auto'
+                      ? 'Otomatik'
+                      : langMode === 'tr-to-ota'
+                        ? 'Türkçe → Osmanlıca'
+                        : 'Doğrudan Arapça'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isInputOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isInputOpen && (
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3">
+                {/* Dil Modu Seçici & Hazır Örnekler */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+                    {(
+                      [
+                        ['auto', 'Otomatik'],
+                        ['tr-to-ota', 'Türkçe → Osmanlıca'],
+                        ['direct-arabic', 'Doğrudan Arapça'],
+                      ] as const
+                    ).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => {
+                          setLangMode(val)
+                          setManualOverrideText(null)
+                        }}
+                        className={`px-2 py-1 rounded-md text-center truncate transition-colors cursor-pointer ${
+                          langMode === val
+                            ? 'bg-[#c69c53] text-[#181310] font-semibold'
+                            : 'text-[#a89a85] hover:text-[#e8dac2]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsPresetsOpen(true)}
+                    title="Hazır Meşk & Levha Örnekleri Kütüphanesini Aç"
+                    className="h-8 px-3 rounded-lg bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/45 hover:border-[#c69c53] text-xs font-medium text-[#f3dfb4] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ml-auto"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#dab368]" />
+                    <span>Hazır Örnekler</span>
+                  </button>
+                </div>
+
+                <textarea
+                  id="source-input"
+                  rows={3}
+                  value={sourceText}
+                  dir={detectedScript === 'arabic' ? 'rtl' : 'ltr'}
+                  onChange={(e) => {
+                    setSourceText(e.target.value)
+                    setManualOverrideText(null)
+                    if (isAnimating) {
+                      setIsAnimating(false)
+                      setAnimProgress(1)
+                    }
+                  }}
+                  placeholder="Türkçe bir cümle (ör. 'Bu da geçer ya Hu') veya Arapça/Osmanlıca bir metin yazın..."
+                  className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none p-3.5 text-base text-[#f5ede0] placeholder:text-[#6f6353] resize-y"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#a4957f]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={removeHarakat}
+                        onChange={(e) => {
+                          setRemoveHarakat(e.target.checked)
+                          setManualOverrideText(null)
+                        }}
+                        className="accent-[#c69c53] rounded"
+                      />
+                      <span>Harekeleri Gizle (Klasik Rik&apos;a)</span>
+                    </label>
+
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={useEasternDigits}
+                        onChange={(e) => {
+                          setUseEasternDigits(e.target.checked)
+                          setManualOverrideText(null)
+                        }}
+                        className="accent-[#c69c53] rounded"
+                      />
+                      <span>Doğu Rakamları (١٢٣)</span>
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSourceText('')
+                      setManualOverrideText(null)
+                    }}
+                    className="inline-flex items-center gap-1 text-[#9e8e78] hover:text-[#e5c99b] cursor-pointer"
+                  >
+                    <Eraser className="w-3.5 h-3.5" />
+                    <span>Temizle</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Osmanlıca / Arapça Harf Düzenleme Kutusu (Accordion) */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isRikaEditorOpen}
+              onClick={() => setIsRikaEditorOpen((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Feather className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="text-sm font-semibold text-[#e8dac2] truncate">
+                  Rik&apos;a Metni &amp; Harf Müdahalesi
+                </span>
+                {manualOverrideText !== null && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
+                    Elle düzenlendi
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[11px] text-[#9c8d78] hidden sm:inline">
+                  {isRikaEditorOpen ? 'Gizle' : 'İmlâ & Klavye'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isRikaEditorOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isRikaEditorOpen && (
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-[#9c8d78]">
+                    Harflere ve imlâya doğrudan müdahale edin:
+                  </span>
+
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    {manualOverrideText !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setManualOverrideText(null)}
+                        title="Otomatik imlâ dönüşümüne geri dön"
+                        className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] cursor-pointer"
+                      >
+                        Otomatiğe Sıfırla
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleCopyOttoman}
+                      className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Kopyalandı</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#c69c53]" />
+                          <span>Metni Kopyala</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowKeyboard((v) => !v)}
+                      className={`h-7 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        showKeyboard
+                          ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f5dfb2]'
+                          : 'bg-[#28221c] border-[#3d342a] text-[#d6c5ab]'
+                      }`}
+                    >
+                      <Keyboard className="w-3.5 h-3.5" />
+                      <span>Klavye</span>
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  ref={otaTextareaRef}
+                  rows={2}
+                  dir="rtl"
+                  value={finalRikaText}
+                  onChange={(e) => {
+                    setManualOverrideText(e.target.value)
+                    if (isAnimating) {
+                      setIsAnimating(false)
+                      setAnimProgress(1)
+                    }
+                  }}
+                  placeholder="Osmanlıca / Arapça harflere buradan doğrudan müdahale edebilirsiniz..."
+                  style={{
+                    fontFamily: activeFontMeta.cssFamily,
+                    fontWeight: activeFontMeta.cssWeight,
+                  }}
+                  className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
+                />
+
+                {showKeyboard && (
+                  <VirtualKeyboard
+                    onInsert={handleKeyboardInsert}
+                    onBackspace={handleKeyboardBackspace}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Kalem Kalınlığı, Boyut ve İstif Kartı (Accordion) */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isIstifOpen}
+              onClick={() => setIsIstifOpen((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Sliders className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="text-sm font-semibold text-[#e8dac2] truncate">
+                  Kalem Ağzı &amp; İstif Ayarları
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[11px] text-[#9c8d78] tabular-nums hidden sm:inline">
+                  {isIstifOpen ? 'Gizle' : `${activeFontMeta.name} • ${penNibMm.toFixed(1)} mm`}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isIstifOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isIstifOpen && (
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3.5">
+                {/* Kalem Üslubu (İnce / Kalın) */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-[#b5a58d]">Kalem Üslubu</span>
+                  <div className="inline-flex rounded-lg bg-[#15120f] p-0.5 border border-[#2d261f] text-xs">
+                    {RIKA_FONTS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFontId(f.id)}
+                        title={f.subtitle}
+                        className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                          fontId === f.id
+                            ? 'bg-[#c69c53] text-[#181310] font-semibold'
+                            : 'text-[#a89a85] hover:text-[#e8dac2]'
+                        }`}
+                      >
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Kalem Ağzı (mm) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-[#b5a58d]">
+                    <span>Kalem Ağzı (mm)</span>
+                    <div className="flex items-center gap-1.5">
+                      {[1.5, 2.5, 3.5, 5.0].map((mm) => (
+                        <button
+                          key={mm}
+                          type="button"
+                          onClick={() => setPenNibMm(mm)}
+                          className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums border cursor-pointer transition-colors ${
+                            Math.abs(penNibMm - mm) < 0.05
+                              ? 'bg-[#c69c53]/25 border-[#c69c53] text-[#f5dfb2] font-semibold'
+                              : 'bg-[#171410] border-[#2e2720] text-[#9c8d78] hover:text-[#dfd2be]'
+                          }`}
+                        >
+                          {mm.toFixed(1)}
+                        </button>
+                      ))}
+                      <span className="tabular-nums font-semibold text-[#e6d5b8] ml-1">
+                        {penNibMm.toFixed(1)} mm
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={1.0}
+                    max={5.0}
+                    step={0.1}
+                    value={penNibMm}
+                    onChange={(e) => setPenNibMm(Number(e.target.value))}
+                    className="w-full accent-[#c69c53] cursor-pointer"
+                  />
+                </div>
+
+                {/* Satır Aralığı */}
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs text-[#b5a58d]">
+                    <span>Satır Aralığı</span>
+                    <span className="tabular-nums text-[#e6d5b8]">{lineHeight.toFixed(2)}x</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1.25}
+                    max={2.4}
+                    step={0.05}
+                    value={lineHeight}
+                    onChange={(e) => setLineHeight(Number(e.target.value))}
+                    className="w-full accent-[#c69c53] cursor-pointer"
+                  />
+                </div>
+
+                {/* Kelime Aralığı */}
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs text-[#b5a58d]">
+                    <span>Kelime Aralığı (İstif Sıklığı)</span>
+                    <span className="tabular-nums text-[#e6d5b8]">{wordSpacing.toFixed(1)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-0.6}
+                    max={2.0}
+                    step={0.1}
+                    value={wordSpacing}
+                    onChange={(e) => setWordSpacing(Number(e.target.value))}
+                    className="w-full accent-[#c69c53] cursor-pointer"
+                  />
+                </div>
+
+                {/* Hizalama ve Satır Kaydırma */}
+                <div className="space-y-2.5 pt-2 border-t border-[#2c251d]">
+                  <div className="w-full grid grid-cols-4 gap-1 rounded-xl bg-[#15120f] p-1 border border-[#2d261f] text-xs">
+                    {(
+                      [
+                        ['center', 'Ortalı', AlignCenter],
+                        ['right', 'Sağa', AlignRight],
+                        ['left', 'Sola', AlignLeft],
+                        ['justify', 'İki Yana', AlignJustify],
+                      ] as const
+                    ).map(([val, lbl, Icon]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setTextAlign(val)}
+                        className={`py-1.5 px-2 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                          textAlign === val
+                            ? 'bg-[#c69c53]/25 text-[#f5dfb2] font-semibold'
+                            : 'text-[#9e8f7a] hover:text-[#dfd2be]'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{lbl}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 text-xs text-[#b5a58d] cursor-pointer select-none px-0.5">
+                    <input
+                      type="checkbox"
+                      checked={autoWrap}
+                      onChange={(e) => setAutoWrap(e.target.checked)}
+                      className="accent-[#c69c53]"
+                    />
+                    <span>Uzun metinlerde otomatik satır kaydır</span>
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Kağıt & Mürekkep Kartı (Accordion - Varsayılan Açık) */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isPaperOpen}
+              onClick={() => setIsPaperOpen((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Palette className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="text-sm font-semibold text-[#e8dac2] truncate">
+                  Kağıt Dokusu &amp; Mürekkep
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[11px] text-[#9c8d78] hidden sm:inline">
+                  {isPaperOpen ? 'Gizle' : activePaperMeta.name}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isPaperOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isPaperOpen && (
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-4">
+                {paperStyle !== 'seffaf' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
+                    <label className="inline-flex items-center gap-1.5 text-xs text-[#cbbca6] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={showFrame}
+                        onChange={(e) => setShowFrame(e.target.checked)}
+                        className="accent-[#c69c53]"
+                      />
+                      <span>Tezhip Cetveli</span>
+                    </label>
+
+                    {showFrame && (
+                      <div className="flex items-center gap-1.5 ml-auto">
+                        <span className="text-[11px] text-[#8f806c] mr-0.5">Renk:</span>
+                        {FRAME_COLOR_PRESETS.map((fc) => {
+                          const active = frameColor.toLowerCase() === fc.color.toLowerCase()
+                          return (
+                            <button
+                              key={fc.id}
+                              type="button"
+                              onClick={() => setFrameColor(fc.color)}
+                              title={fc.name}
+                              className={`w-5 h-5 rounded-full cursor-pointer transition-transform ${
+                                active
+                                  ? 'ring-2 ring-[#f3dfb4] ring-offset-1 ring-offset-[#161310] scale-110'
+                                  : 'opacity-80 hover:opacity-100 hover:scale-105 border border-white/15'
+                              }`}
+                              style={{ backgroundColor: fc.color }}
+                            />
+                          )
+                        })}
+                        <label
+                          title="Özel cetvel rengi seç"
+                          className="w-5 h-5 rounded-full border border-dashed border-[#7c6d58] hover:border-[#c69c53] flex items-center justify-center cursor-pointer overflow-hidden"
+                        >
+                          <input
+                            type="color"
+                            value={frameColor}
+                            onChange={(e) => setFrameColor(e.target.value)}
+                            className="w-6 h-6 bg-transparent border-0 cursor-pointer p-0 opacity-0 absolute"
+                          />
+                          <span className="text-[10px] text-[#cbbca6] leading-none">+</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Kağıt Seçenekleri */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[225px] overflow-y-auto pr-0.5">
+                  {PAPER_STYLES.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPaper(p.id)}
+                      title={p.subtitle}
+                      className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                        paperStyle === p.id
+                          ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
+                          : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
+                      }`}
+                    >
+                      <PaperSwatch paper={p} />
+                      <span className="text-xs font-medium truncate">{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {activePaperMeta.textureUrl && (
+                  <div className="space-y-1 px-2.5 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
+                    <div className="flex items-center justify-between text-[11px] text-[#b5a58d]">
+                      <span>Ebru Doku Yoğunluğu (Okunabilirlik Ayarı)</span>
+                      <span className="tabular-nums font-medium text-[#e6d5b8]">
+                        %{Math.round(textureIntensity * 100)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.25}
+                      max={1}
+                      step={0.05}
+                      value={textureIntensity}
+                      onChange={(e) => setTextureIntensity(Number(e.target.value))}
+                      className="w-full accent-[#c69c53] cursor-pointer"
+                    />
+                  </div>
+                )}
+
+                {/* Mürekkep Seçenekleri */}
+                <div className="space-y-2 pt-1 border-t border-[#2c251d]">
+                  <div className="flex items-center justify-between text-xs text-[#a89a85]">
+                    <span>Mürekkep Rengi</span>
+                    <span className="font-mono text-[11px] uppercase">{inkColor}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {INK_PRESETS.map((ink) => (
+                      <button
+                        key={ink.id}
+                        type="button"
+                        onClick={() => setInkColor(ink.color)}
+                        title={ink.name}
+                        className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                          inkColor.toLowerCase() === ink.color.toLowerCase()
+                            ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
+                            : 'border-[#383027] bg-[#25201a] text-[#cbbca6] hover:border-[#574a3b]'
+                        }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-white/20"
+                          style={{ backgroundColor: ink.color }}
+                        />
+                        <span>{ink.name}</span>
+                      </button>
+                    ))}
+
+                    <label
+                      title="Özel mürekkep rengi seç"
+                      className="h-8 px-2.5 rounded-lg border border-[#383027] bg-[#25201a] text-xs text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
+                    >
+                      <input
+                        type="color"
+                        value={inkColor}
+                        onChange={(e) => setInkColor(e.target.value)}
+                        className="w-4 h-4 bg-transparent border-0 cursor-pointer p-0"
+                      />
+                      <span>Özel</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </main>

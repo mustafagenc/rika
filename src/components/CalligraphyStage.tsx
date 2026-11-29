@@ -1,10 +1,16 @@
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { ShapedDocument, ShapedGlyphItem } from '../lib/rikaShaper'
-import { type PaperStyleId, getWatermarkSpec, renderPaperToCanvas } from '../lib/paperTextures'
+import {
+  type PaperStyleId,
+  getWatermarkSpec,
+  renderPaperToCanvas,
+  subscribePaperTextures,
+} from '../lib/paperTextures'
 
 interface CalligraphyStageProps {
   doc: ShapedDocument
   paperStyle: PaperStyleId
+  textureIntensity?: number
   showFrame: boolean
   frameColor: string
   inkColor: string
@@ -16,6 +22,7 @@ interface CalligraphyStageProps {
 export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
   doc,
   paperStyle,
+  textureIntensity = 1,
   showFrame,
   frameColor,
   inkColor,
@@ -25,12 +32,14 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
 }) => {
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
-  useEffect(() => {
+  const paintBackground = useCallback(() => {
     const canvas = bgCanvasRef.current
     if (!canvas) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.round(doc.width * dpr)
-    canvas.height = Math.round(doc.height * dpr)
+    const targetW = Math.round(doc.width * dpr)
+    const targetH = Math.round(doc.height * dpr)
+    if (canvas.width !== targetW) canvas.width = targetW
+    if (canvas.height !== targetH) canvas.height = targetH
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     renderPaperToCanvas(
@@ -39,9 +48,15 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
       canvas.height,
       paperStyle,
       showFrame && paperStyle !== 'seffaf',
-      frameColor
+      frameColor,
+      textureIntensity
     )
-  }, [doc.width, doc.height, paperStyle, showFrame, frameColor])
+  }, [doc.width, doc.height, paperStyle, showFrame, frameColor, textureIntensity])
+
+  useEffect(() => {
+    paintBackground()
+    return subscribePaperTextures(paintBackground)
+  }, [paintBackground])
 
   const currentWeight = animProgress * doc.totalWeight
 
@@ -77,6 +92,9 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
     }
   }, [isAnimating, doc.glyphs, doc.totalWeight, animProgress, currentWeight])
 
+  const aspectNum = (doc.width / Math.max(1, doc.height)).toFixed(5)
+  const maxStageHeight = 'max(300px, calc(100dvh - 14.5rem))'
+
   return (
     <div
       className={`relative w-full overflow-hidden rounded-2xl shadow-2xl border border-[#3a3127] flex items-center justify-center ${
@@ -87,6 +105,8 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
         className="relative mx-auto w-full"
         style={{
           aspectRatio: `${doc.width} / ${doc.height}`,
+          maxHeight: maxStageHeight,
+          maxWidth: `calc(${maxStageHeight} * ${aspectNum})`,
         }}
       >
         {/* Kağıt & Ebru Dokusu Katmanı */}
