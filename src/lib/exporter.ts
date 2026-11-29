@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import type { ShapedDocument } from './rikaShaper'
 import {
+  type FrameStyleId,
   type PaperStyleId,
   drawWatermarkToCanvas,
   ensurePaperTextureLoaded,
@@ -13,6 +14,7 @@ export interface ExportConfig {
   paperStyle: PaperStyleId
   textureIntensity?: number
   showFrame: boolean
+  frameStyle?: FrameStyleId
   frameColor: string
   inkColor: string
   filenameBase?: string
@@ -36,7 +38,15 @@ function triggerDownload(blobOrUrl: Blob | string, filename: string) {
  * Mürekkep katmanı tek parça olarak birleştirildiği için bitişik harfler arasında gölge/çizgi izi oluşmaz.
  */
 export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3): HTMLCanvasElement {
-  const { doc, paperStyle, textureIntensity = 1, showFrame, frameColor, inkColor } = config
+  const {
+    doc,
+    paperStyle,
+    textureIntensity = 1,
+    showFrame,
+    frameStyle = 'klasik',
+    frameColor,
+    inkColor,
+  } = config
   const w = Math.round(doc.width * scaleMultiplier)
   const h = Math.round(doc.height * scaleMultiplier)
 
@@ -52,7 +62,8 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
     paperStyle,
     showFrame && paperStyle !== 'seffaf',
     frameColor,
-    textureIntensity
+    textureIntensity,
+    frameStyle
   )
 
   // Mürekkep katmanını ayrı bir tampon üzerinde birleştirerek harf birleşimlerini pürüzsüzleştir
@@ -104,7 +115,15 @@ export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Pr
 }
 
 export async function exportAsSvg(config: ExportConfig): Promise<void> {
-  const { doc, paperStyle, textureIntensity = 1, showFrame, frameColor, inkColor } = config
+  const {
+    doc,
+    paperStyle,
+    textureIntensity = 1,
+    showFrame,
+    frameStyle = 'klasik',
+    frameColor,
+    inkColor,
+  } = config
   const filename = `${config.filenameBase || 'rika-levha'}.svg`
 
   await ensurePaperTextureLoaded(paperStyle)
@@ -122,7 +141,8 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
       paperStyle,
       showFrame,
       frameColor,
-      textureIntensity
+      textureIntensity,
+      frameStyle
     )
     const dataUrl = bgCanvas.toDataURL('image/png')
     bgElement = `  <image href="${dataUrl}" x="0" y="0" width="${doc.width}" height="${doc.height}" />\n`

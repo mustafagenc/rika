@@ -10,7 +10,9 @@ import {
   FileImage,
   FileText,
   FileType2,
+  Frame,
   Keyboard,
+  Layers,
   Pause,
   Play,
   RotateCcw,
@@ -37,11 +39,14 @@ import {
 } from './lib/rikaShaper'
 import {
   FRAME_COLOR_PRESETS,
+  FRAME_STYLES,
   INK_PRESETS,
   PAPER_STYLES,
   preloadAllPaperTextures,
+  renderFrameSwatchToCanvas,
   renderPaperToCanvas,
   subscribePaperTextures,
+  type FrameStyleId,
   type PaperStyle,
   type PaperStyleId,
 } from './lib/paperTextures'
@@ -79,6 +84,32 @@ function PaperSwatch({ paper }: { paper: PaperStyle }) {
   )
 }
 
+function FrameSwatch({
+  frameStyle,
+  frameColor,
+  isDark,
+}: {
+  frameStyle: FrameStyleId
+  frameColor: string
+  isDark: boolean
+}) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
+    renderFrameSwatchToCanvas(ctx, 76, 54, frameStyle, frameColor, isDark)
+  }, [frameStyle, frameColor, isDark])
+
+  return (
+    <canvas
+      ref={ref}
+      width={76}
+      height={54}
+      className="w-7 h-5 rounded-md shrink-0 border border-black/30 object-cover"
+    />
+  )
+}
+
 export function App() {
   // Giriş & İmlâ Durumu
   const [isInputOpen, setIsInputOpen] = useState<boolean>(true)
@@ -108,11 +139,14 @@ export function App() {
   const [textAlign, setTextAlign] = useState<TextAlignOption>('center')
   const [autoWrap, setAutoWrap] = useState<boolean>(true)
 
-  // Kağıt & Mürekkep Ayarları
+  // Kağıt, Mürekkep & Tezhip Cetveli Ayarları
   const [isPaperOpen, setIsPaperOpen] = useState<boolean>(true)
+  const [isInkOpen, setIsInkOpen] = useState<boolean>(true)
+  const [isFrameOpen, setIsFrameOpen] = useState<boolean>(true)
   const [paperStyle, setPaperStyle] = useState<PaperStyleId>('aharli')
   const [textureIntensity, setTextureIntensity] = useState<number>(1)
   const [showFrame, setShowFrame] = useState<boolean>(true)
+  const [frameStyle, setFrameStyle] = useState<FrameStyleId>('klasik')
   const [frameColor, setFrameColor] = useState<string>('#9a7432')
   const [inkColor, setInkColor] = useState<string>('#181310')
 
@@ -213,6 +247,16 @@ export function App() {
   const activePaperMeta = useMemo(
     () => PAPER_STYLES.find((p) => p.id === paperStyle) ?? PAPER_STYLES[0],
     [paperStyle]
+  )
+
+  const activeFrameMeta = useMemo(
+    () => FRAME_STYLES.find((f) => f.id === frameStyle) ?? FRAME_STYLES[0],
+    [frameStyle]
+  )
+
+  const activeInkMeta = useMemo(
+    () => INK_PRESETS.find((i) => i.color.toLowerCase() === inkColor.toLowerCase()) ?? null,
+    [inkColor]
   )
 
   // Kalem yazılış animasyonu döngüsü
@@ -363,6 +407,7 @@ export function App() {
         paperStyle,
         textureIntensity,
         showFrame,
+        frameStyle,
         frameColor,
         inkColor,
         filenameBase: 'rika-hat-levhasi',
@@ -454,6 +499,7 @@ export function App() {
               paperStyle={paperStyle}
               textureIntensity={textureIntensity}
               showFrame={showFrame}
+              frameStyle={frameStyle}
               frameColor={frameColor}
               inkColor={inkColor}
               isAnimating={isAnimating}
@@ -985,7 +1031,7 @@ export function App() {
             )}
           </div>
 
-          {/* Kağıt & Mürekkep Kartı (Accordion - Varsayılan Açık) */}
+          {/* Kağıt Dokusu Kartı (Accordion - Varsayılan Açık) */}
           <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
             <button
               type="button"
@@ -994,9 +1040,9 @@ export function App() {
               className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Palette className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <Layers className="w-4 h-4 text-[#c69c53] shrink-0" />
                 <span className="text-sm font-semibold text-[#e8dac2] truncate">
-                  Kağıt Dokusu &amp; Mürekkep
+                  Kağıt Dokusu
                 </span>
               </div>
 
@@ -1013,57 +1059,7 @@ export function App() {
             </button>
 
             {isPaperOpen && (
-              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-4">
-                {paperStyle !== 'seffaf' && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
-                    <label className="inline-flex items-center gap-1.5 text-xs text-[#cbbca6] cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={showFrame}
-                        onChange={(e) => setShowFrame(e.target.checked)}
-                        className="accent-[#c69c53]"
-                      />
-                      <span>Tezhip Cetveli</span>
-                    </label>
-
-                    {showFrame && (
-                      <div className="flex items-center gap-1.5 ml-auto">
-                        <span className="text-[11px] text-[#8f806c] mr-0.5">Renk:</span>
-                        {FRAME_COLOR_PRESETS.map((fc) => {
-                          const active = frameColor.toLowerCase() === fc.color.toLowerCase()
-                          return (
-                            <button
-                              key={fc.id}
-                              type="button"
-                              onClick={() => setFrameColor(fc.color)}
-                              title={fc.name}
-                              className={`w-5 h-5 rounded-full cursor-pointer transition-transform ${
-                                active
-                                  ? 'ring-2 ring-[#f3dfb4] ring-offset-1 ring-offset-[#161310] scale-110'
-                                  : 'opacity-80 hover:opacity-100 hover:scale-105 border border-white/15'
-                              }`}
-                              style={{ backgroundColor: fc.color }}
-                            />
-                          )
-                        })}
-                        <label
-                          title="Özel cetvel rengi seç"
-                          className="w-5 h-5 rounded-full border border-dashed border-[#7c6d58] hover:border-[#c69c53] flex items-center justify-center cursor-pointer overflow-hidden"
-                        >
-                          <input
-                            type="color"
-                            value={frameColor}
-                            onChange={(e) => setFrameColor(e.target.value)}
-                            className="w-6 h-6 bg-transparent border-0 cursor-pointer p-0 opacity-0 absolute"
-                          />
-                          <span className="text-[10px] text-[#cbbca6] leading-none">+</span>
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Kağıt Seçenekleri */}
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[225px] overflow-y-auto pr-0.5">
                   {PAPER_STYLES.map((p) => (
                     <button
@@ -1102,42 +1098,242 @@ export function App() {
                     />
                   </div>
                 )}
+              </div>
+            )}
+          </div>
 
-                {/* Mürekkep Seçenekleri */}
-                <div className="space-y-2 pt-1 border-t border-[#2c251d]">
-                  <div className="flex items-center justify-between text-xs text-[#a89a85]">
-                    <span>Mürekkep Rengi</span>
-                    <span className="font-mono text-[11px] uppercase">{inkColor}</span>
+          {/* Mürekkep Rengi Kartı (Accordion - Varsayılan Açık) */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isInkOpen}
+              onClick={() => setIsInkOpen((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Palette className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="text-sm font-semibold text-[#e8dac2] truncate">
+                  Mürekkep Rengi
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {!isInkOpen && (
+                  <span
+                    className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                    style={{ backgroundColor: inkColor }}
+                  />
+                )}
+                <span className="text-[11px] text-[#9c8d78] hidden sm:inline">
+                  {isInkOpen ? 'Gizle' : activeInkMeta ? activeInkMeta.name : inkColor.toUpperCase()}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isInkOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isInkOpen && (
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-2.5">
+                <div className="flex items-center justify-between text-xs text-[#a89a85]">
+                  <span>{activeInkMeta ? activeInkMeta.name : 'Özel Mürekkep Tonu'}</span>
+                  <span className="font-mono text-[11px] uppercase">{inkColor}</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {INK_PRESETS.map((ink) => (
+                    <button
+                      key={ink.id}
+                      type="button"
+                      onClick={() => setInkColor(ink.color)}
+                      title={ink.name}
+                      className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                        inkColor.toLowerCase() === ink.color.toLowerCase()
+                          ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
+                          : 'border-[#383027] bg-[#25201a] text-[#cbbca6] hover:border-[#574a3b]'
+                      }`}
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/20"
+                        style={{ backgroundColor: ink.color }}
+                      />
+                      <span>{ink.name}</span>
+                    </button>
+                  ))}
+
+                  <label
+                    title="Özel mürekkep rengi seç"
+                    className="h-8 px-2.5 rounded-lg border border-[#383027] bg-[#25201a] text-xs text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
+                  >
+                    <input
+                      type="color"
+                      value={inkColor}
+                      onChange={(e) => setInkColor(e.target.value)}
+                      className="w-4 h-4 bg-transparent border-0 cursor-pointer p-0"
+                    />
+                    <span>Özel</span>
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Tezhip Cetveli & Çerçeve Kartı (Accordion - Varsayılan Açık) */}
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isFrameOpen}
+              onClick={() => setIsFrameOpen((v) => !v)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Frame className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="text-sm font-semibold text-[#e8dac2] truncate">
+                  Tezhip Cetveli &amp; Çerçeve
+                </span>
+                {!showFrame && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#2a231c] border border-[#3d342a] text-[#9c8d78] shrink-0">
+                    Kapalı
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[11px] text-[#9c8d78] hidden sm:inline">
+                  {isFrameOpen ? 'Gizle' : showFrame ? activeFrameMeta.name : 'Cetvel Yok'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isFrameOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isFrameOpen && (
+              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3.5">
+                {/* Cetvel Açma / Kapatma Anahtarı */}
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
+                  <span className="text-xs text-[#cbbca6]">Cetvel Görünümü</span>
+                  <div className="inline-flex rounded-lg bg-[#1d1915] p-0.5 border border-[#322a22] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setShowFrame(true)}
+                      className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                        showFrame
+                          ? 'bg-[#c69c53] text-[#181310] font-semibold'
+                          : 'text-[#9c8d78] hover:text-[#e8dac2]'
+                      }`}
+                    >
+                      Açık
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowFrame(false)}
+                      className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                        !showFrame
+                          ? 'bg-[#362e25] text-[#f3ece1] font-semibold'
+                          : 'text-[#9c8d78] hover:text-[#e8dac2]'
+                      }`}
+                    >
+                      Kapalı
+                    </button>
                   </div>
+                </div>
+
+                {paperStyle === 'seffaf' && (
+                  <p className="text-[11px] text-[#b89b67] bg-[#c69c53]/10 border border-[#c69c53]/25 rounded-xl px-3 py-2">
+                    Şeffaf zeminde yalnızca hat çıktısı alınır; tezhip cetveli kağıt ve ebru zeminlerde görünür.
+                  </p>
+                )}
+
+                {/* Çerçeve / Cetvel Çeşitleri */}
+                <div className={`space-y-1.5 transition-opacity ${!showFrame ? 'opacity-55' : ''}`}>
+                  <div className="flex items-center justify-between text-xs text-[#a89a85]">
+                    <span>Çerçeve Çeşidi</span>
+                    <span className="text-[11px] text-[#cbbca6]">{activeFrameMeta.name}</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {FRAME_STYLES.map((fs) => {
+                      const active = showFrame && frameStyle === fs.id
+                      return (
+                        <button
+                          key={fs.id}
+                          type="button"
+                          onClick={() => {
+                            setFrameStyle(fs.id)
+                            if (!showFrame) setShowFrame(true)
+                          }}
+                          title={fs.subtitle}
+                          className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                            active
+                              ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
+                              : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
+                          }`}
+                        >
+                          <FrameSwatch
+                            frameStyle={fs.id}
+                            frameColor={frameColor}
+                            isDark={Boolean(activePaperMeta.isDark)}
+                          />
+                          <span className="text-xs font-medium truncate">{fs.name}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Cetvel Rengi Seçenekleri */}
+                <div
+                  className={`space-y-2 pt-2 border-t border-[#2c251d] transition-opacity ${
+                    !showFrame ? 'opacity-55' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs text-[#a89a85]">
+                    <span>Cetvel Rengi</span>
+                    <span className="font-mono text-[11px] uppercase">{frameColor}</span>
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-2">
-                    {INK_PRESETS.map((ink) => (
-                      <button
-                        key={ink.id}
-                        type="button"
-                        onClick={() => setInkColor(ink.color)}
-                        title={ink.name}
-                        className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
-                          inkColor.toLowerCase() === ink.color.toLowerCase()
-                            ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
-                            : 'border-[#383027] bg-[#25201a] text-[#cbbca6] hover:border-[#574a3b]'
-                        }`}
-                      >
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/20"
-                          style={{ backgroundColor: ink.color }}
-                        />
-                        <span>{ink.name}</span>
-                      </button>
-                    ))}
+                    {FRAME_COLOR_PRESETS.map((fc) => {
+                      const active = showFrame && frameColor.toLowerCase() === fc.color.toLowerCase()
+                      return (
+                        <button
+                          key={fc.id}
+                          type="button"
+                          onClick={() => {
+                            setFrameColor(fc.color)
+                            if (!showFrame) setShowFrame(true)
+                          }}
+                          title={fc.name}
+                          className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                            active
+                              ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
+                              : 'border-[#383027] bg-[#25201a] text-[#cbbca6] hover:border-[#574a3b]'
+                          }`}
+                        >
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white/20"
+                            style={{ backgroundColor: fc.color }}
+                          />
+                          <span>{fc.name}</span>
+                        </button>
+                      )
+                    })}
 
                     <label
-                      title="Özel mürekkep rengi seç"
+                      title="Özel cetvel rengi seç"
                       className="h-8 px-2.5 rounded-lg border border-[#383027] bg-[#25201a] text-xs text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
                     >
                       <input
                         type="color"
-                        value={inkColor}
-                        onChange={(e) => setInkColor(e.target.value)}
+                        value={frameColor}
+                        onChange={(e) => {
+                          setFrameColor(e.target.value)
+                          if (!showFrame) setShowFrame(true)
+                        }}
                         className="w-4 h-4 bg-transparent border-0 cursor-pointer p-0"
                       />
                       <span>Özel</span>

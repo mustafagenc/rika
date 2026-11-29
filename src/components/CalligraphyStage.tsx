@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { ShapedDocument, ShapedGlyphItem } from '../lib/rikaShaper'
 import {
+  type FrameStyleId,
   type PaperStyleId,
   getWatermarkSpec,
   renderPaperToCanvas,
@@ -12,6 +13,7 @@ interface CalligraphyStageProps {
   paperStyle: PaperStyleId
   textureIntensity?: number
   showFrame: boolean
+  frameStyle?: FrameStyleId
   frameColor: string
   inkColor: string
   isAnimating: boolean
@@ -24,6 +26,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
   paperStyle,
   textureIntensity = 1,
   showFrame,
+  frameStyle = 'klasik',
   frameColor,
   inkColor,
   isAnimating,
@@ -49,9 +52,10 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
       paperStyle,
       showFrame && paperStyle !== 'seffaf',
       frameColor,
-      textureIntensity
+      textureIntensity,
+      frameStyle
     )
-  }, [doc.width, doc.height, paperStyle, showFrame, frameColor, textureIntensity])
+  }, [doc.width, doc.height, paperStyle, showFrame, frameStyle, frameColor, textureIntensity])
 
   useEffect(() => {
     paintBackground()

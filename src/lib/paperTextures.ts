@@ -217,8 +217,57 @@ export const FRAME_COLOR_PRESETS: InkPreset[] = [
   { id: 'bakir', name: 'Kızıl Altın / Bakır', color: '#9e522a' },
   { id: 'surh', name: 'Surh (Lâl)', color: '#862222' },
   { id: 'lacivert', name: 'Bedahşî Lâcivert', color: '#1f3f73' },
+  { id: 'firuze', name: 'Fîrûze', color: '#196472' },
   { id: 'zumrut', name: 'Zümrüt', color: '#1b5441' },
+  { id: 'erguvan', name: 'Erguvân', color: '#5f214f' },
   { id: 'gumus', name: 'Gümüş (Sim)', color: '#9aa3ad' },
+]
+
+export type FrameStyleId =
+  | 'klasik'
+  | 'kuzulu'
+  | 'kosebent'
+  | 'zencirek'
+  | 'dendanli'
+  | 'pervaz'
+
+export interface FrameStyleMeta {
+  id: FrameStyleId
+  name: string
+  subtitle: string
+}
+
+export const FRAME_STYLES: FrameStyleMeta[] = [
+  {
+    id: 'klasik',
+    name: 'Klasik Rûmî',
+    subtitle: 'Çift çizgili cetvel ve zarif rûmî köşe kıvrımları',
+  },
+  {
+    id: 'kuzulu',
+    name: 'Sade Kuzulu',
+    subtitle: 'İnce-kalın-ince üçlü klasik el yazması cetveli',
+  },
+  {
+    id: 'kosebent',
+    name: 'Selçuklu Köşebent',
+    subtitle: 'İşlemeli köşebent üçgenleri ve kenar durak gülleri',
+  },
+  {
+    id: 'zencirek',
+    name: 'Zencirek Örgü',
+    subtitle: 'Çift cetvel arası geleneksel elmas zencirek kuşağı',
+  },
+  {
+    id: 'dendanli',
+    name: 'Dendanlı Kemer',
+    subtitle: 'İçbükey oymalı klasik levha köşesi ve tığ süslemeleri',
+  },
+  {
+    id: 'pervaz',
+    name: 'Kalın Pervaz',
+    subtitle: 'Tahrirli geniş tezhip kuşağı ve köşe penç motifleri',
+  },
 ]
 
 export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • rika.mustafagenc.com"
@@ -337,19 +386,6 @@ export function drawWatermarkToCanvas(
   ctx.textBaseline = 'middle'
   ctx.fillText(spec.text, spec.x, spec.y)
   ctx.restore()
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '')
-  if (clean.length === 6) {
-    const r = parseInt(clean.slice(0, 2), 16)
-    const g = parseInt(clean.slice(2, 4), 16)
-    const b = parseInt(clean.slice(4, 6), 16)
-    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`
-    }
-  }
-  return hex
 }
 
 function seededRandom(seed: number) {
@@ -498,6 +534,416 @@ function drawImageCover(
   ctx.restore()
 }
 
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '')
+  if (clean.length === 6) {
+    const r = parseInt(clean.slice(0, 2), 16)
+    const g = parseInt(clean.slice(2, 4), 16)
+    const b = parseInt(clean.slice(4, 6), 16)
+    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
+      return [r, g, b]
+    }
+  }
+  return [154, 116, 50]
+}
+
+function drawPenchRosette(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  petalColor: string,
+  centerColor: string
+) {
+  ctx.save()
+  ctx.fillStyle = petalColor
+  const petalDist = radius * 0.56
+  const petalR = radius * 0.44
+  for (let i = 0; i < 4; i++) {
+    const ang = (i * Math.PI) / 2 + Math.PI / 4
+    ctx.beginPath()
+    ctx.arc(cx + Math.cos(ang) * petalDist, cy + Math.sin(ang) * petalDist, petalR, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = centerColor
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius * 0.34, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+export function drawTezhipFrame(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  frameStyle: FrameStyleId,
+  resolvedHex: string,
+  isDark: boolean
+) {
+  const minDim = Math.min(width, height)
+  const pad = Math.round(minDim * 0.048)
+  const [r, g, b] = parseHexRgb(resolvedHex)
+
+  const mainColor = `rgba(${r}, ${g}, ${b}, 0.88)`
+  const softColor = `rgba(${r}, ${g}, ${b}, 0.5)`
+  const bandFill = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.22 : 0.14})`
+  const richBandFill = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.38 : 0.28})`
+  const tahrirColor = isDark
+    ? `rgba(${Math.round(r + (255 - r) * 0.42)}, ${Math.round(g + (242 - g) * 0.42)}, ${Math.round(b + (200 - b) * 0.42)}, 0.74)`
+    : `rgba(${Math.round(r * 0.4)}, ${Math.round(g * 0.34)}, ${Math.round(b * 0.26)}, 0.76)`
+
+  ctx.save()
+  ctx.globalAlpha = 1
+  ctx.lineJoin = 'miter'
+  ctx.lineCap = 'butt'
+
+  if (frameStyle === 'kuzulu') {
+    const gap = Math.max(3.5, Math.round(minDim * 0.0075))
+    const midPad = pad + gap
+    const innerPad = midPad + gap
+
+    ctx.strokeStyle = softColor
+    ctx.lineWidth = Math.max(0.9, minDim * 0.0014)
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
+
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(2.2, minDim * 0.0046)
+    ctx.strokeRect(midPad, midPad, width - midPad * 2, height - midPad * 2)
+
+    ctx.strokeStyle = softColor
+    ctx.lineWidth = Math.max(0.9, minDim * 0.0014)
+    ctx.strokeRect(innerPad, innerPad, width - innerPad * 2, height - innerPad * 2)
+
+    const pinR = Math.max(1.8, minDim * 0.0032)
+    ctx.fillStyle = mainColor
+    for (const [cx, cy, sx, sy] of [
+      [innerPad, innerPad, 1, 1],
+      [width - innerPad, innerPad, -1, 1],
+      [innerPad, height - innerPad, 1, -1],
+      [width - innerPad, height - innerPad, -1, -1],
+    ] as const) {
+      const px = cx + sx * gap * 0.9
+      const py = cy + sy * gap * 0.9
+      ctx.beginPath()
+      ctx.moveTo(px, py - pinR)
+      ctx.lineTo(px + pinR, py)
+      ctx.lineTo(px, py + pinR)
+      ctx.lineTo(px - pinR, py)
+      ctx.closePath()
+      ctx.fill()
+    }
+  } else if (frameStyle === 'kosebent') {
+    const innerPad = pad + Math.max(5, Math.round(minDim * 0.011))
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(1.8, minDim * 0.0032)
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
+
+    ctx.strokeStyle = softColor
+    ctx.lineWidth = Math.max(1, minDim * 0.0015)
+    ctx.strokeRect(innerPad, innerPad, width - innerPad * 2, height - innerPad * 2)
+
+    const kSize = Math.max(18, minDim * 0.068)
+    ctx.lineWidth = Math.max(1.2, minDim * 0.002)
+    for (const [cx, cy, sx, sy] of [
+      [innerPad, innerPad, 1, 1],
+      [width - innerPad, innerPad, -1, 1],
+      [innerPad, height - innerPad, 1, -1],
+      [width - innerPad, height - innerPad, -1, -1],
+    ] as const) {
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.lineTo(cx + sx * kSize, cy)
+      ctx.quadraticCurveTo(
+        cx + sx * kSize * 0.42,
+        cy + sy * kSize * 0.24,
+        cx + sx * kSize * 0.42,
+        cy + sy * kSize * 0.42
+      )
+      ctx.quadraticCurveTo(
+        cx + sx * kSize * 0.24,
+        cy + sy * kSize * 0.42,
+        cx,
+        cy + sy * kSize
+      )
+      ctx.closePath()
+      ctx.fillStyle = bandFill
+      ctx.fill()
+      ctx.strokeStyle = mainColor
+      ctx.stroke()
+
+      drawPenchRosette(
+        ctx,
+        cx + sx * kSize * 0.22,
+        cy + sy * kSize * 0.22,
+        Math.max(3.5, kSize * 0.14),
+        mainColor,
+        tahrirColor
+      )
+    }
+
+    // Kenar orta durak gülleri
+    const midBand = (pad + innerPad) * 0.5
+    const durakR = Math.max(2.6, minDim * 0.0055)
+    for (const [mx, my] of [
+      [width * 0.5, midBand],
+      [width * 0.5, height - midBand],
+      [midBand, height * 0.5],
+      [width - midBand, height * 0.5],
+    ] as const) {
+      drawPenchRosette(ctx, mx, my, durakR, mainColor, tahrirColor)
+    }
+  } else if (frameStyle === 'zencirek') {
+    const bandW = Math.max(8, Math.round(minDim * 0.021))
+    const innerPad = pad + bandW
+
+    // Pervaz dolgu halkası
+    ctx.beginPath()
+    ctx.rect(pad, pad, width - pad * 2, height - pad * 2)
+    ctx.rect(innerPad, innerPad, width - innerPad * 2, height - innerPad * 2)
+    ctx.fillStyle = bandFill
+    ctx.fill('evenodd')
+
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(1.5, minDim * 0.0026)
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
+    ctx.strokeRect(innerPad, innerPad, width - innerPad * 2, height - innerPad * 2)
+
+    // Yatay ve dikey zencirek elmas örgüsü
+    const drawChainSegment = (x1: number, y1: number, x2: number, y2: number) => {
+      const dx = x2 - x1
+      const dy = y2 - y1
+      const len = Math.hypot(dx, dy)
+      const targetStep = Math.max(7, bandW * 1.15)
+      const count = Math.max(2, Math.round(len / targetStep))
+      const ux = dx / len
+      const uy = dy / len
+      const nx = -uy
+      const ny = ux
+      const amp = bandW * 0.3
+
+      ctx.strokeStyle = mainColor
+      ctx.lineWidth = Math.max(0.95, minDim * 0.0016)
+      ctx.beginPath()
+      for (let i = 0; i < count; i++) {
+        const s0 = (i / count) * len
+        const sm = ((i + 0.5) / count) * len
+        const s1 = ((i + 1) / count) * len
+        ctx.moveTo(x1 + ux * s0, y1 + uy * s0)
+        ctx.lineTo(x1 + ux * sm + nx * amp, y1 + uy * sm + ny * amp)
+        ctx.lineTo(x1 + ux * s1, y1 + uy * s1)
+        ctx.lineTo(x1 + ux * sm - nx * amp, y1 + uy * sm - ny * amp)
+        ctx.closePath()
+      }
+      ctx.stroke()
+
+      ctx.fillStyle = tahrirColor
+      const dotR = Math.max(0.9, bandW * 0.09)
+      for (let i = 0; i < count; i++) {
+        const sm = ((i + 0.5) / count) * len
+        ctx.beginPath()
+        ctx.arc(x1 + ux * sm, y1 + uy * sm, dotR, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    const mid = pad + bandW * 0.5
+    drawChainSegment(innerPad, mid, width - innerPad, mid)
+    drawChainSegment(innerPad, height - mid, width - innerPad, height - mid)
+    drawChainSegment(mid, innerPad, mid, height - innerPad)
+    drawChainSegment(width - mid, innerPad, width - mid, height - innerPad)
+
+    // Köşe gülleri
+    for (const [cx, cy] of [
+      [mid, mid],
+      [width - mid, mid],
+      [mid, height - mid],
+      [width - mid, height - mid],
+    ] as const) {
+      ctx.fillStyle = richBandFill
+      ctx.fillRect(cx - bandW * 0.5, cy - bandW * 0.5, bandW, bandW)
+      ctx.strokeStyle = mainColor
+      ctx.lineWidth = Math.max(1, minDim * 0.0016)
+      ctx.strokeRect(cx - bandW * 0.5, cy - bandW * 0.5, bandW, bandW)
+      drawPenchRosette(ctx, cx, cy, bandW * 0.34, mainColor, tahrirColor)
+    }
+  } else if (frameStyle === 'dendanli') {
+    const outerSub = pad + Math.max(3, Math.round(minDim * 0.0055))
+    const innerPad = pad + Math.max(9, Math.round(minDim * 0.018))
+    const archR = Math.max(16, minDim * 0.056)
+    const step = archR * 0.18
+
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(1.8, minDim * 0.003)
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
+
+    ctx.strokeStyle = softColor
+    ctx.lineWidth = Math.max(0.9, minDim * 0.0013)
+    ctx.strokeRect(outerSub, outerSub, width - outerSub * 2, height - outerSub * 2)
+
+    const traceScallopedRect = (inset: number, rCorner: number, st: number) => {
+      const l = inset
+      const rEdge = width - inset
+      const t = inset
+      const bEdge = height - inset
+      ctx.beginPath()
+      // Üst kenar
+      ctx.moveTo(l + rCorner, t)
+      ctx.lineTo(rEdge - rCorner, t)
+      // Sağ üst dendanlı kemer
+      ctx.lineTo(rEdge - rCorner, t + st)
+      ctx.quadraticCurveTo(rEdge - rCorner * 0.45, t + rCorner * 0.45, rEdge - st, t + rCorner)
+      ctx.lineTo(rEdge, t + rCorner)
+      // Sağ kenar
+      ctx.lineTo(rEdge, bEdge - rCorner)
+      // Sağ alt dendanlı kemer
+      ctx.lineTo(rEdge - st, bEdge - rCorner)
+      ctx.quadraticCurveTo(rEdge - rCorner * 0.45, bEdge - rCorner * 0.45, rEdge - rCorner, bEdge - st)
+      ctx.lineTo(rEdge - rCorner, bEdge)
+      // Alt kenar
+      ctx.lineTo(l + rCorner, bEdge)
+      // Sol alt dendanlı kemer
+      ctx.lineTo(l + rCorner, bEdge - st)
+      ctx.quadraticCurveTo(l + rCorner * 0.45, bEdge - rCorner * 0.45, l + st, bEdge - rCorner)
+      ctx.lineTo(l, bEdge - rCorner)
+      // Sol kenar
+      ctx.lineTo(l, t + rCorner)
+      // Sol üst dendanlı kemer
+      ctx.lineTo(l + st, t + rCorner)
+      ctx.quadraticCurveTo(l + rCorner * 0.45, t + rCorner * 0.45, l + rCorner, t + st)
+      ctx.closePath()
+    }
+
+    traceScallopedRect(innerPad, archR, step)
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(1.5, minDim * 0.0025)
+    ctx.stroke()
+
+    const echoOffset = Math.max(3, Math.round(minDim * 0.0055))
+    traceScallopedRect(innerPad + echoOffset, Math.max(10, archR - echoOffset * 0.7), step * 0.85)
+    ctx.strokeStyle = softColor
+    ctx.lineWidth = Math.max(0.85, minDim * 0.0012)
+    ctx.stroke()
+
+    // Köşe tığ ve üç nokta (çintemani) süslemesi
+    ctx.strokeStyle = mainColor
+    ctx.fillStyle = mainColor
+    ctx.lineWidth = Math.max(1.1, minDim * 0.0018)
+    for (const [ox, oy, sx, sy] of [
+      [outerSub, outerSub, 1, 1],
+      [width - outerSub, outerSub, -1, 1],
+      [outerSub, height - outerSub, 1, -1],
+      [width - outerSub, height - outerSub, -1, -1],
+    ] as const) {
+      ctx.beginPath()
+      ctx.moveTo(ox + sx * archR * 0.16, oy + sy * archR * 0.16)
+      ctx.lineTo(ox + sx * archR * 0.52, oy + sy * archR * 0.52)
+      ctx.stroke()
+
+      const dotR = Math.max(1.3, archR * 0.055)
+      ctx.beginPath()
+      ctx.arc(ox + sx * archR * 0.3, oy + sy * archR * 0.16, dotR, 0, Math.PI * 2)
+      ctx.arc(ox + sx * archR * 0.16, oy + sy * archR * 0.3, dotR, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else if (frameStyle === 'pervaz') {
+    const bandW = Math.max(6.5, Math.round(minDim * 0.015))
+    const bandInner = pad + bandW
+    const kuzuPad = bandInner + Math.max(4, Math.round(minDim * 0.0075))
+
+    // Kalın pervaz kuşağı
+    ctx.beginPath()
+    ctx.rect(pad, pad, width - pad * 2, height - pad * 2)
+    ctx.rect(bandInner, bandInner, width - bandInner * 2, height - bandInner * 2)
+    ctx.fillStyle = richBandFill
+    ctx.fill('evenodd')
+
+    // Tahrir konturları
+    ctx.strokeStyle = tahrirColor
+    ctx.lineWidth = Math.max(1.2, minDim * 0.002)
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
+    ctx.strokeRect(bandInner, bandInner, width - bandInner * 2, height - bandInner * 2)
+
+    // İç ince kuzu cetveli
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(0.95, minDim * 0.0015)
+    ctx.strokeRect(kuzuPad, kuzuPad, width - kuzuPad * 2, height - kuzuPad * 2)
+
+    // Köşe penç gülleri
+    const mid = pad + bandW * 0.5
+    const ornOffset = Math.max(9, minDim * 0.02)
+    for (const [cx, cy, ix, iy] of [
+      [mid, mid, kuzuPad + ornOffset, kuzuPad + ornOffset],
+      [width - mid, mid, width - kuzuPad - ornOffset, kuzuPad + ornOffset],
+      [mid, height - mid, kuzuPad + ornOffset, height - kuzuPad - ornOffset],
+      [width - mid, height - mid, width - kuzuPad - ornOffset, height - kuzuPad - ornOffset],
+    ] as const) {
+      drawPenchRosette(ctx, cx, cy, bandW * 0.38, mainColor, tahrirColor)
+      drawPenchRosette(ctx, ix, iy, Math.max(3.2, minDim * 0.0065), mainColor, tahrirColor)
+    }
+  } else {
+    // 'klasik' — Klasik Çift Cetvel & Rûmî Köşe Süsü
+    const innerPad = pad + Math.max(5, Math.round(minDim * 0.01))
+
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(1.8, minDim * 0.0032)
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
+
+    ctx.strokeStyle = softColor
+    ctx.lineWidth = Math.max(1, minDim * 0.0014)
+    ctx.strokeRect(innerPad, innerPad, width - innerPad * 2, height - innerPad * 2)
+
+    const corners = [
+      [innerPad, innerPad, 1, 1],
+      [width - innerPad, innerPad, -1, 1],
+      [innerPad, height - innerPad, 1, -1],
+      [width - innerPad, height - innerPad, -1, -1],
+    ] as const
+    const ornSize = Math.max(12, minDim * 0.028)
+    ctx.strokeStyle = mainColor
+    ctx.lineWidth = Math.max(1.2, minDim * 0.002)
+    for (const [cx, cy, sx, sy] of corners) {
+      ctx.beginPath()
+      ctx.moveTo(cx + sx * ornSize, cy)
+      ctx.quadraticCurveTo(cx + sx * ornSize * 0.35, cy + sy * ornSize * 0.35, cx, cy + sy * ornSize)
+      ctx.stroke()
+
+      ctx.beginPath()
+      ctx.arc(
+        cx + sx * ornSize * 0.28,
+        cy + sy * ornSize * 0.28,
+        Math.max(2, ornSize * 0.1),
+        0,
+        Math.PI * 2
+      )
+      ctx.fillStyle = mainColor
+      ctx.fill()
+    }
+  }
+
+  ctx.restore()
+}
+
+export function renderFrameSwatchToCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  frameStyle: FrameStyleId,
+  frameColor: string,
+  isDark = false
+) {
+  ctx.save()
+  ctx.clearRect(0, 0, width, height)
+  ctx.fillStyle = isDark ? '#142420' : '#efe2c6'
+  ctx.fillRect(0, 0, width, height)
+
+  // Sağ üst köşeyi yakınlaştırarak cetvel desenini net göster
+  const virtualW = width * 2.35
+  const virtualH = height * 2.35
+  ctx.translate(width - virtualW + 2, -2)
+  drawTezhipFrame(ctx, virtualW, virtualH, frameStyle, frameColor, isDark)
+  ctx.restore()
+}
+
 /**
  * Hem canlı önizlemede, hem küçük doku önizlemelerinde hem de 3x HD PNG/PDF çıktısında
  * seçilen geleneksel kağıt veya gerçek ebru dokusunu Canvas üzerine çizer.
@@ -509,7 +955,8 @@ export function renderPaperToCanvas(
   styleId: PaperStyleId,
   showFrame: boolean,
   frameColor?: string,
-  textureIntensity = 1
+  textureIntensity = 1,
+  frameStyle: FrameStyleId = 'klasik'
 ) {
   ctx.save()
   ctx.clearRect(0, 0, width, height)
@@ -691,49 +1138,9 @@ export function renderPaperToCanvas(
 
   // Klasik Osmanlı Cetvel (Levha Çerçevesi & Köşebent) çizimi
   if (showFrame) {
-    const pad = Math.round(Math.min(width, height) * 0.048)
-    const innerPad = pad + Math.max(5, Math.round(Math.min(width, height) * 0.01))
     const isDark = styleId === 'ebru-gece' || styleId === 'zumrut-zer'
     const resolvedHex = frameColor || (isDark ? '#dab65c' : '#9a7432')
-    const goldOuter = hexToRgba(resolvedHex, 0.82)
-    const goldInner = hexToRgba(resolvedHex, 0.48)
-
-    ctx.globalAlpha = 1
-    ctx.strokeStyle = goldOuter
-    ctx.lineWidth = Math.max(1.8, Math.min(width, height) * 0.0032)
-    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2)
-
-    ctx.strokeStyle = goldInner
-    ctx.lineWidth = Math.max(1, Math.min(width, height) * 0.0014)
-    ctx.strokeRect(innerPad, innerPad, width - innerPad * 2, height - innerPad * 2)
-
-    // Köşe rûmî / münhanî süs noktaları
-    const corners = [
-      [innerPad, innerPad, 1, 1],
-      [width - innerPad, innerPad, -1, 1],
-      [innerPad, height - innerPad, 1, -1],
-      [width - innerPad, height - innerPad, -1, -1],
-    ] as const
-    const ornSize = Math.max(12, Math.min(width, height) * 0.028)
-    ctx.strokeStyle = goldOuter
-    ctx.lineWidth = Math.max(1.2, Math.min(width, height) * 0.002)
-    for (const [cx, cy, sx, sy] of corners) {
-      ctx.beginPath()
-      ctx.moveTo(cx + sx * ornSize, cy)
-      ctx.quadraticCurveTo(cx + sx * ornSize * 0.35, cy + sy * ornSize * 0.35, cx, cy + sy * ornSize)
-      ctx.stroke()
-
-      ctx.beginPath()
-      ctx.arc(
-        cx + sx * ornSize * 0.28,
-        cy + sy * ornSize * 0.28,
-        Math.max(2, ornSize * 0.1),
-        0,
-        Math.PI * 2
-      )
-      ctx.fillStyle = goldOuter
-      ctx.fill()
-    }
+    drawTezhipFrame(ctx, width, height, frameStyle, resolvedHex, isDark)
   }
 
   ctx.restore()
