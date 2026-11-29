@@ -112,52 +112,257 @@ function FrameSwatch({
   )
 }
 
-export function App() {
-  // Giriş & İmlâ Durumu
-  const [isInputOpen, setIsInputOpen] = useState<boolean>(true)
-  const [sourceText, setSourceText] = useState<string>(
-    'Gönülden gönüle yol vardır,\nsana selam olsun dost.'
+function TeaGlassIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Tüten ince çay buharı */}
+      <path d="M10.2 5c0-1 .8-1.4.8-2.4" opacity="0.75" />
+      <path d="M13.8 5c0-1 .8-1.4.8-2.4" opacity="0.75" />
+      {/* Çay dem dolgusu */}
+      <path
+        d="M8.3 10.2h7.4c-.5 1.1-1.1 2-1.1 3.3 0 1.7 1.8 3 1.2 4.8-.3.7-1.1 1.1-2 1.1h-3.6c-.9 0-1.7-.4-2-1.1-.6-1.8 1.2-3.1 1.2-4.8 0-1.3-.6-2.2-1.1-3.3Z"
+        fill="currentColor"
+        fillOpacity="0.22"
+        stroke="none"
+      />
+      {/* İnce belli çay bardağı gövdesi */}
+      <path d="M7 7.5h10c0 2.7-2.4 4.1-2.4 6 0 1.7 1.8 3 1.2 4.9-.3.8-1.1 1.1-2 1.1h-3.6c-.9 0-1.7-.3-2-1.1-.6-1.9 1.2-3.2 1.2-4.9 0-1.9-2.4-3.3-2.4-6Z" />
+      {/* Çay tabağı */}
+      <path d="M5.5 21c3.6 1.1 9.4 1.1 13 0" />
+    </svg>
   )
+}
+
+const STORAGE_KEY = 'rika_atelier_state_v1'
+const DEFAULT_SOURCE_TEXT = 'Gönülden gönüle yol vardır,\nsana selam olsun dost.'
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
+
+interface PersistedAtelierState {
+  sourceText: string
+  manualOverrideText: string | null
+  langMode: InputLanguageMode
+  removeHarakat: boolean
+  useEasternDigits: boolean
+  canvasPreset: CanvasPresetId
+  penNibMm: number
+  lineHeight: number
+  wordSpacing: number
+  fontId: RikaFontId
+  textAlign: TextAlignOption
+  autoWrap: boolean
+  paperStyle: PaperStyleId
+  textureIntensity: number
+  showFrame: boolean
+  frameStyle: FrameStyleId
+  frameColor: string
+  inkColor: string
+  animSpeed: number
+  showGhostGuide: boolean
+  isInputOpen: boolean
+  isRikaEditorOpen: boolean
+  isIstifOpen: boolean
+  isPaperOpen: boolean
+  isInkOpen: boolean
+  isFrameOpen: boolean
+  showKeyboard: boolean
+}
+
+const DEFAULT_ATELIER_STATE: PersistedAtelierState = {
+  sourceText: DEFAULT_SOURCE_TEXT,
+  manualOverrideText: null,
+  langMode: 'auto',
+  removeHarakat: false,
+  useEasternDigits: true,
+  canvasPreset: 'auto',
+  penNibMm: 2.5,
+  lineHeight: 1.72,
+  wordSpacing: 0.15,
+  fontId: 'aref-regular',
+  textAlign: 'center',
+  autoWrap: true,
+  paperStyle: 'aharli',
+  textureIntensity: 1,
+  showFrame: true,
+  frameStyle: 'klasik',
+  frameColor: '#9a7432',
+  inkColor: '#181310',
+  animSpeed: 1,
+  showGhostGuide: false,
+  isInputOpen: true,
+  isRikaEditorOpen: false,
+  isIstifOpen: false,
+  isPaperOpen: true,
+  isInkOpen: true,
+  isFrameOpen: true,
+  showKeyboard: true,
+}
+
+function clampNum(val: unknown, min: number, max: number, fallback: number): number {
+  return typeof val === 'number' && Number.isFinite(val)
+    ? Math.min(max, Math.max(min, val))
+    : fallback
+}
+
+function loadPersistedState(): PersistedAtelierState {
+  if (typeof window === 'undefined') return DEFAULT_ATELIER_STATE
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return DEFAULT_ATELIER_STATE
+    const parsed = JSON.parse(raw) as Partial<PersistedAtelierState>
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_ATELIER_STATE
+
+    const validLangModes: InputLanguageMode[] = ['auto', 'tr-to-ota', 'direct-arabic']
+    const validAligns: TextAlignOption[] = ['center', 'right', 'left', 'justify']
+    const validSpeeds = [0.5, 1, 2]
+
+    return {
+      sourceText:
+        typeof parsed.sourceText === 'string' ? parsed.sourceText : DEFAULT_ATELIER_STATE.sourceText,
+      manualOverrideText:
+        typeof parsed.manualOverrideText === 'string' ? parsed.manualOverrideText : null,
+      langMode: validLangModes.includes(parsed.langMode as InputLanguageMode)
+        ? (parsed.langMode as InputLanguageMode)
+        : DEFAULT_ATELIER_STATE.langMode,
+      removeHarakat:
+        typeof parsed.removeHarakat === 'boolean'
+          ? parsed.removeHarakat
+          : DEFAULT_ATELIER_STATE.removeHarakat,
+      useEasternDigits:
+        typeof parsed.useEasternDigits === 'boolean'
+          ? parsed.useEasternDigits
+          : DEFAULT_ATELIER_STATE.useEasternDigits,
+      canvasPreset: CANVAS_PRESETS.some((c) => c.id === parsed.canvasPreset)
+        ? (parsed.canvasPreset as CanvasPresetId)
+        : DEFAULT_ATELIER_STATE.canvasPreset,
+      penNibMm: clampNum(parsed.penNibMm, 1.0, 5.0, DEFAULT_ATELIER_STATE.penNibMm),
+      lineHeight: clampNum(parsed.lineHeight, 1.25, 2.4, DEFAULT_ATELIER_STATE.lineHeight),
+      wordSpacing: clampNum(parsed.wordSpacing, -0.6, 2.0, DEFAULT_ATELIER_STATE.wordSpacing),
+      fontId: RIKA_FONTS.some((f) => f.id === parsed.fontId)
+        ? (parsed.fontId as RikaFontId)
+        : DEFAULT_ATELIER_STATE.fontId,
+      textAlign: validAligns.includes(parsed.textAlign as TextAlignOption)
+        ? (parsed.textAlign as TextAlignOption)
+        : DEFAULT_ATELIER_STATE.textAlign,
+      autoWrap:
+        typeof parsed.autoWrap === 'boolean' ? parsed.autoWrap : DEFAULT_ATELIER_STATE.autoWrap,
+      paperStyle: PAPER_STYLES.some((p) => p.id === parsed.paperStyle)
+        ? (parsed.paperStyle as PaperStyleId)
+        : DEFAULT_ATELIER_STATE.paperStyle,
+      textureIntensity: clampNum(
+        parsed.textureIntensity,
+        0.25,
+        1,
+        DEFAULT_ATELIER_STATE.textureIntensity
+      ),
+      showFrame:
+        typeof parsed.showFrame === 'boolean' ? parsed.showFrame : DEFAULT_ATELIER_STATE.showFrame,
+      frameStyle: FRAME_STYLES.some((f) => f.id === parsed.frameStyle)
+        ? (parsed.frameStyle as FrameStyleId)
+        : DEFAULT_ATELIER_STATE.frameStyle,
+      frameColor:
+        typeof parsed.frameColor === 'string' && HEX_COLOR_RE.test(parsed.frameColor)
+          ? parsed.frameColor
+          : DEFAULT_ATELIER_STATE.frameColor,
+      inkColor:
+        typeof parsed.inkColor === 'string' && HEX_COLOR_RE.test(parsed.inkColor)
+          ? parsed.inkColor
+          : DEFAULT_ATELIER_STATE.inkColor,
+      animSpeed: validSpeeds.includes(parsed.animSpeed as number)
+        ? (parsed.animSpeed as number)
+        : DEFAULT_ATELIER_STATE.animSpeed,
+      showGhostGuide:
+        typeof parsed.showGhostGuide === 'boolean'
+          ? parsed.showGhostGuide
+          : DEFAULT_ATELIER_STATE.showGhostGuide,
+      isInputOpen:
+        typeof parsed.isInputOpen === 'boolean'
+          ? parsed.isInputOpen
+          : DEFAULT_ATELIER_STATE.isInputOpen,
+      isRikaEditorOpen:
+        typeof parsed.isRikaEditorOpen === 'boolean'
+          ? parsed.isRikaEditorOpen
+          : DEFAULT_ATELIER_STATE.isRikaEditorOpen,
+      isIstifOpen:
+        typeof parsed.isIstifOpen === 'boolean'
+          ? parsed.isIstifOpen
+          : DEFAULT_ATELIER_STATE.isIstifOpen,
+      isPaperOpen:
+        typeof parsed.isPaperOpen === 'boolean'
+          ? parsed.isPaperOpen
+          : DEFAULT_ATELIER_STATE.isPaperOpen,
+      isInkOpen:
+        typeof parsed.isInkOpen === 'boolean' ? parsed.isInkOpen : DEFAULT_ATELIER_STATE.isInkOpen,
+      isFrameOpen:
+        typeof parsed.isFrameOpen === 'boolean'
+          ? parsed.isFrameOpen
+          : DEFAULT_ATELIER_STATE.isFrameOpen,
+      showKeyboard:
+        typeof parsed.showKeyboard === 'boolean'
+          ? parsed.showKeyboard
+          : DEFAULT_ATELIER_STATE.showKeyboard,
+    }
+  } catch {
+    return DEFAULT_ATELIER_STATE
+  }
+}
+
+export function App() {
+  const [initialState] = useState<PersistedAtelierState>(loadPersistedState)
+
+  // Giriş & İmlâ Durumu
+  const [isInputOpen, setIsInputOpen] = useState<boolean>(initialState.isInputOpen)
+  const [sourceText, setSourceText] = useState<string>(initialState.sourceText)
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
-  const [langMode, setLangMode] = useState<InputLanguageMode>('auto')
-  const [removeHarakat, setRemoveHarakat] = useState<boolean>(false)
-  const [useEasternDigits, setUseEasternDigits] = useState<boolean>(true)
+  const [langMode, setLangMode] = useState<InputLanguageMode>(initialState.langMode)
+  const [removeHarakat, setRemoveHarakat] = useState<boolean>(initialState.removeHarakat)
+  const [useEasternDigits, setUseEasternDigits] = useState<boolean>(initialState.useEasternDigits)
 
   // Kullanıcının sanal klavye veya elle müdahale ettiği Osmanlıca/Arapça metin
-  const [manualOverrideText, setManualOverrideText] = useState<string | null>(null)
-  const [isRikaEditorOpen, setIsRikaEditorOpen] = useState<boolean>(false)
-  const [showKeyboard, setShowKeyboard] = useState<boolean>(true)
+  const [manualOverrideText, setManualOverrideText] = useState<string | null>(
+    initialState.manualOverrideText
+  )
+  const [isRikaEditorOpen, setIsRikaEditorOpen] = useState<boolean>(initialState.isRikaEditorOpen)
+  const [showKeyboard, setShowKeyboard] = useState<boolean>(initialState.showKeyboard)
   const [copied, setCopied] = useState<boolean>(false)
 
   // Hat & İstif Ayarları
-  const [canvasPreset, setCanvasPreset] = useState<CanvasPresetId>('auto')
-  const [isIstifOpen, setIsIstifOpen] = useState<boolean>(false)
+  const [canvasPreset, setCanvasPreset] = useState<CanvasPresetId>(initialState.canvasPreset)
+  const [isIstifOpen, setIsIstifOpen] = useState<boolean>(initialState.isIstifOpen)
   const [shaperReady, setShaperReady] = useState<boolean>(false)
   const [shaperError, setShaperError] = useState<string | null>(null)
-  const [penNibMm, setPenNibMm] = useState<number>(2.5)
+  const [penNibMm, setPenNibMm] = useState<number>(initialState.penNibMm)
   const fontSize = Math.round(penNibMm * 32)
-  const [lineHeight, setLineHeight] = useState<number>(1.72)
-  const [wordSpacing, setWordSpacing] = useState<number>(0.15)
-  const [fontId, setFontId] = useState<RikaFontId>('aref-regular')
-  const [textAlign, setTextAlign] = useState<TextAlignOption>('center')
-  const [autoWrap, setAutoWrap] = useState<boolean>(true)
+  const [lineHeight, setLineHeight] = useState<number>(initialState.lineHeight)
+  const [wordSpacing, setWordSpacing] = useState<number>(initialState.wordSpacing)
+  const [fontId, setFontId] = useState<RikaFontId>(initialState.fontId)
+  const [textAlign, setTextAlign] = useState<TextAlignOption>(initialState.textAlign)
+  const [autoWrap, setAutoWrap] = useState<boolean>(initialState.autoWrap)
 
   // Kağıt, Mürekkep & Tezhip Cetveli Ayarları
-  const [isPaperOpen, setIsPaperOpen] = useState<boolean>(true)
-  const [isInkOpen, setIsInkOpen] = useState<boolean>(true)
-  const [isFrameOpen, setIsFrameOpen] = useState<boolean>(true)
-  const [paperStyle, setPaperStyle] = useState<PaperStyleId>('aharli')
-  const [textureIntensity, setTextureIntensity] = useState<number>(1)
-  const [showFrame, setShowFrame] = useState<boolean>(true)
-  const [frameStyle, setFrameStyle] = useState<FrameStyleId>('klasik')
-  const [frameColor, setFrameColor] = useState<string>('#9a7432')
-  const [inkColor, setInkColor] = useState<string>('#181310')
+  const [isPaperOpen, setIsPaperOpen] = useState<boolean>(initialState.isPaperOpen)
+  const [isInkOpen, setIsInkOpen] = useState<boolean>(initialState.isInkOpen)
+  const [isFrameOpen, setIsFrameOpen] = useState<boolean>(initialState.isFrameOpen)
+  const [paperStyle, setPaperStyle] = useState<PaperStyleId>(initialState.paperStyle)
+  const [textureIntensity, setTextureIntensity] = useState<number>(initialState.textureIntensity)
+  const [showFrame, setShowFrame] = useState<boolean>(initialState.showFrame)
+  const [frameStyle, setFrameStyle] = useState<FrameStyleId>(initialState.frameStyle)
+  const [frameColor, setFrameColor] = useState<string>(initialState.frameColor)
+  const [inkColor, setInkColor] = useState<string>(initialState.inkColor)
 
   // Kalem Yazılış Animasyonu Durumu
   const [isAnimating, setIsAnimating] = useState<boolean>(false)
   const [animProgress, setAnimProgress] = useState<number>(1)
-  const [animSpeed, setAnimSpeed] = useState<number>(1)
-  const [showGhostGuide, setShowGhostGuide] = useState<boolean>(false)
+  const [animSpeed, setAnimSpeed] = useState<number>(initialState.animSpeed)
+  const [showGhostGuide, setShowGhostGuide] = useState<boolean>(initialState.showGhostGuide)
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
@@ -197,6 +402,97 @@ export function App() {
     await installPromptEvent.userChoice
     setInstallPromptEvent(null)
   }
+
+  // Kullanıcı tercihlerini localStorage'a kaydet
+  useEffect(() => {
+    try {
+      const payload: PersistedAtelierState = {
+        sourceText,
+        manualOverrideText,
+        langMode,
+        removeHarakat,
+        useEasternDigits,
+        canvasPreset,
+        penNibMm,
+        lineHeight,
+        wordSpacing,
+        fontId,
+        textAlign,
+        autoWrap,
+        paperStyle,
+        textureIntensity,
+        showFrame,
+        frameStyle,
+        frameColor,
+        inkColor,
+        animSpeed,
+        showGhostGuide,
+        isInputOpen,
+        isRikaEditorOpen,
+        isIstifOpen,
+        isPaperOpen,
+        isInkOpen,
+        isFrameOpen,
+        showKeyboard,
+      }
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+    } catch {
+      // Gizli sekme veya kota sınırında sessizce devam et
+    }
+  }, [
+    sourceText,
+    manualOverrideText,
+    langMode,
+    removeHarakat,
+    useEasternDigits,
+    canvasPreset,
+    penNibMm,
+    lineHeight,
+    wordSpacing,
+    fontId,
+    textAlign,
+    autoWrap,
+    paperStyle,
+    textureIntensity,
+    showFrame,
+    frameStyle,
+    frameColor,
+    inkColor,
+    animSpeed,
+    showGhostGuide,
+    isInputOpen,
+    isRikaEditorOpen,
+    isIstifOpen,
+    isPaperOpen,
+    isInkOpen,
+    isFrameOpen,
+    showKeyboard,
+  ])
+
+  const handleResetAtelier = useCallback(() => {
+    setLangMode(DEFAULT_ATELIER_STATE.langMode)
+    setRemoveHarakat(DEFAULT_ATELIER_STATE.removeHarakat)
+    setUseEasternDigits(DEFAULT_ATELIER_STATE.useEasternDigits)
+    setCanvasPreset(DEFAULT_ATELIER_STATE.canvasPreset)
+    setPenNibMm(DEFAULT_ATELIER_STATE.penNibMm)
+    setLineHeight(DEFAULT_ATELIER_STATE.lineHeight)
+    setWordSpacing(DEFAULT_ATELIER_STATE.wordSpacing)
+    setFontId(DEFAULT_ATELIER_STATE.fontId)
+    setTextAlign(DEFAULT_ATELIER_STATE.textAlign)
+    setAutoWrap(DEFAULT_ATELIER_STATE.autoWrap)
+    setPaperStyle(DEFAULT_ATELIER_STATE.paperStyle)
+    setTextureIntensity(DEFAULT_ATELIER_STATE.textureIntensity)
+    setShowFrame(DEFAULT_ATELIER_STATE.showFrame)
+    setFrameStyle(DEFAULT_ATELIER_STATE.frameStyle)
+    setFrameColor(DEFAULT_ATELIER_STATE.frameColor)
+    setInkColor(DEFAULT_ATELIER_STATE.inkColor)
+    setAnimSpeed(DEFAULT_ATELIER_STATE.animSpeed)
+    setShowGhostGuide(DEFAULT_ATELIER_STATE.showGhostGuide)
+    if (!sourceText.trim()) {
+      setSourceText(DEFAULT_ATELIER_STATE.sourceText)
+      setManualOverrideText(null)
+    }
+  }, [sourceText])
 
   // Otomatik dönüştürülen Osmanlıca/Arapça metin
   const autoConvertedText = useMemo(() => {
@@ -457,8 +753,22 @@ export function App() {
             </div>
           </div>
 
-          {/* İndirme Butonları */}
+          {/* Destek & İndirme Butonları */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <a
+              href="https://buymeacoffee.com/mustafagenc"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('click_support_tea', { location: 'header' })}
+              title="Geliştiriciye bir çay ısmarlayarak destek olun"
+              className="hidden md:inline-flex h-9 px-3.5 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/45 hover:border-[#c69c53] text-[#f3dfb4] font-medium text-xs sm:text-sm items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <TeaGlassIcon className="w-4 h-4 text-[#dfa950] shrink-0" />
+              <span>Çay Ismarla</span>
+            </a>
+
+            <span aria-hidden="true" className="hidden md:block h-5 w-px bg-[#312920]" />
+
             <button
               type="button"
               onClick={() => handleExport('png')}
@@ -504,8 +814,8 @@ export function App() {
         {/* SOL PANEL: Sabit (Sticky) Canlı Rik'a Levhası & Kamış Kalem Animasyonu */}
         <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-2.5">
           {/* Levha Boyutu & Sosyal Medya Format Seçici */}
-          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 py-0.5">
               {CANVAS_PRESETS.map((preset) => {
                 const active = canvasPreset === preset.id
                 const shapeClass =
@@ -524,7 +834,7 @@ export function App() {
                     type="button"
                     onClick={() => setCanvasPreset(preset.id)}
                     title={preset.subtitle}
-                    className={`h-8 px-2.5 rounded-xl border text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                    className={`h-8 px-2 sm:px-2.5 rounded-xl border text-xs inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                       active
                         ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f7e5bd] font-semibold shadow-xs'
                         : 'bg-[#161310] border-[#2d261f] text-[#a89a85] hover:text-[#e8dac2] hover:border-[#493e33]'
@@ -533,23 +843,26 @@ export function App() {
                     <span
                       className={`inline-block rounded-[2px] border border-current shrink-0 ${shapeClass}`}
                     />
-                    <span>{preset.name}</span>
-                    {preset.id !== 'auto' && (
-                      <span
-                        className={`text-[10px] tabular-nums ${
-                          active ? 'text-[#e3c27d]' : 'text-[#7f7260]'
-                        }`}
-                      >
-                        {preset.shortRatio}
-                      </span>
-                    )}
+                    <span className="hidden sm:inline">{preset.name}</span>
+                    <span
+                      className={`text-[11px] sm:text-[10px] tabular-nums ${
+                        preset.id === 'auto' ? 'sm:hidden' : ''
+                      } ${
+                        active
+                          ? 'text-[#f7e5bd] sm:text-[#e3c27d]'
+                          : 'text-[#bfb19c] sm:text-[#7f7260]'
+                      }`}
+                    >
+                      {preset.shortRatio}
+                    </span>
                   </button>
                 )
               })}
             </div>
 
-            <span className="text-[11px] tabular-nums text-[#9c8d78] px-1.5 hidden xl:inline">
-              {shapedDoc.width}×{shapedDoc.height}px
+            <span className="text-[11px] tabular-nums text-[#a89a85] px-1 shrink-0">
+              {shapedDoc.width}×{shapedDoc.height}
+              <span className="hidden sm:inline">px</span>
             </span>
           </div>
 
@@ -669,21 +982,24 @@ export function App() {
             </div>
           </div>
 
-          {/* Alt Bilgi & İndirme Özeti */}
-          <div className="rounded-xl bg-[#1a1612] border border-[#2a231c] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#958672]">
-            <div className="flex items-center gap-2">
-              <Download className="w-3.5 h-3.5 text-[#c69c53]" />
-              <span>
-                Vektörel OpenType şekillendirme aktif ({shapedDoc.glyphs.length} kalem hareketi •{' '}
-                {shapedDoc.width}×{shapedDoc.height}px taban boyutu)
-              </span>
-            </div>
+          {/* Alt Bilgi & Ayarları Sıfırlama */}
+          <div className="rounded-xl bg-[#1a1612] border border-[#2a231c] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#958672]">
             <span>
               Osmanlıca özel harfler:{' '}
               <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
                 پ • چ • ژ • گ • ڭ • ی
               </span>
             </span>
+
+            <button
+              type="button"
+              onClick={handleResetAtelier}
+              title="Boyut, istif, kağıt, mürekkep ve cetvel ayarlarını varsayılana döndür"
+              className="px-2.5 py-1 rounded-lg bg-[#241f19] hover:bg-[#2f2820] border border-[#382f26] hover:border-[#c69c53]/50 text-[#cbbba2] hover:text-[#f3dfb4] inline-flex items-center gap-1.5 cursor-pointer transition-colors ml-auto"
+            >
+              <RotateCcw className="w-3 h-3 text-[#c69c53]" />
+              <span>Ayarları Sıfırla</span>
+            </button>
           </div>
         </section>
 
@@ -1129,7 +1445,7 @@ export function App() {
 
             {isPaperOpen && (
               <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3">
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[225px] overflow-y-auto pr-0.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {PAPER_STYLES.map((p) => (
                     <button
                       key={p.id}
@@ -1418,7 +1734,18 @@ export function App() {
       <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
         <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
           <span>Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <a
+              href="https://buymeacoffee.com/mustafagenc"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('click_support_tea', { location: 'footer' })}
+              title="Geliştiriciye bir çay ısmarlayarak destek olun"
+              className="px-2.5 py-1 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/40 hover:border-[#c69c53] text-[#f2d8a0] font-medium inline-flex items-center gap-1.5 transition-colors"
+            >
+              <TeaGlassIcon className="w-3.5 h-3.5 text-[#dfa950] shrink-0" />
+              <span>Çay Ismarla</span>
+            </a>
             {installPromptEvent && (
               <button
                 type="button"
@@ -1429,17 +1756,28 @@ export function App() {
                 <span>Uygulamayı Cihaza Yükle</span>
               </button>
             )}
-            <span>
-              Geliştiren:{' '}
+            <div className="inline-flex items-center gap-2.5">
+              <span>
+                Geliştiren:{' '}
+                <a
+                  href="https://mustafagenc.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
+                >
+                  Mustafa Genç
+                </a>
+              </span>
+              <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#7c6c58] shrink-0" />
               <a
-                href="https://mustafagenc.com"
+                href="https://mustafagenc.com/iletisim"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
               >
-                Mustafa Genç
+                İletişim
               </a>
-            </span>
+            </div>
           </div>
         </div>
       </footer>

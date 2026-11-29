@@ -270,7 +270,7 @@ export const FRAME_STYLES: FrameStyleMeta[] = [
   },
 ]
 
-export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • rika.mustafagenc.com"
+export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • mustafagenc.com"
 
 // --- Gerçek Ebru Görsel Önbelleği & Yükleyici ---
 const loadedTextures = new Map<PaperStyleId, HTMLImageElement>()
@@ -342,8 +342,8 @@ export function getWatermarkSpec(
 ) {
   const minDim = Math.min(width, height)
   const pad = Math.round(minDim * 0.048)
-  const fontSize = Math.max(12, Math.round(minDim * 0.025 * 10) / 10)
-  const x = width - pad
+  const fontSize = Math.max(13, Math.round(minDim * 0.0272 * 10) / 10)
+  const x = Math.round(width / 2)
   const y = height - pad * 0.45
   const isDark = styleId === 'ebru-gece' || styleId === 'zumrut-zer'
 
@@ -382,7 +382,7 @@ export function drawWatermarkToCanvas(
   ctx.globalAlpha = spec.opacity
   ctx.fillStyle = spec.color
   ctx.font = `600 ${spec.fontSize}px "Cormorant Garamond", Georgia, serif`
-  ctx.textAlign = 'right'
+  ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(spec.text, spec.x, spec.y)
   ctx.restore()

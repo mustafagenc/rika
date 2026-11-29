@@ -165,7 +165,7 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
 ${bgElement}  <g fill="${inkColor}">
 ${pathsXml}
   </g>
-  <text x="${wm.x}" y="${wm.y}" text-anchor="end" dominant-baseline="central" fill="${wm.color}" fill-opacity="${wm.opacity}" font-size="${wm.fontSize}" font-weight="600" font-family="'Cormorant Garamond', Georgia, serif" letter-spacing="0.02em">${escapedWm}</text>
+  <text x="${wm.x}" y="${wm.y}" text-anchor="middle" dominant-baseline="central" fill="${wm.color}" fill-opacity="${wm.opacity}" font-size="${wm.fontSize}" font-weight="600" font-family="'Cormorant Garamond', Georgia, serif" letter-spacing="0.02em">${escapedWm}</text>
 </svg>
 `
   const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' })

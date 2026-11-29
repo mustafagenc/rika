@@ -217,7 +217,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
             </>
           )}
 
-          {/* Sağ Alt Dış Pervaz İmza / Watermark */}
+          {/* Alt Dış Pervaz İmza / Watermark */}
           {(() => {
             const wm = getWatermarkSpec(
               doc.width,
@@ -231,7 +231,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
               <text
                 x={wm.x}
                 y={wm.y}
-                textAnchor="end"
+                textAnchor="middle"
                 dominantBaseline="central"
                 fill={wm.color}
                 fillOpacity={wm.opacity}
