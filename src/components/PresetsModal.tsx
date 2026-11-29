@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 import React, { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Check, Search, X } from 'lucide-react'
 import {

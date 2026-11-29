@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 // @ts-expect-error harfbuzzjs CJS/ESM module without TS declarations
 import createHarfBuzz from 'harfbuzzjs/hb.js'
 // @ts-expect-error harfbuzzjs wrapper without TS declarations

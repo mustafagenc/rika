@@ -48,4 +48,7 @@ Proje tamamen istemci taraflı (sunucusuz statik uygulama) çalışır. İçeris
 ## Geliştirici & Lisans
 
 - **Geliştiren:** [Mustafa Genç](https://mustafagenc.com)
-- **Lisans:** [Apache License 2.0](./LICENSE)
+- **Telif:** © 2026 Mustafa Genç. Tüm hakları saklıdır.
+- **Lisans:** [PolyForm Noncommercial 1.0.0](./LICENSE) — kişisel, eğitsel ve ticari olmayan kullanım serbesttir; satış ve ticari kullanım için yazılı izin gerekir (<https://mustafagenc.com/iletisim>). Telif ve lisans bildirimleri kaldırılamaz.
+- **Üçüncü taraf bileşenler:** [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) (Aref Ruqaa Ottoman yazı tipi SIL OFL 1.1 ile lisanslıdır).
+- **Not:** `v1.0.0` öncesi sürümler Apache 2.0 ile yayımlanmıştı; bu lisans değişikliği yalnızca sonraki sürümler için geçerlidir.

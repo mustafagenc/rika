@@ -2,6 +2,8 @@
   "name": "rika-hat-atolyesi",
   "private": true,
   "version": "1.0.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Mustafa Genç (https://mustafagenc.com)",
   "type": "module",
   "packageManager": "pnpm@10.27.0",
   "scripts": {

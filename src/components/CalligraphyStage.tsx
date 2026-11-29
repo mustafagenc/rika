@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { ShapedDocument } from '../lib/rikaShaper'
 import { getPenFrame, getPenLiftOffset, getPenShadow } from '../lib/penMotion'

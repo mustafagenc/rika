@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { getAnimationDurationSec, getPenFrame, getPenLiftOffset, getPenShadow } from './penMotion'
 import { drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'

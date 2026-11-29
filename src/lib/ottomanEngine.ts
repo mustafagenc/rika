@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 import { OTTOMAN_DICTIONARY, OTTOMAN_PHRASES, OTTOMAN_VERB_ROOTS } from './ottomanDictionary'
 
 export type InputLanguageMode = 'auto' | 'tr-to-ota' | 'direct-arabic'

@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 // Klasik Osmanlı Türkçesi sözlüğü (Arapça/Farsça alıntılar + asli Türkçe kökler)
 export const OTTOMAN_PHRASES: Array<[string, string]> = [
   ['bismillahirrahmanirrahim', 'بسم الله الرحمن الرحيم'],

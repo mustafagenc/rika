@@ -1,3 +1,7 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
@@ -1797,7 +1801,21 @@ export function App() {
 
       <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
         <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
-          <span>Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması</span>
+          <div className="flex flex-col items-center sm:items-start gap-0.5 text-center sm:text-left">
+            <span>Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması</span>
+            <span className="text-[11px] text-[#7a6d5b]">
+              © 2026 Mustafa Genç · Tüm hakları saklıdır ·{' '}
+              <a
+                href="/LICENSE.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir"
+                className="underline underline-offset-2 decoration-[#7a6d5b]/50 hover:text-[#cbbba2] transition-colors"
+              >
+                Lisans
+              </a>
+            </span>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <a
               href="https://buymeacoffee.com/mustafagenc"
