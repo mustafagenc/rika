@@ -3,6 +3,7 @@ import type { ShapedDocument } from './rikaShaper'
 import {
   type PaperStyleId,
   drawWatermarkToCanvas,
+  ensurePaperTextureLoaded,
   getWatermarkSpec,
   renderPaperToCanvas,
 } from './paperTextures'
@@ -10,6 +11,7 @@ import {
 export interface ExportConfig {
   doc: ShapedDocument
   paperStyle: PaperStyleId
+  textureIntensity?: number
   showFrame: boolean
   frameColor: string
   inkColor: string
@@ -34,7 +36,7 @@ function triggerDownload(blobOrUrl: Blob | string, filename: string) {
  * Mürekkep katmanı tek parça olarak birleştirildiği için bitişik harfler arasında gölge/çizgi izi oluşmaz.
  */
 export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3): HTMLCanvasElement {
-  const { doc, paperStyle, showFrame, frameColor, inkColor } = config
+  const { doc, paperStyle, textureIntensity = 1, showFrame, frameColor, inkColor } = config
   const w = Math.round(doc.width * scaleMultiplier)
   const h = Math.round(doc.height * scaleMultiplier)
 
@@ -43,7 +45,15 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
   canvas.height = h
   const ctx = canvas.getContext('2d')!
 
-  renderPaperToCanvas(ctx, w, h, paperStyle, showFrame && paperStyle !== 'seffaf', frameColor)
+  renderPaperToCanvas(
+    ctx,
+    w,
+    h,
+    paperStyle,
+    showFrame && paperStyle !== 'seffaf',
+    frameColor,
+    textureIntensity
+  )
 
   // Mürekkep katmanını ayrı bir tampon üzerinde birleştirerek harf birleşimlerini pürüzsüzleştir
   const inkLayer = document.createElement('canvas')
@@ -81,6 +91,7 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
 }
 
 export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Promise<void> {
+  await ensurePaperTextureLoaded(config.paperStyle)
   const canvas = renderCompleteCanvas(config, scaleMultiplier)
   const filename = `${config.filenameBase || 'rika-levha'}.png`
 
@@ -92,9 +103,11 @@ export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Pr
   })
 }
 
-export function exportAsSvg(config: ExportConfig): void {
-  const { doc, paperStyle, showFrame, frameColor, inkColor } = config
+export async function exportAsSvg(config: ExportConfig): Promise<void> {
+  const { doc, paperStyle, textureIntensity = 1, showFrame, frameColor, inkColor } = config
   const filename = `${config.filenameBase || 'rika-levha'}.svg`
+
+  await ensurePaperTextureLoaded(paperStyle)
 
   let bgElement = ''
   if (paperStyle !== 'seffaf') {
@@ -102,7 +115,15 @@ export function exportAsSvg(config: ExportConfig): void {
     bgCanvas.width = doc.width * 2
     bgCanvas.height = doc.height * 2
     const bgCtx = bgCanvas.getContext('2d')!
-    renderPaperToCanvas(bgCtx, bgCanvas.width, bgCanvas.height, paperStyle, showFrame, frameColor)
+    renderPaperToCanvas(
+      bgCtx,
+      bgCanvas.width,
+      bgCanvas.height,
+      paperStyle,
+      showFrame,
+      frameColor,
+      textureIntensity
+    )
     const dataUrl = bgCanvas.toDataURL('image/png')
     bgElement = `  <image href="${dataUrl}" x="0" y="0" width="${doc.width}" height="${doc.height}" />\n`
   }
@@ -131,9 +152,11 @@ ${pathsXml}
   triggerDownload(blob, filename)
 }
 
-export function exportAsPdf(config: ExportConfig): void {
+export async function exportAsPdf(config: ExportConfig): Promise<void> {
   const { doc, paperStyle } = config
   const filename = `${config.filenameBase || 'rika-levha'}.pdf`
+
+  await ensurePaperTextureLoaded(paperStyle)
 
   const canvas = renderCompleteCanvas(config, 3)
   const imgData = canvas.toDataURL('image/png')

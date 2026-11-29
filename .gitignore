@@ -21,6 +21,9 @@
 /build
 /dist
 
+# promo & reels outputs
+/reels
+
 # misc
 .DS_Store
 *.pem
