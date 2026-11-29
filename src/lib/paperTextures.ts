@@ -274,7 +274,7 @@ export const FRAME_STYLES: FrameStyleMeta[] = [
   },
 ]
 
-export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • mustafagenc.com"
+export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • www.rikapp.tr"
 
 // --- Gerçek Ebru Görsel Önbelleği & Yükleyici ---
 const loadedTextures = new Map<PaperStyleId, HTMLImageElement>()
