@@ -72,6 +72,7 @@ import { SourceTextCard } from './components/SourceTextCard'
 import { TypographyCard } from './components/TypographyCard'
 import { AppearanceCards } from './components/AppearanceCards'
 import { AtelierFooter } from './components/AtelierFooter'
+import type { AboutModalView } from './components/AboutModal'
 import { trackEvent } from './lib/analytics'
 import type { AtelierWebMcpBridge } from './lib/webMcp'
 
@@ -97,7 +98,7 @@ export function App() {
     urlPreset ? urlPreset.input : initialState.sourceText
   )
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
-  const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false)
+  const [aboutModalView, setAboutModalView] = useState<AboutModalView | null>(null)
   const [langMode, setLangMode] = useState<InputLanguageMode>(
     urlPreset ? 'auto' : initialState.langMode
   )
@@ -1237,7 +1238,7 @@ export function App() {
       <AtelierHeader
         hasInstallPrompt={Boolean(installPromptEvent)}
         onInstallPwa={handleInstallPwa}
-        onOpenAbout={() => setIsAboutOpen(true)}
+        onOpenAbout={() => setAboutModalView('about')}
       />
 
       {/* Ana Çalışma Alanı */}
@@ -1479,7 +1480,12 @@ export function App() {
         </section>
       </main>
 
-      <AtelierFooter />
+      <AtelierFooter
+        onOpenOpenSource={() => {
+          setAboutModalView('opensource')
+          trackEvent('open_opensource_credits', { location: 'footer' })
+        }}
+      />
 
       <Suspense fallback={null}>
         {isPresetsOpen && (
@@ -1491,8 +1497,12 @@ export function App() {
           />
         )}
 
-        {isAboutOpen && (
-          <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+        {aboutModalView !== null && (
+          <AboutModal
+            isOpen
+            initialView={aboutModalView}
+            onClose={() => setAboutModalView(null)}
+          />
         )}
       </Suspense>
     </div>

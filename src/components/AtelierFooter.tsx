@@ -4,10 +4,14 @@
  */
 import { Mail } from 'lucide-react'
 
+interface AtelierFooterProps {
+  onOpenOpenSource: () => void
+}
+
 /**
  * Ana uygulama alt bilgi ve sosyal medya bağlantıları çubuğu.
  */
-export function AtelierFooter() {
+export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
   return (
     <footer className="max-w-[1520px] w-full mx-auto px-4 sm:px-6 pb-5">
       <div className="border-t border-[#2a231c] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#a69781]">
@@ -111,7 +115,16 @@ export function AtelierFooter() {
               className="underline underline-offset-2 decoration-[#7a6d5b]/50 hover:text-[#cbbba2] transition-colors"
             >
               Lisans
-            </a>
+            </a>{' '}
+            ·{' '}
+            <button
+              type="button"
+              onClick={onOpenOpenSource}
+              title="Üçüncü taraf açık kaynak bileşenler ve lisanslar"
+              className="inline p-0 bg-transparent border-0 underline underline-offset-2 decoration-[#7a6d5b]/50 hover:text-[#cbbba2] transition-colors cursor-pointer"
+            >
+              Açık Kaynak
+            </button>
           </span>
         </div>
       </div>
