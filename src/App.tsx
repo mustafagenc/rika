@@ -53,10 +53,13 @@ import {
   FRAME_COLOR_PRESETS,
   FRAME_STYLES,
   INK_PRESETS,
+  isHexColorDark,
+  PAPER_COLOR_PRESETS,
   PAPER_STYLES,
   preloadAllPaperTextures,
   renderFrameSwatchToCanvas,
   renderPaperToCanvas,
+  setCustomPaperColor,
   setCustomPaperImageFile,
   subscribePaperTextures,
   type FrameStyleId,
@@ -191,6 +194,7 @@ interface PersistedAtelierState {
   textAlign: TextAlignOption
   autoWrap: boolean
   paperStyle: PaperStyleId
+  paperColor: string
   textureIntensity: number
   showFrame: boolean
   frameStyle: FrameStyleId
@@ -220,6 +224,7 @@ const DEFAULT_ATELIER_STATE: PersistedAtelierState = {
   textAlign: 'center',
   autoWrap: true,
   paperStyle: 'aharli',
+  paperColor: '#f7f1e3',
   textureIntensity: 1,
   showFrame: true,
   frameStyle: 'klasik',
@@ -285,6 +290,10 @@ function loadPersistedState(): PersistedAtelierState {
         PAPER_STYLES.some((p) => p.id === parsed.paperStyle)
           ? (parsed.paperStyle as PaperStyleId)
           : DEFAULT_ATELIER_STATE.paperStyle,
+      paperColor:
+        typeof parsed.paperColor === 'string' && HEX_COLOR_RE.test(parsed.paperColor)
+          ? parsed.paperColor
+          : DEFAULT_ATELIER_STATE.paperColor,
       textureIntensity: clampNum(
         parsed.textureIntensity,
         0.25,
@@ -379,6 +388,7 @@ export function App() {
   const [isInkOpen, setIsInkOpen] = useState<boolean>(initialState.isInkOpen)
   const [isFrameOpen, setIsFrameOpen] = useState<boolean>(initialState.isFrameOpen)
   const [paperStyle, setPaperStyle] = useState<PaperStyleId>(initialState.paperStyle)
+  const [paperColor, setPaperColor] = useState<string>(initialState.paperColor)
   const [customImageName, setCustomImageName] = useState<string | null>(null)
   const [textureIntensity, setTextureIntensity] = useState<number>(initialState.textureIntensity)
   const [showFrame, setShowFrame] = useState<boolean>(initialState.showFrame)
@@ -423,6 +433,11 @@ export function App() {
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [openToolbarMenu])
+
+  // Düz arka plan rengini tuval motoruyla senkronize tut
+  useEffect(() => {
+    setCustomPaperColor(paperColor)
+  }, [paperColor])
 
   // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve gerçek ebru dokularını yükle
   useEffect(() => {
@@ -473,6 +488,7 @@ export function App() {
         textAlign,
         autoWrap,
         paperStyle,
+        paperColor,
         textureIntensity,
         showFrame,
         frameStyle,
@@ -505,6 +521,7 @@ export function App() {
     textAlign,
     autoWrap,
     paperStyle,
+    paperColor,
     textureIntensity,
     showFrame,
     frameStyle,
@@ -532,6 +549,8 @@ export function App() {
     setTextAlign(DEFAULT_ATELIER_STATE.textAlign)
     setAutoWrap(DEFAULT_ATELIER_STATE.autoWrap)
     setPaperStyle(DEFAULT_ATELIER_STATE.paperStyle)
+    setPaperColor(DEFAULT_ATELIER_STATE.paperColor)
+    setCustomPaperColor(DEFAULT_ATELIER_STATE.paperColor)
     clearCustomPaperImage()
     setCustomImageName(null)
     setTextureIntensity(DEFAULT_ATELIER_STATE.textureIntensity)
@@ -611,6 +630,11 @@ export function App() {
   const activePaperMeta = useMemo(
     () => PAPER_STYLES.find((p) => p.id === paperStyle) ?? PAPER_STYLES[0],
     [paperStyle]
+  )
+
+  const activePaperColorMeta = useMemo(
+    () => PAPER_COLOR_PRESETS.find((c) => c.color.toLowerCase() === paperColor.toLowerCase()) ?? null,
+    [paperColor]
   )
 
   const activeFrameMeta = useMemo(
@@ -746,11 +770,28 @@ export function App() {
       return
     }
     setPaperStyle(styleId)
+    if (styleId === 'duz-renk') {
+      setCustomPaperColor(paperColor)
+      setTextureIntensity(1)
+      const isDark = isHexColorDark(paperColor)
+      applyContrastForBackground(isDark, isDark ? '#e7c675' : '#181310')
+      return
+    }
     const found = PAPER_STYLES.find((p) => p.id === styleId)
     if (found) {
       setTextureIntensity(found.defaultIntensity ?? 1)
       applyContrastForBackground(Boolean(found.isDark), found.recommendedInk)
     }
+  }
+
+  const handleSelectPaperColor = (hex: string) => {
+    setPaperColor(hex)
+    setCustomPaperColor(hex)
+    if (paperStyle !== 'duz-renk') {
+      setPaperStyle('duz-renk')
+    }
+    const isDark = isHexColorDark(hex)
+    applyContrastForBackground(isDark, isDark ? '#e7c675' : '#181310')
   }
 
   const handleCustomImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -793,6 +834,7 @@ export function App() {
   const buildExportConfig = (prefix: 'rika-hat-levhasi' | 'rika-hat-animasyonu') => ({
     doc: shapedDoc,
     paperStyle,
+    paperColor,
     textureIntensity,
     showFrame,
     frameStyle,
@@ -1773,6 +1815,40 @@ export function App() {
                   {PAPER_STYLES.map((p) => {
                     const isCustomTile = p.id === 'ozel-gorsel'
                     const hasCustom = Boolean(customImageName)
+                    const isActive = paperStyle === p.id
+
+                    if (isCustomTile && hasCustom) {
+                      return (
+                        <div
+                          key={p.id}
+                          className={`rounded-xl border transition-all flex items-center gap-1 pr-1 ${
+                            isActive
+                              ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
+                              : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleSelectPaper(p.id)}
+                            title={p.subtitle}
+                            className="flex-1 min-w-0 px-2 py-1.5 text-left cursor-pointer flex items-center gap-2"
+                          >
+                            <PaperSwatch paper={p} />
+                            <span className="text-xs font-medium truncate">{p.name}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleRemoveCustomImage}
+                            title="Görseli kaldır"
+                            aria-label="Görseli kaldır"
+                            className="p-1 rounded-lg text-[#a89a85] hover:text-red-300 hover:bg-red-950/50 cursor-pointer transition-colors shrink-0"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )
+                    }
+
                     return (
                       <button
                         key={p.id}
@@ -1780,12 +1856,12 @@ export function App() {
                         onClick={() => handleSelectPaper(p.id)}
                         title={p.subtitle}
                         className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
-                          paperStyle === p.id
+                          isActive
                             ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
                             : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
                         }`}
                       >
-                        {isCustomTile && !hasCustom ? (
+                        {isCustomTile ? (
                           <span className="w-7 h-5 rounded-md shrink-0 border border-dashed border-[#c69c53]/60 bg-[#181410] inline-flex items-center justify-center text-[#c69c53]">
                             <ImagePlus className="w-3.5 h-3.5" />
                           </span>
@@ -1793,12 +1869,56 @@ export function App() {
                           <PaperSwatch paper={p} />
                         )}
                         <span className="text-xs font-medium truncate">
-                          {isCustomTile && !hasCustom ? 'Kendi Görselin' : p.name}
+                          {isCustomTile ? 'Kendi Görselin' : p.name}
                         </span>
                       </button>
                     )
                   })}
                 </div>
+
+                {paperStyle === 'duz-renk' && (
+                  <div className="space-y-2.5 px-3 py-2.5 rounded-xl bg-[#161310] border border-[#2c251d]">
+                    <div className="flex items-center justify-between text-xs text-[#a89a85]">
+                      <span>{activePaperColorMeta ? activePaperColorMeta.name : 'Özel Arka Plan Rengi'}</span>
+                      <span className="font-mono text-[11px] uppercase">{paperColor}</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {PAPER_COLOR_PRESETS.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => handleSelectPaperColor(c.color)}
+                          title={c.name}
+                          className={`h-7 px-2 rounded-lg border text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                            paperColor.toLowerCase() === c.color.toLowerCase()
+                              ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
+                              : 'border-[#383027] bg-[#25201a] text-[#cbbca6] hover:border-[#574a3b]'
+                          }`}
+                        >
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0"
+                            style={{ backgroundColor: c.color }}
+                          />
+                          <span>{c.name}</span>
+                        </button>
+                      ))}
+
+                      <label
+                        title="Özel arka plan rengi seç"
+                        className="h-7 px-2 rounded-lg border border-[#383027] bg-[#25201a] text-[11px] text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
+                      >
+                        <input
+                          type="color"
+                          value={paperColor}
+                          onChange={(e) => handleSelectPaperColor(e.target.value)}
+                          className="w-4 h-4 bg-transparent border-0 cursor-pointer p-0"
+                        />
+                        <span>Özel</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
 
                 {(activePaperMeta.textureUrl || (paperStyle === 'ozel-gorsel' && customImageName)) && (
                   <div className="space-y-2 px-2.5 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
@@ -1829,24 +1949,13 @@ export function App() {
                         <span className="text-[#9e8e78] truncate" title={customImageName}>
                           {customImageName} · cihazda işlenir
                         </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => customImageInputRef.current?.click()}
-                            className="px-2 py-0.5 rounded-md bg-[#25201a] hover:bg-[#312a22] border border-[#3a3127] text-[#e6d5b8] cursor-pointer transition-colors"
-                          >
-                            Değiştir
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleRemoveCustomImage}
-                            title="Özel görseli kaldır"
-                            aria-label="Özel görseli kaldır"
-                            className="p-1 rounded-md bg-[#25201a] hover:bg-red-950/50 border border-[#3a3127] hover:border-red-800/60 text-[#b5a58d] hover:text-red-300 cursor-pointer transition-colors"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => customImageInputRef.current?.click()}
+                          className="px-2 py-0.5 rounded-md bg-[#25201a] hover:bg-[#312a22] border border-[#3a3127] text-[#e6d5b8] cursor-pointer transition-colors shrink-0"
+                        >
+                          Değiştir
+                        </button>
                       </div>
                     )}
                   </div>

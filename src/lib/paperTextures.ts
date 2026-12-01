@@ -20,8 +20,9 @@ export type PaperStyleId =
   | 'zumrut-zer'
   | 'ebru-gece'
   | 'bordo-zer'
-  | 'ozel-gorsel'
+  | 'duz-renk'
   | 'seffaf'
+  | 'ozel-gorsel'
 
 export interface PaperStyle {
   id: PaperStyleId
@@ -251,15 +252,14 @@ export const PAPER_STYLES: PaperStyle[] = [
     hasFrame: true,
   },
   {
-    id: 'ozel-gorsel',
-    name: 'Özel Görsel',
-    subtitle: 'Cihazınızdan seçtiğiniz özel fotoğraf veya doku (hiçbir sunucuya yüklenmez)',
+    id: 'duz-renk',
+    name: 'Düz Renk',
+    subtitle: 'Seçilen tek renk ile sade ve modern levha arka planı',
     category: 'Diğer',
-    baseColor: '#f5efe2',
-    secondaryColor: '#e6dac3',
+    baseColor: '#f7f1e3',
+    secondaryColor: '#f7f1e3',
     borderColor: '#9a7432',
     recommendedInk: '#181310',
-    defaultIntensity: 0.85,
     hasFrame: true,
   },
   {
@@ -274,6 +274,18 @@ export const PAPER_STYLES: PaperStyle[] = [
     isTransparent: true,
     hasFrame: false,
   },
+  {
+    id: 'ozel-gorsel',
+    name: 'Özel Görsel',
+    subtitle: 'Cihazınızdan seçtiğiniz özel fotoğraf veya doku (hiçbir sunucuya yüklenmez)',
+    category: 'Diğer',
+    baseColor: '#f5efe2',
+    secondaryColor: '#e6dac3',
+    borderColor: '#9a7432',
+    recommendedInk: '#181310',
+    defaultIntensity: 0.85,
+    hasFrame: true,
+  },
 ]
 
 export interface InkPreset {
@@ -281,6 +293,22 @@ export interface InkPreset {
   name: string
   color: string
 }
+
+export const PAPER_COLOR_PRESETS: InkPreset[] = [
+  { id: 'beyaz', name: 'Saf Beyaz', color: '#ffffff' },
+  { id: 'fildisi', name: 'Fildişi', color: '#f7f1e3' },
+  { id: 'krem', name: 'Sıcak Krem', color: '#efe2c4' },
+  { id: 'kum', name: 'Kum Beji', color: '#e4d4b7' },
+  { id: 'adacayi', name: 'Açık Adaçayı', color: '#e4ece3' },
+  { id: 'pudra', name: 'Pudra Gül', color: '#f3e3df' },
+  { id: 'buz', name: 'Buz Mavisi', color: '#e2eaf2' },
+  { id: 'siyah', name: 'Mat Siyah', color: '#161310' },
+  { id: 'antrasit', name: 'Antrasit', color: '#232120' },
+  { id: 'lacivert', name: 'Gece Lâcivert', color: '#131d2e' },
+  { id: 'zumrut', name: 'Dergâh Zümrüdü', color: '#112922' },
+  { id: 'bordo', name: 'Osmanlı Bordo', color: '#2d0f17' },
+  { id: 'murdum', name: 'Mürdüm', color: '#2c1626' },
+]
 
 export const INK_PRESETS: InkPreset[] = [
   { id: 'is', name: 'İs Mürekkebi', color: '#181310' },
@@ -384,6 +412,20 @@ export const WATERMARK_TEXT = "Rik'a Hat Atölyesi • www.rikapp.tr"
 const loadedTextures = new Map<PaperStyleId, HTMLImageElement>()
 const loadingTexturePromises = new Map<PaperStyleId, Promise<HTMLImageElement | null>>()
 const textureListeners = new Set<() => void>()
+
+// --- Kullanıcının Seçtiği Düz Arka Plan Rengi ---
+let customSolidColor = '#f7f1e3'
+
+export function setCustomPaperColor(hex: string): void {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return
+  if (customSolidColor.toLowerCase() === hex.toLowerCase()) return
+  customSolidColor = hex
+  notifyTextureListeners()
+}
+
+export function getCustomPaperColor(): string {
+  return customSolidColor
+}
 
 // --- Kullanıcının Cihazdan Seçtiği Yerel Arka Plan Görseli (Sunucuya Yüklenmez) ---
 let customImageElement: HTMLImageElement | null = null
@@ -509,7 +551,13 @@ export function preloadAllPaperTextures(): void {
   }
 }
 
+export function isHexColorDark(hex: string): boolean {
+  const [r, g, b] = parseHexRgb(hex)
+  return 0.299 * r + 0.587 * g + 0.114 * b < 125
+}
+
 export function isDarkPaperStyle(styleId: PaperStyleId): boolean {
+  if (styleId === 'duz-renk') return isHexColorDark(customSolidColor)
   if (styleId === 'ozel-gorsel') return customImageIsDark
   return Boolean(PAPER_STYLES.find((p) => p.id === styleId)?.isDark)
 }
@@ -1351,7 +1399,10 @@ export function renderPaperToCanvas(
   const scaleRef = Math.max(0.25, Math.min(width, height) / 450)
   const styleMeta = PAPER_STYLES.find((p) => p.id === styleId)
 
-  if (styleId === 'ozel-gorsel') {
+  if (styleId === 'duz-renk') {
+    ctx.fillStyle = customSolidColor
+    ctx.fillRect(0, 0, width, height)
+  } else if (styleId === 'ozel-gorsel') {
     const bgGrad = ctx.createRadialGradient(
       width * 0.5,
       height * 0.45,
@@ -1589,13 +1640,15 @@ export function renderPaperToCanvas(
     drawGoldSprinkles(ctx, width, height, rand, 180, true, true)
   }
 
-  // Tüm kağıtlara hafif doğal pamuk lifi mikro-dokusu uygula
-  const grain = getPaperGrainPattern(ctx)
-  if (grain) {
-    ctx.save()
-    ctx.fillStyle = grain
-    ctx.fillRect(0, 0, width, height)
-    ctx.restore()
+  // Tüm kağıtlara hafif doğal pamuk lifi mikro-dokusu uygula (düz renk zemin hariç)
+  if (styleId !== 'duz-renk') {
+    const grain = getPaperGrainPattern(ctx)
+    if (grain) {
+      ctx.save()
+      ctx.fillStyle = grain
+      ctx.fillRect(0, 0, width, height)
+      ctx.restore()
+    }
   }
 
   // Klasik Osmanlı Cetvel (Levha Çerçevesi & Köşebent) çizimi
