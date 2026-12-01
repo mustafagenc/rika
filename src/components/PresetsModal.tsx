@@ -43,7 +43,6 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
       rikaPreview: convertToRikaScript(p.input, {
         mode: p.mode,
         removeHarakat: false,
-        useEasternDigits: true,
       }),
     }))
   }, [])

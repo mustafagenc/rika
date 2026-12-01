@@ -174,7 +174,6 @@ interface PersistedAtelierState {
   manualOverrideText: string | null
   langMode: InputLanguageMode
   removeHarakat: boolean
-  useEasternDigits: boolean
   canvasPreset: CanvasPresetId
   penNibMm: number
   lineHeight: number
@@ -204,7 +203,6 @@ const DEFAULT_ATELIER_STATE: PersistedAtelierState = {
   manualOverrideText: null,
   langMode: 'auto',
   removeHarakat: false,
-  useEasternDigits: true,
   canvasPreset: 'auto',
   penNibMm: 2.5,
   lineHeight: 1.72,
@@ -259,10 +257,6 @@ function loadPersistedState(): PersistedAtelierState {
         typeof parsed.removeHarakat === 'boolean'
           ? parsed.removeHarakat
           : DEFAULT_ATELIER_STATE.removeHarakat,
-      useEasternDigits:
-        typeof parsed.useEasternDigits === 'boolean'
-          ? parsed.useEasternDigits
-          : DEFAULT_ATELIER_STATE.useEasternDigits,
       canvasPreset: CANVAS_PRESETS.some((c) => c.id === parsed.canvasPreset)
         ? (parsed.canvasPreset as CanvasPresetId)
         : DEFAULT_ATELIER_STATE.canvasPreset,
@@ -347,7 +341,6 @@ export function App() {
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
   const [langMode, setLangMode] = useState<InputLanguageMode>(initialState.langMode)
   const [removeHarakat, setRemoveHarakat] = useState<boolean>(initialState.removeHarakat)
-  const [useEasternDigits, setUseEasternDigits] = useState<boolean>(initialState.useEasternDigits)
 
   // Kullanıcının sanal klavye veya elle müdahale ettiği Osmanlıca/Arapça metin
   const [manualOverrideText, setManualOverrideText] = useState<string | null>(
@@ -457,7 +450,6 @@ export function App() {
         manualOverrideText,
         langMode,
         removeHarakat,
-        useEasternDigits,
         canvasPreset,
         penNibMm,
         lineHeight,
@@ -490,7 +482,6 @@ export function App() {
     manualOverrideText,
     langMode,
     removeHarakat,
-    useEasternDigits,
     canvasPreset,
     penNibMm,
     lineHeight,
@@ -518,7 +509,6 @@ export function App() {
   const handleResetAtelier = useCallback(() => {
     setLangMode(DEFAULT_ATELIER_STATE.langMode)
     setRemoveHarakat(DEFAULT_ATELIER_STATE.removeHarakat)
-    setUseEasternDigits(DEFAULT_ATELIER_STATE.useEasternDigits)
     setCanvasPreset(DEFAULT_ATELIER_STATE.canvasPreset)
     setPenNibMm(DEFAULT_ATELIER_STATE.penNibMm)
     setLineHeight(DEFAULT_ATELIER_STATE.lineHeight)
@@ -545,9 +535,8 @@ export function App() {
     return convertToRikaScript(sourceText, {
       mode: langMode,
       removeHarakat,
-      useEasternDigits,
     })
-  }, [sourceText, langMode, removeHarakat, useEasternDigits])
+  }, [sourceText, langMode, removeHarakat])
 
   // Ekranda gösterilen ve Rik'a ile çizilen nihai metin
   const finalRikaText = manualOverrideText !== null ? manualOverrideText : autoConvertedText
@@ -1305,33 +1294,18 @@ export function App() {
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#a4957f]">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={removeHarakat}
-                        onChange={(e) => {
-                          setRemoveHarakat(e.target.checked)
-                          setManualOverrideText(null)
-                        }}
-                        className="accent-[#c69c53] rounded"
-                      />
-                      <span>Harekeleri Gizle (Klasik Rik&apos;a)</span>
-                    </label>
-
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={useEasternDigits}
-                        onChange={(e) => {
-                          setUseEasternDigits(e.target.checked)
-                          setManualOverrideText(null)
-                        }}
-                        className="accent-[#c69c53] rounded"
-                      />
-                      <span>Doğu Rakamları (١٢٣)</span>
-                    </label>
-                  </div>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={removeHarakat}
+                      onChange={(e) => {
+                        setRemoveHarakat(e.target.checked)
+                        setManualOverrideText(null)
+                      }}
+                      className="accent-[#c69c53] rounded"
+                    />
+                    <span>Harekeleri Gizle (Klasik Rik&apos;a)</span>
+                  </label>
 
                   <button
                     type="button"

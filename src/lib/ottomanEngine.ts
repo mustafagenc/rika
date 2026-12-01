@@ -36,6 +36,10 @@ export function stripHarakat(text: string): string {
   return text.replace(HARAKAT_RE, '')
 }
 
+function toEasternDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => DIGIT_MAP[d] ?? d)
+}
+
 export function detectScript(text: string): 'arabic' | 'latin' | 'mixed' {
   const hasArabic = ARABIC_SCRIPT_RE.test(text)
   const hasLatin = LATIN_LETTER_RE.test(text)
@@ -426,7 +430,6 @@ const DIGIT_MAP: Record<string, string> = {
 export interface ConvertOptions {
   mode: InputLanguageMode
   removeHarakat: boolean
-  useEasternDigits: boolean
 }
 
 export function convertToRikaScript(input: string, options: ConvertOptions): string {
@@ -436,10 +439,7 @@ export function convertToRikaScript(input: string, options: ConvertOptions): str
 
   if (options.mode === 'direct-arabic') {
     if (options.removeHarakat) working = stripHarakat(working)
-    if (options.useEasternDigits) {
-      working = working.replace(/[0-9]/g, (d) => DIGIT_MAP[d] ?? d)
-    }
-    return working
+    return toEasternDigits(working)
   }
 
   // Satır satır işle (çok satırlı beyit ve metin düzenini koru)
@@ -480,11 +480,12 @@ export function convertToRikaScript(input: string, options: ConvertOptions): str
         }
         // Latin Türkçe kelimeyse Osmanlı Türkçesine çevir
         if (LATIN_LETTER_RE.test(tok)) {
-          return convertTurkishWordToOttoman(tok)
+          const converted = convertTurkishWordToOttoman(tok)
+          return options.removeHarakat ? stripHarakat(converted) : converted
         }
-        // Rakamlar
-        if (/^[0-9]+$/.test(tok) && options.useEasternDigits) {
-          return tok.replace(/[0-9]/g, (d) => DIGIT_MAP[d] ?? d)
+        // Rakamları her zaman Doğu Arap rakamlarına (٠١٢٣...) çevir
+        if (/^[0-9]+$/.test(tok)) {
+          return toEasternDigits(tok)
         }
         // Noktalama
         if (PUNCTUATION_MAP[tok]) {
