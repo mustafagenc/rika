@@ -18,6 +18,7 @@ import {
   Frame,
   Keyboard,
   Layers,
+  Mail,
   Pause,
   Play,
   RotateCcw,
@@ -820,11 +821,11 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-[#161310] text-[#f3ece1]">
       {/* Üst Başlık Çubuğu */}
       <header className="border-b border-[#2e2720] bg-[#1b1713]/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-[1520px] mx-auto px-3 sm:px-6 min-h-14 sm:h-16 py-2 sm:py-0 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <RikaLogo className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_4px_12px_rgba(198,156,83,0.2)]" />
+        <div className="max-w-[1520px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <RikaLogo className="w-8 h-8 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_4px_12px_rgba(198,156,83,0.2)]" />
             <div className="min-w-0">
-              <h1 className="font-display-serif text-lg sm:text-2xl font-semibold tracking-wide text-[#f7eedc] whitespace-nowrap truncate">
+              <h1 className="font-display-serif text-base sm:text-2xl font-semibold tracking-wide text-[#f7eedc] whitespace-nowrap truncate">
                 Rik&apos;a Hat Atölyesi
               </h1>
               <p className="text-xs text-[#9f917d] hidden sm:block truncate">
@@ -833,8 +834,20 @@ export function App() {
             </div>
           </div>
 
-          {/* Destek Butonu */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Yükleme & Destek Butonları */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {installPromptEvent && (
+              <button
+                type="button"
+                onClick={handleInstallPwa}
+                title="Uygulamayı Cihaza Yükle"
+                aria-label="Uygulamayı Cihaza Yükle"
+                className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] hover:border-[#c69c53]/50 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <Download className="w-4 h-4 text-[#c69c53] shrink-0" />
+                <span className="hidden sm:inline">Uygulamayı Cihaza Yükle</span>
+              </button>
+            )}
             <a
               href="https://buymeacoffee.com/mustafagenc"
               target="_blank"
@@ -1931,10 +1944,21 @@ export function App() {
 
       <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
         <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
-          <div className="flex flex-col items-center sm:items-start gap-0.5 text-center sm:text-left">
-            <span>Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması</span>
-            <span className="text-[11px] text-[#7a6d5b]">
-              © 2026 Mustafa Genç · Tüm hakları saklıdır ·{' '}
+          <span className="text-center sm:text-left">
+            Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması
+          </span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px] text-[#7a6d5b]">
+            <span>
+              © 2026{' '}
+              <a
+                href="https://mustafagenc.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#cbbba2] hover:text-[#f2d8a0] underline underline-offset-2 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
+              >
+                Mustafa Genç
+              </a>{' '}
+              · Tüm hakları saklıdır ·{' '}
               <a
                 href="/LICENSE.txt"
                 target="_blank"
@@ -1945,51 +1969,19 @@ export function App() {
                 Lisans
               </a>
             </span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <span aria-hidden="true" className="text-[#5d5142]">
+              ·
+            </span>
             <a
-              href="https://buymeacoffee.com/mustafagenc"
+              href="https://mustafagenc.com/iletisim"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackEvent('click_support_tea', { location: 'footer' })}
-              title="Geliştiriciye bir çay ısmarlayarak destek olun"
-              className="px-2.5 py-1 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/40 hover:border-[#c69c53] text-[#f2d8a0] font-medium inline-flex items-center gap-1.5 transition-colors"
+              title="İletişim"
+              aria-label="İletişim"
+              className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
             >
-              <TeaGlassIcon className="w-3.5 h-3.5 text-[#dfa950] shrink-0" />
-              <span>Çay Ismarla</span>
+              <Mail className="w-3.5 h-3.5" />
             </a>
-            {installPromptEvent && (
-              <button
-                type="button"
-                onClick={handleInstallPwa}
-                className="px-2.5 py-1 rounded-lg bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/40 text-[#ebd29d] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Uygulamayı Cihaza Yükle</span>
-              </button>
-            )}
-            <div className="inline-flex items-center gap-2.5">
-              <span>
-                Geliştiren:{' '}
-                <a
-                  href="https://mustafagenc.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
-                >
-                  Mustafa Genç
-                </a>
-              </span>
-              <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#7c6c58] shrink-0" />
-              <a
-                href="https://mustafagenc.com/iletisim"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#d9b878] hover:text-[#f2d8a0] font-medium underline underline-offset-4 decoration-[#c69c53]/40 hover:decoration-[#c69c53] transition-colors"
-              >
-                İletişim
-              </a>
-            </div>
           </div>
         </div>
       </footer>
