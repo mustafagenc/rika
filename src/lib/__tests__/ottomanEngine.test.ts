@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SAMPLE_PRESETS } from '../presets'
 import {
   convertToRikaScript,
   convertTurkishWordToOttoman,
@@ -96,6 +97,47 @@ describe('explainOttomanConversion imlâ rehberi', () => {
     expect(bySource.get("Berlin'de")?.method).toBe('apostrophe')
     expect(bySource.get('zekaka')?.method).toBe('phonetic')
     expect(bySource.get('zekaka')?.rules.length).toBeGreaterThan(0)
+  })
+
+  it('ünlü düşmesi ve ünsüz yumuşaması köklerini doğru eşler ve imlâ rehberinde açıklar', () => {
+    const solvedChanges: Array<[string, string]> = [
+      ['şehri', 'şehr → şehir'],
+      ['ağacı', 'ağac → ağaç'],
+    ]
+
+    for (const [word, expectedChange] of solvedChanges) {
+      const items = explainOttomanConversion(word, { mode: 'tr-to-ota', removeHarakat: false })
+      expect(items).toHaveLength(1)
+      expect(items[0].method).toBe('nominal-suffix')
+      expect(items[0].ottoman).toBe(convertTurkishWordToOttoman(word))
+      expect(items[0].rules.some((r) => r.includes(expectedChange))).toBe(true)
+    }
+
+    for (const word of ['aklım', 'gönlüm', 'ömrüm', 'vakti', 'kalbi', 'kitabı', 'rengi']) {
+      const items = explainOttomanConversion(word, { mode: 'tr-to-ota', removeHarakat: false })
+      expect(items).toHaveLength(1)
+      expect(items[0].method).toBe('nominal-suffix')
+      expect(items[0].ottoman).toBe(convertTurkishWordToOttoman(word))
+    }
+  })
+
+  it('114 hazır örneğin tamamını Latin harf bırakmadan Rik’a hattına dönüştürür', () => {
+    for (const preset of SAMPLE_PRESETS) {
+      const converted = convertToRikaScript(preset.input, {
+        mode: preset.mode,
+        removeHarakat: false,
+      })
+      expect(converted.trim().length).toBeGreaterThan(0)
+      expect(converted).not.toMatch(/[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ]/)
+
+      if (preset.mode !== 'direct-arabic') {
+        const explanations = explainOttomanConversion(preset.input, {
+          mode: preset.mode,
+          removeHarakat: false,
+        })
+        expect(explanations.length).toBeGreaterThan(0)
+      }
+    }
   })
 
   it('direct-arabic modunda boş açıklama listesi döndürür', () => {

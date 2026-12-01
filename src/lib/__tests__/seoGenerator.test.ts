@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { PRESET_CATEGORIES, SAMPLE_PRESETS } from '../presets'
 import {
+  CATEGORY_LIST,
+  PAGE_SIZE,
   renderArdManifestJson,
+  renderGalleryPageHtml,
+  renderLlmsFullTxt,
+  renderLlmsTxt,
   renderNotFoundPageHtml,
   renderPinterestFeedXml,
   renderPresetDetailHtml,
@@ -93,5 +98,56 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(html).toContain(`data-pin-media="${SITE_URL}/ornek-gorsel/${preset.id}-pin.webp"`)
     expect(html).toContain('data-pin-description=')
     expect(html).toContain('data-pin-copy=')
+  })
+
+  it('galeri ve kategori sayfalarını sayfalama ve geçerli JSON-LD ile üretir', () => {
+    const page1 = renderGalleryPageHtml(null, 1)
+    expect(page1).toContain(`rel="next" href="${SITE_URL}/ornekler/sayfa/2"`)
+    expect(page1).not.toContain('rel="prev"')
+    expect(page1).toContain('type="application/rss+xml"')
+
+    const page1LdMatch = page1.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    expect(page1LdMatch).not.toBeNull()
+    const page1Ld = JSON.parse(page1LdMatch![1]) as {
+      '@type': string
+      isPartOf?: { '@id': string }
+      publisher?: { '@id': string }
+      mainEntity?: { numberOfItems: number }
+    }
+    expect(page1Ld['@type']).toBe('CollectionPage')
+    expect(page1Ld.isPartOf?.['@id']).toBe(`${SITE_URL}/#website`)
+    expect(page1Ld.publisher?.['@id']).toBe(`${SITE_URL}/#organization`)
+    expect(page1Ld.mainEntity?.numberOfItems).toBe(PAGE_SIZE)
+
+    const page2 = renderGalleryPageHtml(null, 2)
+    expect(page2).toContain(`rel="prev" href="${SITE_URL}/ornekler"`)
+
+    for (const cat of CATEGORY_LIST) {
+      const catHtml = renderGalleryPageHtml(cat, 1)
+      expect(catHtml).toContain(`rel="canonical" href="${SITE_URL}/ornekler/kategori/${cat.slug}"`)
+      expect(catHtml).toContain(cat.name)
+    }
+  })
+
+  it('llms.txt ve llms-full.txt tüm kategorileri ve tüm örnekleri listeler', () => {
+    const llms = renderLlmsTxt()
+    const llmsFull = renderLlmsFullTxt()
+    expect(llms).toContain(`${SITE_URL}/ornekler`)
+    for (const cat of CATEGORY_LIST) {
+      expect(llms).toContain(`/ornekler/kategori/${cat.slug}`)
+      expect(llmsFull).toContain(cat.name)
+    }
+    for (const p of SAMPLE_PRESETS) {
+      expect(llmsFull).toContain(`${SITE_URL}/ornek/${p.id}`)
+    }
+  })
+
+  it('tüm 114 örnek detay sayfasının JSON-LD bloğu hatasız JSON.parse edilir', () => {
+    SAMPLE_PRESETS.forEach((preset, idx) => {
+      const html = renderPresetDetailHtml(preset, idx)
+      const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+      expect(match, preset.id).not.toBeNull()
+      expect(() => JSON.parse(match![1])).not.toThrow()
+    })
   })
 })
