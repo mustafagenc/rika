@@ -149,6 +149,21 @@ function TeaGlassIcon({ className = 'w-4 h-4' }: { className?: string }) {
   )
 }
 
+function getPresetShapeClass(id: CanvasPresetId): string {
+  switch (id) {
+    case 'square-1x1':
+      return 'w-3 h-3'
+    case 'post-4x5':
+      return 'w-2.5 h-3.5'
+    case 'reels-9x16':
+      return 'w-2 h-3.5'
+    case 'wide-16x9':
+      return 'w-4 h-2.5'
+    default:
+      return 'w-3.5 h-2.5 border-dashed'
+  }
+}
+
 const STORAGE_KEY = 'rika_atelier_state_v1'
 const DEFAULT_SOURCE_TEXT = 'Gönülden gönüle yol vardır,\nsana selam olsun dost.'
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
@@ -373,11 +388,32 @@ export function App() {
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
   const [videoProgress, setVideoProgress] = useState<number | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
+  const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'export' | null>(null)
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
+  const toolbarRef = useRef<HTMLDivElement | null>(null)
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const rafRef = useRef<number | null>(null)
   const lastFrameTimeRef = useRef<number | null>(null)
+
+  // Açık boyut/indirme açılır menüsünü dışarı tıklama veya Esc ile kapat
+  useEffect(() => {
+    if (!openToolbarMenu) return
+    const handlePointerDown = (e: PointerEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenToolbarMenu(null)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenToolbarMenu(null)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [openToolbarMenu])
 
   // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve gerçek ebru dokularını yükle
   useEffect(() => {
@@ -797,58 +833,19 @@ export function App() {
             </div>
           </div>
 
-          {/* Destek & İndirme Butonları */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Destek Butonu */}
+          <div className="flex items-center gap-2 shrink-0">
             <a
               href="https://buymeacoffee.com/mustafagenc"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackEvent('click_support_tea', { location: 'header' })}
               title="Geliştiriciye bir çay ısmarlayarak destek olun"
-              className="hidden md:inline-flex h-9 px-3.5 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/45 hover:border-[#c69c53] text-[#f3dfb4] font-medium text-xs sm:text-sm items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="inline-flex h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/45 hover:border-[#c69c53] text-[#f3dfb4] font-medium text-xs sm:text-sm items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <TeaGlassIcon className="w-4 h-4 text-[#dfa950] shrink-0" />
               <span>Çay Ismarla</span>
             </a>
-
-            <span aria-hidden="true" className="hidden md:block h-5 w-px bg-[#312920]" />
-
-            <button
-              type="button"
-              onClick={() => handleExport('png')}
-              disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              title={`${shapedDoc.width * activeCanvasPreset.pngScale}×${shapedDoc.height * activeCanvasPreset.pngScale}px Yüksek Çözünürlüklü PNG İndir`}
-              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#c69c53] hover:bg-[#d4ab63] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer shadow-sm"
-            >
-              <FileImage className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span>
-                PNG<span className="hidden md:inline"> ({activeCanvasPreset.pngScale}x HD)</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleExport('svg')}
-              disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              title="Gerçek Vektör SVG İndir"
-              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] disabled:opacity-40 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <FileType2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#c69c53] shrink-0" />
-              <span>
-                <span className="hidden md:inline">Vektör </span>SVG
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleExport('pdf')}
-              disabled={!shaperReady || shapedDoc.glyphs.length === 0 || exportingFormat !== null}
-              title="Baskıya Uygun PDF İndir"
-              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] disabled:opacity-40 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#c69c53] shrink-0" />
-              <span>PDF</span>
-            </button>
           </div>
         </div>
       </header>
@@ -857,57 +854,208 @@ export function App() {
       <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* SOL PANEL: Sabit (Sticky) Canlı Rik'a Levhası & Kamış Kalem Animasyonu */}
         <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-2.5">
-          {/* Levha Boyutu & Sosyal Medya Format Seçici */}
-          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2">
-            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 py-0.5">
-              {CANVAS_PRESETS.map((preset) => {
-                const active = canvasPreset === preset.id
-                const shapeClass =
-                  preset.id === 'square-1x1'
-                    ? 'w-3 h-3'
-                    : preset.id === 'post-4x5'
-                      ? 'w-2.5 h-3.5'
-                      : preset.id === 'reels-9x16'
-                        ? 'w-2 h-3.5'
-                        : preset.id === 'wide-16x9'
-                          ? 'w-4 h-2.5'
-                          : 'w-3.5 h-2.5 border-dashed'
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => setCanvasPreset(preset.id)}
-                    title={preset.subtitle}
-                    className={`h-8 px-2 sm:px-2.5 rounded-xl border text-xs inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                      active
-                        ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f7e5bd] font-semibold shadow-xs'
-                        : 'bg-[#161310] border-[#2d261f] text-[#a89a85] hover:text-[#e8dac2] hover:border-[#493e33]'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block rounded-[2px] border border-current shrink-0 ${shapeClass}`}
-                    />
-                    <span className="hidden sm:inline">{preset.name}</span>
-                    <span
-                      className={`text-[11px] sm:text-[10px] tabular-nums ${
-                        preset.id === 'auto' ? 'sm:hidden' : ''
-                      } ${
-                        active
-                          ? 'text-[#f7e5bd] sm:text-[#e3c27d]'
-                          : 'text-[#bfb19c] sm:text-[#7f7260]'
-                      }`}
-                    >
-                      {preset.shortRatio}
-                    </span>
-                  </button>
-                )
-              })}
+          {/* Levha Boyutu & Dışa Aktarma Araç Çubuğu */}
+          <div
+            ref={toolbarRef}
+            className="relative z-20 rounded-2xl bg-[#1e1a15] border border-[#302820] px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2"
+          >
+            {/* Sol: Boyut Seçici Dropdown */}
+            <div className="relative min-w-0">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={openToolbarMenu === 'preset'}
+                onClick={() =>
+                  setOpenToolbarMenu((prev) => (prev === 'preset' ? null : 'preset'))
+                }
+                title={activeCanvasPreset.subtitle}
+                className={`h-9 px-2.5 sm:px-3 rounded-xl border text-xs sm:text-sm inline-flex items-center gap-2 max-w-full cursor-pointer transition-colors ${
+                  openToolbarMenu === 'preset'
+                    ? 'bg-[#2a231b] border-[#c69c53] text-[#f7e5bd]'
+                    : 'bg-[#161310] border-[#2d261f] hover:border-[#493e33] text-[#ede2cf]'
+                }`}
+              >
+                <span
+                  className={`inline-block rounded-[2px] border border-[#c69c53] shrink-0 ${getPresetShapeClass(activeCanvasPreset.id)}`}
+                />
+                <span className="font-medium truncate">{activeCanvasPreset.name}</span>
+                <span className="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded-md bg-[#262019] text-[#d6be8e] font-medium shrink-0">
+                  {activeCanvasPreset.shortRatio}
+                </span>
+                <span className="text-[11px] tabular-nums text-[#a89a85] shrink-0">
+                  {shapedDoc.width}×{shapedDoc.height}
+                  <span className="hidden sm:inline">px</span>
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#a89a85] shrink-0 transition-transform duration-150 ${
+                    openToolbarMenu === 'preset' ? 'rotate-180 text-[#c69c53]' : ''
+                  }`}
+                />
+              </button>
+
+              {openToolbarMenu === 'preset' && (
+                <div
+                  role="menu"
+                  aria-label="Levha boyutu seçimi"
+                  className="absolute left-0 top-full mt-2 w-[min(calc(100vw-2.5rem),340px)] rounded-2xl bg-[#1b1713] border border-[#3a3026] shadow-2xl p-1.5 space-y-1"
+                >
+                  {CANVAS_PRESETS.map((preset) => {
+                    const active = canvasPreset === preset.id
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          setCanvasPreset(preset.id)
+                          setOpenToolbarMenu(null)
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-xl flex items-start gap-2.5 cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#c69c53]/18 text-[#f7e5bd]'
+                            : 'hover:bg-[#262019] text-[#e8dac2]'
+                        }`}
+                      >
+                        <span className="mt-1 w-4 flex items-center justify-center shrink-0">
+                          <span
+                            className={`inline-block rounded-[2px] border ${
+                              active ? 'border-[#e6c37a]' : 'border-[#a89a85]'
+                            } ${getPresetShapeClass(preset.id)}`}
+                          />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold truncate">{preset.name}</span>
+                            <span className="text-[11px] tabular-nums text-[#c69c53] shrink-0">
+                              {preset.fixedWidth && preset.fixedHeight
+                                ? `${preset.fixedWidth}×${preset.fixedHeight}`
+                                : preset.shortRatio}
+                            </span>
+                          </span>
+                          <span className="block text-[11px] text-[#9b8d79] leading-snug mt-0.5">
+                            {preset.subtitle}
+                          </span>
+                        </span>
+                        {active && <Check className="w-3.5 h-3.5 text-[#c69c53] mt-0.5 shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
-            <span className="text-[11px] tabular-nums text-[#a89a85] px-1 shrink-0">
-              {shapedDoc.width}×{shapedDoc.height}
-              <span className="hidden sm:inline">px</span>
-            </span>
+            {/* Sağ: Birleşik İndir Dropdown */}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={openToolbarMenu === 'export'}
+                disabled={
+                  !shaperReady ||
+                  shapedDoc.glyphs.length === 0 ||
+                  videoProgress !== null ||
+                  exportingFormat !== null
+                }
+                onClick={() =>
+                  setOpenToolbarMenu((prev) => (prev === 'export' ? null : 'export'))
+                }
+                title="Levhayı PNG, SVG, PDF veya MP4 Video olarak indir"
+                className="h-9 px-3 sm:px-3.5 rounded-xl bg-[#c69c53] hover:bg-[#d4ab63] disabled:opacity-50 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shadow-sm"
+              >
+                {videoProgress !== null ? (
+                  <>
+                    <Film className="w-4 h-4 shrink-0 animate-pulse" />
+                    <span className="tabular-nums">
+                      Hazırlanıyor %{Math.round(videoProgress * 100)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>{exportingFormat ? 'İndiriliyor...' : 'İndir'}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                        openToolbarMenu === 'export' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </>
+                )}
+              </button>
+
+              {openToolbarMenu === 'export' && (
+                <div
+                  role="menu"
+                  aria-label="İndirme seçenekleri"
+                  className="absolute right-0 top-full mt-2 w-[min(calc(100vw-2.5rem),290px)] rounded-2xl bg-[#1b1713] border border-[#3a3026] shadow-2xl p-1.5 space-y-1"
+                >
+                  {(
+                    [
+                      {
+                        id: 'png',
+                        label: `PNG (${activeCanvasPreset.pngScale}x HD)`,
+                        desc: `${shapedDoc.width * activeCanvasPreset.pngScale}×${shapedDoc.height * activeCanvasPreset.pngScale}px yüksek çözünürlük`,
+                        icon: FileImage,
+                      },
+                      {
+                        id: 'svg',
+                        label: 'Vektör SVG',
+                        desc: 'Illustrator ve Figma için gerçek vektör',
+                        icon: FileType2,
+                      },
+                      {
+                        id: 'pdf',
+                        label: 'PDF Belgesi',
+                        desc: 'Baskıya hazır sayfa çıktısı',
+                        icon: FileText,
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenToolbarMenu(null)
+                          handleExport(item.id)
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#262019] text-[#ede2cf] flex items-start gap-2.5 cursor-pointer transition-colors"
+                      >
+                        <Icon className="w-4 h-4 text-[#c69c53] mt-0.5 shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-semibold">{item.label}</span>
+                          <span className="block text-[11px] text-[#9b8d79] leading-snug mt-0.5">
+                            {item.desc}
+                          </span>
+                        </span>
+                      </button>
+                    )
+                  })}
+
+                  <div className="my-1 border-t border-[#2e2720]" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenToolbarMenu(null)
+                      handleExportVideo()
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#c69c53]/12 text-[#f3dfb4] flex items-start gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <Film className="w-4 h-4 text-[#dab368] mt-0.5 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold">Video (MP4)</span>
+                      <span className="block text-[11px] text-[#a89a85] leading-snug mt-0.5">
+                        {shapedDoc.width}×{shapedDoc.height}px yazılış animasyonu ({animSpeed}x)
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {shaperError ? (
@@ -1022,24 +1170,6 @@ export function App() {
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Meşk İzi</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportVideo}
-                disabled={
-                  !shaperReady ||
-                  shapedDoc.glyphs.length === 0 ||
-                  videoProgress !== null ||
-                  exportingFormat !== null
-                }
-                title={`Kalemle yazılış animasyonunu ${shapedDoc.width}×${shapedDoc.height} Instagram uyumlu MP4 video olarak indir`}
-                className="h-8 px-2.5 rounded-lg border border-[#c69c53]/50 bg-[#c69c53]/15 hover:bg-[#c69c53]/25 disabled:opacity-60 text-xs text-[#f3dfb4] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-              >
-                <Film className="w-3.5 h-3.5 text-[#dab368]" />
-                <span className="tabular-nums">
-                  {videoProgress !== null ? `Hazırlanıyor %${Math.round(videoProgress * 100)}` : 'Video (MP4)'}
-                </span>
               </button>
             </div>
           </div>
