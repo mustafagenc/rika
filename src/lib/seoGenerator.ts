@@ -712,6 +712,36 @@ ${FAVICON_HEAD_LINKS}
       gap: 10px;
       margin-top: 22px;
     }
+    .share-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #1a1612;
+      border: 1px solid #2b241d;
+    }
+    .share-strip-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #a89982;
+      margin-right: 4px;
+    }
+    .btn-share {
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pinterest:hover {
+      border-color: #e60023;
+      color: #ffd9de;
+    }
     .nav-prev-next {
       display: flex;
       flex-wrap: wrap;
@@ -776,6 +806,35 @@ ${FAVICON_HEAD_LINKS}
       <a class="btn" href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)} Kategorisi</a>
     </div>
 
+    <div class="share-strip" aria-label="Sosyal Medyada Paylaş">
+      <span class="share-strip-label">Paylaş:</span>
+      <a
+        class="btn btn-share btn-pinterest"
+        href="${escapeHtml(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(imageUrl)}&description=${encodeURIComponent(`${preset.title} — ${preset.reading} | Rik'a Hat Atölyesi`)}`)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Pinterest&#39;te Kaydet</a>
+      <a
+        class="btn btn-share"
+        href="${escapeHtml(`https://wa.me/?text=${encodeURIComponent(`${preset.title} (${preset.reading}) — Rik'a Hat Levhası\n${pageUrl}`)}`)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >WhatsApp</a>
+      <a
+        class="btn btn-share"
+        href="${escapeHtml(`https://x.com/intent/tweet?text=${encodeURIComponent(`${preset.title} — ${preset.reading} | Rik'a Hat Atölyesi`)}&url=${encodeURIComponent(pageUrl)}`)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >X (Twitter)</a>
+      <a
+        class="btn btn-share"
+        href="${escapeHtml(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Facebook</a>
+      <button type="button" class="btn btn-share" data-copy-url="${escapeHtml(pageUrl)}">Bağlantıyı Kopyala</button>
+    </div>
+
     <section class="card" style="margin-top:20px;" aria-label="Kullanım ve İndirme Seçenekleri">
       <h2 class="field-label" style="margin-bottom:6px;">Rik&#39;a Hat Levhası Hakkında</h2>
       <p style="margin:0;font-size:0.9rem;color:#c9b89f;">
@@ -807,6 +866,21 @@ ${FAVICON_HEAD_LINKS}
     </section>
   </main>
   ${renderFooter()}
+  <script>
+    (function(){
+      var btn=document.querySelector('[data-copy-url]');
+      if(!btn)return;
+      btn.addEventListener('click',function(){
+        var url=btn.getAttribute('data-copy-url');
+        if(!url||!navigator.clipboard||!navigator.clipboard.writeText)return;
+        var orig=btn.textContent;
+        navigator.clipboard.writeText(url).then(function(){
+          btn.textContent='Kopyalandı ✓';
+          setTimeout(function(){btn.textContent=orig;},1800);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
 `

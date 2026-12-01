@@ -5,7 +5,7 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { getAnimationDurationSec, getPenFrame, getPenLiftOffset, getPenShadow } from './penMotion'
 import { drawTurkishSubtitleToCanvas, drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'
-import type { ExportConfig } from './exporter'
+import { triggerDownload, type ExportConfig } from './exporter'
 
 export interface VideoExportOptions {
   /** Yazılış hızı çarpanı (0.5x, 1x, 2x) */
@@ -48,9 +48,9 @@ const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 /**
  * Kamış kalem yazılış animasyonunu, seçilen levha boyutunda Instagram uyumlu
- * (H.264 / .mp4) videoya çevirir. Tüm işlem tarayıcı içinde gerçekleşir.
+ * (H.264 / .mp4) Blob olarak üretir. Tüm işlem tarayıcı içinde gerçekleşir.
  */
-export async function exportAsMp4(config: ExportConfig, options: VideoExportOptions): Promise<void> {
+export async function renderMp4Blob(config: ExportConfig, options: VideoExportOptions): Promise<Blob> {
   if (!isMp4ExportSupported()) {
     throw new Error('Bu tarayıcı MP4 video üretimini desteklemiyor. Güncel Chrome, Edge veya Safari deneyin.')
   }
@@ -315,13 +315,13 @@ export async function exportAsMp4(config: ExportConfig, options: VideoExportOpti
   onProgress?.(1)
 
   const { buffer } = muxer.target
-  const blob = new Blob([buffer], { type: 'video/mp4' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${options.filenameBase || 'rika-hat-levhasi'}.mp4`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  setTimeout(() => URL.revokeObjectURL(url), 4000)
+  return new Blob([buffer], { type: 'video/mp4' })
+}
+
+/**
+ * Üretilen H.264 MP4 videoyu dosya olarak indirir.
+ */
+export async function exportAsMp4(config: ExportConfig, options: VideoExportOptions): Promise<void> {
+  const blob = await renderMp4Blob(config, options)
+  triggerDownload(blob, `${options.filenameBase || 'rika-hat-levhasi'}.mp4`)
 }

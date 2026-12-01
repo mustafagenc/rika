@@ -158,7 +158,7 @@ export interface ExportConfig {
   filenameBase?: string
 }
 
-function triggerDownload(blobOrUrl: Blob | string, filename: string) {
+export function triggerDownload(blobOrUrl: Blob | string, filename: string): void {
   const url = typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl)
   const a = document.createElement('a')
   a.href = url

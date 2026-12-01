@@ -23,6 +23,7 @@ import {
   Info,
   Keyboard,
   Layers,
+  Link2,
   Mail,
   Pause,
   Play,
@@ -84,7 +85,13 @@ import {
   exportAsPng,
   exportAsSvg,
   renderPngBlob,
+  triggerDownload,
 } from './lib/exporter'
+import {
+  buildShareableDesignUrl,
+  parseDesignFromLocation,
+  sanitizeLevhaSnapshot,
+} from './lib/shareLink'
 import {
   buildHistoryTitle,
   computeSnapshotSignature,
@@ -253,138 +260,71 @@ const DEFAULT_ATELIER_STATE: PersistedAtelierState = {
   showKeyboard: true,
 }
 
-function clampNum(val: unknown, min: number, max: number, fallback: number): number {
-  return typeof val === 'number' && Number.isFinite(val)
-    ? Math.min(max, Math.max(min, val))
-    : fallback
-}
-
-function loadPersistedState(): PersistedAtelierState {
-  if (typeof window === 'undefined') return DEFAULT_ATELIER_STATE
+function loadPersistedState(): { state: PersistedAtelierState; hasUrlDesign: boolean } {
+  if (typeof window === 'undefined') return { state: DEFAULT_ATELIER_STATE, hasUrlDesign: false }
+  let persisted: PersistedAtelierState = DEFAULT_ATELIER_STATE
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return DEFAULT_ATELIER_STATE
-    const parsed = JSON.parse(raw) as Partial<PersistedAtelierState>
-    if (!parsed || typeof parsed !== 'object') return DEFAULT_ATELIER_STATE
-
-    const validLangModes: InputLanguageMode[] = ['auto', 'tr-to-ota', 'direct-arabic']
-    const validAligns: TextAlignOption[] = ['center', 'right', 'left', 'justify']
-    const validSpeeds = [0.5, 1, 2]
-
-    return {
-      sourceText:
-        typeof parsed.sourceText === 'string' ? parsed.sourceText : DEFAULT_ATELIER_STATE.sourceText,
-      manualOverrideText:
-        typeof parsed.manualOverrideText === 'string' ? parsed.manualOverrideText : null,
-      langMode: validLangModes.includes(parsed.langMode as InputLanguageMode)
-        ? (parsed.langMode as InputLanguageMode)
-        : DEFAULT_ATELIER_STATE.langMode,
-      removeHarakat:
-        typeof parsed.removeHarakat === 'boolean'
-          ? parsed.removeHarakat
-          : DEFAULT_ATELIER_STATE.removeHarakat,
-      showTurkishSubtitle:
-        typeof parsed.showTurkishSubtitle === 'boolean'
-          ? parsed.showTurkishSubtitle
-          : DEFAULT_ATELIER_STATE.showTurkishSubtitle,
-      turkishSubtitleColor:
-        typeof parsed.turkishSubtitleColor === 'string' && HEX_COLOR_RE.test(parsed.turkishSubtitleColor)
-          ? parsed.turkishSubtitleColor
-          : DEFAULT_ATELIER_STATE.turkishSubtitleColor,
-      turkishSubtitleSize: TURKISH_SUBTITLE_SIZE_OPTIONS.some(
-        (s) => s.id === parsed.turkishSubtitleSize
-      )
-        ? (parsed.turkishSubtitleSize as TurkishSubtitleSize)
-        : DEFAULT_ATELIER_STATE.turkishSubtitleSize,
-      turkishSubtitleSingleLine:
-        typeof parsed.turkishSubtitleSingleLine === 'boolean'
-          ? parsed.turkishSubtitleSingleLine
-          : DEFAULT_ATELIER_STATE.turkishSubtitleSingleLine,
-      canvasPreset: CANVAS_PRESETS.some((c) => c.id === parsed.canvasPreset)
-        ? (parsed.canvasPreset as CanvasPresetId)
-        : DEFAULT_ATELIER_STATE.canvasPreset,
-      penNibMm: clampNum(parsed.penNibMm, 1.0, 5.0, DEFAULT_ATELIER_STATE.penNibMm),
-      lineHeight: clampNum(parsed.lineHeight, 1.25, 2.4, DEFAULT_ATELIER_STATE.lineHeight),
-      wordSpacing: clampNum(parsed.wordSpacing, -0.6, 2.0, DEFAULT_ATELIER_STATE.wordSpacing),
-      fontId: RIKA_FONTS.some((f) => f.id === parsed.fontId)
-        ? (parsed.fontId as RikaFontId)
-        : DEFAULT_ATELIER_STATE.fontId,
-      textAlign: validAligns.includes(parsed.textAlign as TextAlignOption)
-        ? (parsed.textAlign as TextAlignOption)
-        : DEFAULT_ATELIER_STATE.textAlign,
-      autoWrap:
-        typeof parsed.autoWrap === 'boolean' ? parsed.autoWrap : DEFAULT_ATELIER_STATE.autoWrap,
-      paperStyle:
-        parsed.paperStyle !== 'ozel-gorsel' &&
-        PAPER_STYLES.some((p) => p.id === parsed.paperStyle)
-          ? (parsed.paperStyle as PaperStyleId)
-          : DEFAULT_ATELIER_STATE.paperStyle,
-      paperColor:
-        typeof parsed.paperColor === 'string' && HEX_COLOR_RE.test(parsed.paperColor)
-          ? parsed.paperColor
-          : DEFAULT_ATELIER_STATE.paperColor,
-      textureIntensity: clampNum(
-        parsed.textureIntensity,
-        0.25,
-        1,
-        DEFAULT_ATELIER_STATE.textureIntensity
-      ),
-      showFrame:
-        typeof parsed.showFrame === 'boolean' ? parsed.showFrame : DEFAULT_ATELIER_STATE.showFrame,
-      frameStyle: FRAME_STYLES.some((f) => f.id === parsed.frameStyle)
-        ? (parsed.frameStyle as FrameStyleId)
-        : DEFAULT_ATELIER_STATE.frameStyle,
-      frameColor:
-        typeof parsed.frameColor === 'string' && HEX_COLOR_RE.test(parsed.frameColor)
-          ? parsed.frameColor
-          : DEFAULT_ATELIER_STATE.frameColor,
-      inkColor:
-        typeof parsed.inkColor === 'string' && HEX_COLOR_RE.test(parsed.inkColor)
-          ? parsed.inkColor
-          : DEFAULT_ATELIER_STATE.inkColor,
-      animSpeed: validSpeeds.includes(parsed.animSpeed as number)
-        ? (parsed.animSpeed as number)
-        : DEFAULT_ATELIER_STATE.animSpeed,
-      showGhostGuide:
-        typeof parsed.showGhostGuide === 'boolean'
-          ? parsed.showGhostGuide
-          : DEFAULT_ATELIER_STATE.showGhostGuide,
-      isInputOpen:
-        typeof parsed.isInputOpen === 'boolean'
-          ? parsed.isInputOpen
-          : DEFAULT_ATELIER_STATE.isInputOpen,
-      isRikaEditorOpen:
-        typeof parsed.isRikaEditorOpen === 'boolean'
-          ? parsed.isRikaEditorOpen
-          : DEFAULT_ATELIER_STATE.isRikaEditorOpen,
-      isIstifOpen:
-        typeof parsed.isIstifOpen === 'boolean'
-          ? parsed.isIstifOpen
-          : DEFAULT_ATELIER_STATE.isIstifOpen,
-      isPaperOpen:
-        typeof parsed.isPaperOpen === 'boolean'
-          ? parsed.isPaperOpen
-          : DEFAULT_ATELIER_STATE.isPaperOpen,
-      isInkOpen:
-        typeof parsed.isInkOpen === 'boolean' ? parsed.isInkOpen : DEFAULT_ATELIER_STATE.isInkOpen,
-      isFrameOpen:
-        typeof parsed.isFrameOpen === 'boolean'
-          ? parsed.isFrameOpen
-          : DEFAULT_ATELIER_STATE.isFrameOpen,
-      showKeyboard:
-        typeof parsed.showKeyboard === 'boolean'
-          ? parsed.showKeyboard
-          : DEFAULT_ATELIER_STATE.showKeyboard,
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedAtelierState>
+      if (parsed && typeof parsed === 'object') {
+        const sanitizedSnapshot = sanitizeLevhaSnapshot(parsed, DEFAULT_ATELIER_STATE)
+        const validSpeeds = [0.5, 1, 2]
+        persisted = {
+          ...DEFAULT_ATELIER_STATE,
+          ...sanitizedSnapshot,
+          animSpeed: validSpeeds.includes(parsed.animSpeed as number)
+            ? (parsed.animSpeed as number)
+            : DEFAULT_ATELIER_STATE.animSpeed,
+          showGhostGuide:
+            typeof parsed.showGhostGuide === 'boolean'
+              ? parsed.showGhostGuide
+              : DEFAULT_ATELIER_STATE.showGhostGuide,
+          isInputOpen:
+            typeof parsed.isInputOpen === 'boolean'
+              ? parsed.isInputOpen
+              : DEFAULT_ATELIER_STATE.isInputOpen,
+          isRikaEditorOpen:
+            typeof parsed.isRikaEditorOpen === 'boolean'
+              ? parsed.isRikaEditorOpen
+              : DEFAULT_ATELIER_STATE.isRikaEditorOpen,
+          isIstifOpen:
+            typeof parsed.isIstifOpen === 'boolean'
+              ? parsed.isIstifOpen
+              : DEFAULT_ATELIER_STATE.isIstifOpen,
+          isPaperOpen:
+            typeof parsed.isPaperOpen === 'boolean'
+              ? parsed.isPaperOpen
+              : DEFAULT_ATELIER_STATE.isPaperOpen,
+          isInkOpen:
+            typeof parsed.isInkOpen === 'boolean' ? parsed.isInkOpen : DEFAULT_ATELIER_STATE.isInkOpen,
+          isFrameOpen:
+            typeof parsed.isFrameOpen === 'boolean'
+              ? parsed.isFrameOpen
+              : DEFAULT_ATELIER_STATE.isFrameOpen,
+          showKeyboard:
+            typeof parsed.showKeyboard === 'boolean'
+              ? parsed.showKeyboard
+              : DEFAULT_ATELIER_STATE.showKeyboard,
+        }
+      }
     }
   } catch {
-    return DEFAULT_ATELIER_STATE
+    persisted = DEFAULT_ATELIER_STATE
   }
+
+  const urlDesign = parseDesignFromLocation(window.location, DEFAULT_ATELIER_STATE)
+  if (urlDesign) {
+    return { state: { ...persisted, ...urlDesign }, hasUrlDesign: true }
+  }
+
+  return { state: persisted, hasUrlDesign: false }
 }
 
 export function App() {
-  const [initialState] = useState<PersistedAtelierState>(loadPersistedState)
+  const [{ state: initialState, hasUrlDesign }] = useState(loadPersistedState)
   const [urlPreset] = useState<SamplePreset | null>(() => {
-    if (typeof window === 'undefined') return null
+    if (typeof window === 'undefined' || hasUrlDesign) return null
     const slug = new URLSearchParams(window.location.search).get('ornek')
     if (!slug) return null
     return SAMPLE_PRESETS.find((p) => p.id === slug) ?? null
@@ -456,9 +396,14 @@ export function App() {
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
   const [isSharing, setIsSharing] = useState<boolean>(false)
   const [shareNotice, setShareNotice] = useState<string | null>(null)
+  const [readyVideoShare, setReadyVideoShare] = useState<{
+    blob: Blob
+    file: File
+    filename: string
+  } | null>(null)
   const [videoProgress, setVideoProgress] = useState<number | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
-  const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'export' | null>(null)
+  const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'share' | 'export' | null>(null)
   const [historyItems, setHistoryItems] = useState<LevhaHistoryItem[]>(loadLevhaHistory)
   const [historyScrollState, setHistoryScrollState] = useState<{
     canScrollLeft: boolean
@@ -922,8 +867,7 @@ export function App() {
     return () => window.clearTimeout(timer)
   }, [shaperReady, shapedDoc.glyphs.length, currentSnapshotSignature, recordCurrentToHistory])
 
-  const handleRestoreHistoryItem = (item: LevhaHistoryItem) => {
-    const snap = item.snapshot
+  const applySnapshot = useCallback((snap: LevhaSnapshot) => {
     const restoredPaper: PaperStyleId =
       snap.paperStyle === 'ozel-gorsel' && !hasCustomPaperImage() ? 'aharli' : snap.paperStyle
     const restoredSnapshot: LevhaSnapshot = { ...snap, paperStyle: restoredPaper }
@@ -962,6 +906,20 @@ export function App() {
     setInkColor(snap.inkColor)
     setIsAnimating(false)
     setAnimProgress(1)
+  }, [])
+
+  // Aynı sekmede yeni bir `#tasarim=...` bağlantısı açılırsa tasarımı uygula
+  useEffect(() => {
+    const onHashChange = () => {
+      const urlDesign = parseDesignFromLocation(window.location, DEFAULT_ATELIER_STATE)
+      if (urlDesign) applySnapshot(urlDesign)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [applySnapshot])
+
+  const handleRestoreHistoryItem = (item: LevhaHistoryItem) => {
+    applySnapshot(item.snapshot)
   }
 
   const handleDeleteHistoryItem = (id: string) => {
@@ -1213,7 +1171,7 @@ export function App() {
     }
   }
 
-  const handleShare = async () => {
+  const handleShareImage = async () => {
     if (shapedDoc.glyphs.length === 0 || isSharing) return
     recordCurrentToHistory()
     setIsSharing(true)
@@ -1229,17 +1187,24 @@ export function App() {
       const shareText = "Rik'a Hat Atölyesi ile hazırlandı — https://rikapp.tr"
 
       if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: shareTitle,
-          text: shareText,
-        })
-        trackEvent('share_levha', {
-          method: 'web_share_file',
-          paper: paperStyle,
-          preset: canvasPreset,
-        })
-        return
+        try {
+          await navigator.share({
+            files: [file],
+            title: shareTitle,
+            text: shareText,
+          })
+          trackEvent('share_levha', {
+            method: 'web_share_file',
+            paper: paperStyle,
+            preset: canvasPreset,
+          })
+          return
+        } catch (shareErr) {
+          if (shareErr instanceof DOMException && shareErr.name === 'AbortError') return
+          if (!(shareErr instanceof DOMException && shareErr.name === 'NotAllowedError')) {
+            throw shareErr
+          }
+        }
       }
 
       if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -1257,11 +1222,12 @@ export function App() {
         }
       }
 
+      const designUrl = buildShareableDesignUrl(currentSnapshot, DEFAULT_ATELIER_STATE)
       if (typeof navigator.share === 'function') {
         await navigator.share({
           title: shareTitle,
           text: shareText,
-          url: window.location.href,
+          url: designUrl,
         })
         trackEvent('share_levha', {
           method: 'web_share_url',
@@ -1272,8 +1238,8 @@ export function App() {
       }
 
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(window.location.href)
-        showShareFeedback('Bağlantı panoya kopyalandı')
+        await navigator.clipboard.writeText(designUrl)
+        showShareFeedback('Tasarım bağlantısı panoya kopyalandı')
         trackEvent('share_levha', {
           method: 'clipboard_url',
           paper: paperStyle,
@@ -1284,6 +1250,144 @@ export function App() {
       if (err instanceof DOMException && err.name === 'AbortError') return
       console.error(err)
     } finally {
+      setIsSharing(false)
+    }
+  }
+
+  const handleShareDesignLink = async () => {
+    if (shapedDoc.glyphs.length === 0 || isSharing) return
+    recordCurrentToHistory()
+    setOpenToolbarMenu(null)
+    const shareUrl = buildShareableDesignUrl(currentSnapshot, DEFAULT_ATELIER_STATE)
+    const noticeMsg =
+      paperStyle === 'ozel-gorsel'
+        ? 'Tasarım bağlantısı kopyalandı (özel görsel yerine klasik kâğıt kullanıldı)'
+        : 'Tasarım bağlantısı panoya kopyalandı'
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+        showShareFeedback(noticeMsg)
+        trackEvent('share_levha', {
+          method: 'design_link_clipboard',
+          paper: paperStyle,
+          preset: canvasPreset,
+        })
+        return
+      }
+
+      if (typeof navigator.share === 'function') {
+        await navigator.share({
+          title: "Rik'a Hat Tasarımım",
+          text: "Rik'a Hat Atölyesi tasarımımı incele veya düzenle:",
+          url: shareUrl,
+        })
+        trackEvent('share_levha', {
+          method: 'design_link_share',
+          paper: paperStyle,
+          preset: canvasPreset,
+        })
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      console.error(err)
+    }
+  }
+
+  // Tasarım veya animasyon ayarları değişirse bekleyen hazır video paylaşımını temizle
+  useEffect(() => {
+    setReadyVideoShare(null)
+  }, [currentSnapshotSignature, animSpeed, showGhostGuide])
+
+  const shareVideoTarget = async (target: { blob: Blob; file: File; filename: string }) => {
+    if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [target.file] })) {
+      await navigator.share({
+        files: [target.file],
+        title: "Rik'a Hat Atölyesi",
+        text: "Rik'a Hat Atölyesi kamış kalem animasyonu — https://rikapp.tr",
+      })
+      setReadyVideoShare(null)
+      trackEvent('share_levha', {
+        method: 'web_share_video',
+        paper: paperStyle,
+        preset: canvasPreset,
+      })
+      return
+    }
+
+    triggerDownload(target.blob, target.filename)
+    setReadyVideoShare(null)
+    showShareFeedback(
+      'MP4 video indirildi — tarayıcı doğrudan video paylaşımını desteklemediği için dosya kaydedildi'
+    )
+    trackEvent('share_levha', {
+      method: 'video_download_fallback',
+      paper: paperStyle,
+      preset: canvasPreset,
+    })
+  }
+
+  const handleShareVideo = async () => {
+    if (shapedDoc.glyphs.length === 0 || videoProgress !== null || isSharing) return
+    recordCurrentToHistory()
+    setOpenToolbarMenu(null)
+    setIsAnimating(false)
+    setVideoError(null)
+
+    if (readyVideoShare) {
+      setIsSharing(true)
+      try {
+        await shareVideoTarget(readyVideoShare)
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          console.error(err)
+          setVideoError(err instanceof Error ? err.message : 'Video paylaşılamadı.')
+        }
+      } finally {
+        setIsSharing(false)
+      }
+      return
+    }
+
+    setIsSharing(true)
+    setVideoProgress(0)
+
+    try {
+      const config = buildExportConfig(true)
+      const { renderMp4Blob } = await import('./lib/videoExporter')
+      const blob = await renderMp4Blob(config, {
+        speed: animSpeed,
+        showGhostGuide,
+        onProgress: setVideoProgress,
+        filenameBase: config.filenameBase,
+      })
+
+      const filename = `${config.filenameBase || 'rika-hat-levhasi'}.mp4`
+      const file = new File([blob], filename, { type: 'video/mp4' })
+      const target = { blob, file, filename }
+
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        try {
+          await shareVideoTarget(target)
+          return
+        } catch (shareErr) {
+          if (shareErr instanceof DOMException && shareErr.name === 'AbortError') return
+          // Video üretimi sırasında tarayıcı user-gesture süresi dolduysa hazır paylaşım çubuğu aç
+          if (shareErr instanceof DOMException && shareErr.name === 'NotAllowedError') {
+            setReadyVideoShare(target)
+            return
+          }
+          throw shareErr
+        }
+      }
+
+      await shareVideoTarget(target)
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      console.error(err)
+      setVideoError(err instanceof Error ? err.message : 'Video paylaşılamadı.')
+    } finally {
+      setVideoProgress(null)
       setIsSharing(false)
     }
   }
@@ -1546,34 +1650,100 @@ export function App() {
                 <RotateCcw className="w-4 h-4 text-[#c69c53]" />
               </button>
 
-              <button
-                type="button"
-                onClick={handleShare}
-                disabled={
-                  !shaperReady ||
-                  shapedDoc.glyphs.length === 0 ||
-                  videoProgress !== null ||
-                  exportingFormat !== null ||
-                  isSharing
-                }
-                title="Levhayı paylaş veya görseli panoya kopyala"
-                aria-label="Paylaş"
-                className="h-9 w-9 sm:w-auto sm:px-3 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 disabled:opacity-50 text-[#ede2cf] hover:text-[#f7e5bd] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              >
-                {shareNotice ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="hidden sm:inline text-emerald-300">Kopyalandı</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4 text-[#c69c53] shrink-0" />
-                    <span className="hidden sm:inline">
-                      {isSharing ? 'Hazırlanıyor...' : 'Paylaş'}
-                    </span>
-                  </>
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={openToolbarMenu === 'share'}
+                  onClick={() =>
+                    setOpenToolbarMenu((prev) => (prev === 'share' ? null : 'share'))
+                  }
+                  disabled={
+                    !shaperReady ||
+                    shapedDoc.glyphs.length === 0 ||
+                    videoProgress !== null ||
+                    exportingFormat !== null ||
+                    isSharing
+                  }
+                  title="Görsel, video veya düzenlenebilir tasarım bağlantısı paylaş"
+                  aria-label="Paylaş"
+                  className="h-9 px-2.5 sm:px-3 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 disabled:opacity-50 text-[#ede2cf] hover:text-[#f7e5bd] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  {shareNotice ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span className="hidden sm:inline text-emerald-300">Tamam</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4 text-[#c69c53] shrink-0" />
+                      <span className="hidden sm:inline">
+                        {isSharing ? 'Hazırlanıyor...' : 'Paylaş'}
+                      </span>
+                      <ChevronDown
+                        className={`hidden sm:inline w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                          openToolbarMenu === 'share' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </>
+                  )}
+                </button>
+
+                {openToolbarMenu === 'share' && (
+                  <div
+                    role="menu"
+                    aria-label="Paylaşım seçenekleri"
+                    className="absolute right-0 top-full mt-2 w-[min(calc(100vw-2.5rem),290px)] rounded-2xl bg-[#1b1713] border border-[#3a3026] shadow-2xl p-1.5 space-y-1 z-30"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleShareImage}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#262019] text-[#ede2cf] flex items-start gap-2.5 cursor-pointer transition-colors"
+                    >
+                      <FileImage className="w-4 h-4 text-[#c69c53] mt-0.5 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold">Görseli Paylaş (PNG)</span>
+                        <span className="block text-[11px] text-[#9b8d79] leading-snug mt-0.5">
+                          Cihaz paylaşım menüsü veya panoya kopyala
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleShareVideo}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#262019] text-[#ede2cf] flex items-start gap-2.5 cursor-pointer transition-colors"
+                    >
+                      <Film className="w-4 h-4 text-[#c69c53] mt-0.5 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold">Video Paylaş (MP4)</span>
+                        <span className="block text-[11px] text-[#9b8d79] leading-snug mt-0.5">
+                          Mobil ve Safari’de doğrudan paylaş, masaüstünde indir
+                        </span>
+                      </span>
+                    </button>
+
+                    <div className="my-1 border-t border-[#2e2720]" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleShareDesignLink}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#c69c53]/12 text-[#f3dfb4] flex items-start gap-2.5 cursor-pointer transition-colors"
+                    >
+                      <Link2 className="w-4 h-4 text-[#dab368] mt-0.5 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold">Tasarım Bağlantısını Kopyala</span>
+                        <span className="block text-[11px] text-[#a89a85] leading-snug mt-0.5">
+                          Metin, kâğıt, çerçeve ve mürekkep ayarlarını linkle gönder
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 )}
-              </button>
+              </div>
 
               <div className="relative shrink-0">
               <button
@@ -1693,6 +1863,52 @@ export function App() {
             <div className="rounded-xl bg-emerald-950/40 border border-emerald-700/50 px-3 py-1.5 text-xs text-emerald-200 flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>{shareNotice}</span>
+            </div>
+          )}
+
+          {readyVideoShare && (
+            <div className="rounded-xl bg-[#241e16] border border-[#c69c53]/50 px-3 py-2 text-xs text-[#f3e6cf] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Film className="w-4 h-4 text-[#dab368] shrink-0" />
+                <span>
+                  MP4 video hazır! Tarayıcı güvenlik kuralı nedeniyle paylaşım penceresini açmak için dokunun.
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void shareVideoTarget(readyVideoShare).catch((err) => {
+                      if (err instanceof DOMException && err.name === 'AbortError') return
+                      console.error(err)
+                      setVideoError(err instanceof Error ? err.message : 'Video paylaşılamadı.')
+                    })
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[#c69c53] hover:bg-[#d4ab63] text-[#181310] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Şimdi Paylaş</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerDownload(readyVideoShare.blob, readyVideoShare.filename)
+                    setReadyVideoShare(null)
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[#161310] hover:bg-[#2c251d] border border-[#3d3328] text-[#e7d9c3] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#c69c53]" />
+                  <span>İndir</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadyVideoShare(null)}
+                  aria-label="Kapat"
+                  className="p-1 rounded-lg text-[#9b8d79] hover:text-[#f3ece1] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
 
