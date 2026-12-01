@@ -13,6 +13,7 @@ import {
   renderGalleryPageHtml,
   renderLlmsFullTxt,
   renderLlmsTxt,
+  renderNotFoundPageHtml,
   renderPresetDetailHtml,
   renderRobotsTxt,
   renderSitemapXml,
@@ -47,6 +48,7 @@ function rikaPwaPlugin(): Plugin {
               rel.startsWith('/ornek/') ||
               rel.startsWith('/ornekler/') ||
               rel === '/ornekler.html' ||
+              rel === '/404.html' ||
               rel === '/sitemap.xml' ||
               rel === '/robots.txt' ||
               rel === '/llms.txt' ||
@@ -272,6 +274,13 @@ function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Conne
       res.statusCode = 200
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       res.end(renderArdManifestJson())
+      return
+    }
+
+    if (pathname === '/404' || pathname === '/404.html') {
+      res.statusCode = 404
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.end(renderNotFoundPageHtml())
       return
     }
 

@@ -371,13 +371,88 @@ function getBaseStyles(): string {
       transition: color 0.15s, background 0.15s;
     }
     .footer-mail:hover { color: #f2d8a0; background: #262019; }
+    .footer-home {
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 24px 20px;
+    }
+    .footer-home-bar {
+      border-top: 1px solid #2a231c;
+      padding-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.6875rem;
+      color: #a69781;
+    }
+    .footer-socials {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .footer-social-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      color: #b7a58d;
+      text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+    }
+    .footer-social-btn:hover { color: #f2d8a0; background: #262019; }
+    @media (max-width: 640px) {
+      .footer-home { padding: 0 16px 20px; }
+      .footer-home-bar { flex-direction: column; text-align: center; }
+    }
+    .error-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+    .error-card {
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      padding: 36px 28px;
+      border-radius: 20px;
+      background: #1e1a15;
+      border: 1px solid #302820;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .error-code {
+      margin: 14px 0 8px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.1rem, 5vw, 2.75rem);
+      font-weight: 600;
+      line-height: 1.15;
+      color: #f7eedc;
+    }
+    .error-desc {
+      margin: 0 auto 24px;
+      max-width: 44ch;
+      font-size: 0.9375rem;
+      color: #b7a58d;
+    }
+    .error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
   `
 }
 
-function renderTopbar(includeGalleryButton = true): string {
+function renderTopbar(includeGalleryButton = true, maxWidth1520 = false): string {
+  const innerStyle = maxWidth1520 ? ' style="max-width:1520px;"' : ''
   return `
   <header class="topbar">
-    <div class="topbar-inner">
+    <div class="topbar-inner"${innerStyle}>
       <a class="brand" href="/">
         ${renderRikaLogoSvg('brand-logo')}
         <span class="brand-text">
@@ -386,11 +461,64 @@ function renderTopbar(includeGalleryButton = true): string {
         </span>
       </a>
       <nav class="nav-actions" aria-label="Üst Menü">
-        ${includeGalleryButton ? `<a class="btn" href="${GALLERY_PATH}">Tüm Örnekler (${SAMPLE_PRESETS.length})</a>` : ''}
+        ${includeGalleryButton ? `<a class="btn" href="${GALLERY_PATH}">Örnekler</a>` : ''}
         <a class="btn btn-primary" href="/">Atölyeyi Aç</a>
       </nav>
     </div>
   </header>`
+}
+
+function renderSocialLinks(): string {
+  return `
+      <div class="footer-socials">
+        <a href="https://www.instagram.com/rikapp.tr" target="_blank" rel="noopener noreferrer" title="Instagram — @rikapp.tr" aria-label="Instagram" class="footer-social-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+          </svg>
+        </a>
+        <a href="https://www.facebook.com/rikapp.tr/" target="_blank" rel="noopener noreferrer" title="Facebook — rikapp.tr" aria-label="Facebook" class="footer-social-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+          </svg>
+        </a>
+        <a href="https://pinterest.com/rikaapptr/" target="_blank" rel="noopener noreferrer" title="Pinterest — rikaapptr" aria-label="Pinterest" class="footer-social-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M8.5 20.5 11 11" />
+            <path d="M10.5 14.5c.8.9 2.1 1.4 3.4 1.1 2.2-.5 3.4-2.8 3.1-5.1-.4-2.7-2.8-4.5-5.6-4.2-3 .3-5 2.7-4.5 5.4.2 1 .8 1.9 1.6 2.3" />
+          </svg>
+        </a>
+        <a href="https://mustafagenc.com/iletisim" target="_blank" rel="noopener noreferrer" title="İletişim" aria-label="İletişim" class="footer-social-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="16" x="2" y="4" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+        </a>
+      </div>`
+}
+
+function renderCopyrightLine(): string {
+  return `
+      <span>
+        © 2026
+        <a href="https://mustafagenc.com" target="_blank" rel="noopener noreferrer" class="footer-link">Mustafa Genç</a>
+        · Tüm hakları saklıdır ·
+        <a href="/LICENSE.txt" target="_blank" rel="noopener noreferrer" title="PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir" class="footer-license">Lisans</a>
+      </span>`
+}
+
+function renderHomeStyleFooter(): string {
+  return `
+  <footer class="footer-home">
+    <div class="footer-home-bar">
+      ${renderSocialLinks()}
+      <div>
+        ${renderCopyrightLine()}
+      </div>
+    </div>
+  </footer>`
 }
 
 function renderFooter(): string {
@@ -401,19 +529,8 @@ function renderFooter(): string {
         Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
       </p>
       <div class="footer-meta">
-        <span>
-          © 2026
-          <a href="https://mustafagenc.com/" target="_blank" rel="noopener noreferrer" class="footer-link">Mustafa Genç</a>
-          · Tüm hakları saklıdır ·
-          <a href="/LICENSE.txt" target="_blank" rel="noopener noreferrer" class="footer-license">Lisans</a>
-        </span>
-        <span aria-hidden="true" style="color:#5d5142;">·</span>
-        <a href="https://mustafagenc.com/iletisim" target="_blank" rel="noopener noreferrer" title="İletişim" aria-label="İletişim" class="footer-mail">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="20" height="16" x="2" y="4" rx="2" />
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-          </svg>
-        </a>
+        ${renderSocialLinks()}
+        ${renderCopyrightLine()}
       </div>
     </div>
   </footer>`
@@ -1161,6 +1278,43 @@ function writeHtmlRoute(outDir: string, routePath: string, html: string): void {
   fs.writeFileSync(filePath, html, 'utf8')
 }
 
+export function renderNotFoundPageHtml(): string {
+  return `<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b1713" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sayfa Bulunamadı (404) | Rik&#39;a Hat Atölyesi</title>
+${FAVICON_HEAD_LINKS}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    ${getBaseStyles()}
+  </style>
+</head>
+<body>
+  ${renderTopbar(true, true)}
+  <main class="error-main">
+    <section class="error-card" aria-labelledby="error-heading">
+      <span class="pill">404 · Sayfa Bulunamadı</span>
+      <h1 id="error-heading" class="error-code">Aradığınız Sayfa Bulunamadı</h1>
+      <p class="error-desc">
+        Ulaşmaya çalıştığınız sayfa veya hat levhası kaldırılmış, bağlantısı değişmiş ya da hiç var olmamış olabilir.
+      </p>
+      <div class="error-actions">
+        <a class="btn btn-primary" href="/">Ana Sayfaya Dön</a>
+        <a class="btn" href="${GALLERY_PATH}">Örnek Levhaları İncele</a>
+      </div>
+    </section>
+  </main>
+  ${renderHomeStyleFooter()}
+</body>
+</html>`
+}
+
 export function generateSeoDistAssets(outDir: string): void {
   // Ana galeri sayfaları (/ornekler ve /ornekler/sayfa/2..N)
   const totalGalleryPages = Math.max(1, Math.ceil(SAMPLE_PRESETS.length / PAGE_SIZE))
@@ -1179,6 +1333,9 @@ export function generateSeoDistAssets(outDir: string): void {
   SAMPLE_PRESETS.forEach((preset, idx) => {
     writeHtmlRoute(outDir, `/ornek/${preset.id}`, renderPresetDetailHtml(preset, idx))
   })
+
+  // 404 hata sayfası (Vercel / statik sunucu fallback)
+  fs.writeFileSync(path.join(outDir, '404.html'), renderNotFoundPageHtml(), 'utf8')
 
   // sitemap.xml, robots.txt, llms.txt, llms-full.txt, .well-known/ard.json
   fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemapXml(), 'utf8')
