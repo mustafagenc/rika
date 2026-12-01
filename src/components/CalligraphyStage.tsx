@@ -9,6 +9,7 @@ import {
   type FrameStyleId,
   type PaperStyleId,
   getWatermarkSpec,
+  isDarkPaperStyle,
   renderPaperToCanvas,
   subscribePaperTextures,
 } from '../lib/paperTextures'
@@ -120,7 +121,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
               y={doc.height / 2}
               textAnchor="middle"
               fill={
-                paperStyle === 'ebru-gece' || paperStyle === 'zumrut-zer'
+                isDarkPaperStyle(paperStyle)
                   ? 'rgba(229,193,108,0.4)'
                   : 'rgba(90,70,45,0.45)'
               }

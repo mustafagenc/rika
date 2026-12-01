@@ -7,14 +7,19 @@ export type PaperStyleId =
   | 'eskitme-abadi'
   | 'zerefsan-fildisi'
   | 'keten-dokulu'
+  | 'nohudi-abadi'
   | 'ebru-hafif'
   | 'ebru-klasik'
   | 'ebru-gelgit'
   | 'ebru-tarakli'
   | 'ebru-gul'
   | 'ebru-bulbul'
+  | 'ebru-hatip'
+  | 'ebru-somaki'
+  | 'ebru-neftli'
   | 'zumrut-zer'
   | 'ebru-gece'
+  | 'bordo-zer'
   | 'seffaf'
 
 export interface PaperStyle {
@@ -76,6 +81,17 @@ export const PAPER_STYLES: PaperStyle[] = [
     secondaryColor: '#e2d8c5',
     borderColor: '#a6906a',
     recommendedInk: '#1c1917',
+    hasFrame: true,
+  },
+  {
+    id: 'nohudi-abadi',
+    name: 'Nohûdî Âbâdî',
+    subtitle: 'Mühre ile parlatılmış sıcak nohûdî sarı klasik hat kağıdı',
+    category: 'Klasik Kağıt',
+    baseColor: '#ecd2a2',
+    secondaryColor: '#d4b073',
+    borderColor: '#9b7236',
+    recommendedInk: '#19120b',
     hasFrame: true,
   },
   {
@@ -157,6 +173,45 @@ export const PAPER_STYLES: PaperStyle[] = [
     hasFrame: true,
   },
   {
+    id: 'ebru-hatip',
+    name: 'Hatip Ebrusu',
+    subtitle: 'Hafif zemin üzerine çarkıfelek, yürek ve halkalı hatip ebrusu',
+    category: 'Ebru Sanatı',
+    baseColor: '#f7f1e3',
+    secondaryColor: '#ebe0c9',
+    borderColor: '#9c7b4b',
+    recommendedInk: '#181310',
+    textureUrl: '/textures/ebru-hatip.webp',
+    defaultIntensity: 0.72,
+    hasFrame: true,
+  },
+  {
+    id: 'ebru-somaki',
+    name: 'Somakî Ebru',
+    subtitle: 'İnce taş damarlı ve kum serpmeli açık somakî mermer ebrusu',
+    category: 'Ebru Sanatı',
+    baseColor: '#f5eee0',
+    secondaryColor: '#e5d9c4',
+    borderColor: '#9a7b4f',
+    recommendedInk: '#171310',
+    textureUrl: '/textures/ebru-somaki.webp',
+    defaultIntensity: 0.9,
+    hasFrame: true,
+  },
+  {
+    id: 'ebru-neftli',
+    name: 'Neftli Battal Ebru',
+    subtitle: 'Neft serpmeli gözenekli ve narin ağ dokulu klasik neftli ebru',
+    category: 'Ebru Sanatı',
+    baseColor: '#f4ecde',
+    secondaryColor: '#e3d5be',
+    borderColor: '#947449',
+    recommendedInk: '#181310',
+    textureUrl: '/textures/ebru-neftli.webp',
+    defaultIntensity: 0.84,
+    hasFrame: true,
+  },
+  {
     id: 'zumrut-zer',
     name: 'Zümrüt & Zer Levha',
     subtitle: 'Koyu dergâh zümrüdü üzerine altın serpme (zer-endûd) klasik levha',
@@ -179,6 +234,18 @@ export const PAPER_STYLES: PaperStyle[] = [
     recommendedInk: '#e5c16c',
     textureUrl: '/textures/ebru-gece.webp',
     defaultIntensity: 1,
+    isDark: true,
+    hasFrame: true,
+  },
+  {
+    id: 'bordo-zer',
+    name: 'Lâl / Bordo & Zer',
+    subtitle: 'Derin Osmanlı lâli ve bordo hareli zemin üzerine altın varak serpmeli levha',
+    category: 'Koyu Levha',
+    baseColor: '#2d0f17',
+    secondaryColor: '#17060b',
+    borderColor: '#d1b062',
+    recommendedInk: '#e7c675',
     isDark: true,
     hasFrame: true,
   },
@@ -336,6 +403,10 @@ export function preloadAllPaperTextures(): void {
   }
 }
 
+export function isDarkPaperStyle(styleId: PaperStyleId): boolean {
+  return Boolean(PAPER_STYLES.find((p) => p.id === styleId)?.isDark)
+}
+
 export function getWatermarkSpec(
   width: number,
   height: number,
@@ -349,7 +420,7 @@ export function getWatermarkSpec(
   const fontSize = Math.max(13, Math.round(minDim * 0.0272 * 10) / 10)
   const x = Math.round(width / 2)
   const y = height - pad * 0.45
-  const isDark = styleId === 'ebru-gece' || styleId === 'zumrut-zer'
+  const isDark = isDarkPaperStyle(styleId)
 
   let color: string
   let opacity: number
@@ -1099,6 +1170,35 @@ export function renderPaperToCanvas(
       ctx.stroke()
     }
     ctx.restore()
+  } else if (styleId === 'nohudi-abadi') {
+    const grad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.45,
+      Math.min(width, height) * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.8
+    )
+    grad.addColorStop(0, '#f3dcad')
+    grad.addColorStop(0.62, '#e6c588')
+    grad.addColorStop(1, '#cea462')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, width, height)
+
+    drawLaidPaperFibers(ctx, width, height, rand, 0.06, true)
+
+    for (let i = 0; i < 16; i++) {
+      const cx = rand() * width
+      const cy = rand() * height
+      const r = (35 + rand() * 105) * scaleRef
+      const spot = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+      spot.addColorStop(0, 'rgba(166, 110, 36, 0.06)')
+      spot.addColorStop(1, 'rgba(166, 110, 36, 0)')
+      ctx.fillStyle = spot
+      ctx.beginPath()
+      ctx.arc(cx, cy, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
   } else if (styleId === 'zumrut-zer') {
     // Koyu Dergâh Zümrüdü & Altın Varak (Zer-efşân) Levha
     const grad = ctx.createRadialGradient(
@@ -1129,6 +1229,36 @@ export function renderPaperToCanvas(
     }
 
     drawGoldSprinkles(ctx, width, height, rand, 180, true, true)
+  } else if (styleId === 'bordo-zer') {
+    // Derin Lâl / Bordo & Altın Varak (Zer-efşân) Levha
+    const grad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.45,
+      Math.min(width, height) * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.82
+    )
+    grad.addColorStop(0, '#3a141e')
+    grad.addColorStop(0.62, '#240b12')
+    grad.addColorStop(1, '#120408')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, width, height)
+
+    // İnce koyu yakut hareler
+    for (let b = 0; b < 18; b++) {
+      ctx.beginPath()
+      const baseY = (b / 17) * height
+      ctx.moveTo(0, baseY)
+      for (let x = 0; x <= width; x += Math.max(6, width / 120)) {
+        ctx.lineTo(x, baseY + Math.sin((x / width) * Math.PI * 3 + b * 0.9) * 16 * scaleRef)
+      }
+      ctx.strokeStyle = b % 2 === 0 ? 'rgba(116, 36, 56, 0.18)' : 'rgba(212, 175, 83, 0.06)'
+      ctx.lineWidth = 14 * scaleRef
+      ctx.stroke()
+    }
+
+    drawGoldSprinkles(ctx, width, height, rand, 180, true, true)
   }
 
   // Tüm kağıtlara hafif doğal pamuk lifi mikro-dokusu uygula
@@ -1142,7 +1272,7 @@ export function renderPaperToCanvas(
 
   // Klasik Osmanlı Cetvel (Levha Çerçevesi & Köşebent) çizimi
   if (showFrame) {
-    const isDark = styleId === 'ebru-gece' || styleId === 'zumrut-zer'
+    const isDark = isDarkPaperStyle(styleId)
     const resolvedHex = frameColor || (isDark ? '#dab65c' : '#9a7432')
     drawTezhipFrame(ctx, width, height, frameStyle, resolvedHex, isDark)
   }
