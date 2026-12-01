@@ -540,6 +540,16 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
   const pageUrl = `${SITE_URL}/ornek/${preset.id}`
   const imageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
   const imageRelUrl = `${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
+  const pinImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-pin.webp`
+  const pinDescription = [
+    preset.reading && preset.reading.trim() !== preset.title.trim()
+      ? `${preset.title} — ${preset.reading}`
+      : preset.title,
+    preset.note,
+    "Rik'a Hat Atölyesi • #RikaHat #HatSanati #Osmanlica #Kaligrafi",
+  ]
+    .filter(Boolean)
+    .join('\n\n')
   const rikaScript = convertToRikaScript(preset.input, { mode: preset.mode, removeHarakat: false })
   const isArabic = preset.mode === 'direct-arabic'
   const categorySlug = slugifyCategory(preset.category)
@@ -771,7 +781,15 @@ ${FAVICON_HEAD_LINKS}
 
     <figure style="margin:0;">
       <div class="hero-img-wrap">
-        <img src="${escapeHtml(imageRelUrl)}" alt="${escapeHtml(preset.title)} — ${escapeHtml(preset.reading)} Rik'a Hat Levhası" width="1200" height="630" />
+        <img
+          src="${escapeHtml(imageRelUrl)}"
+          alt="${escapeHtml(preset.title)} — ${escapeHtml(preset.reading)} Rik'a Hat Levhası"
+          width="1200"
+          height="630"
+          data-pin-url="${escapeHtml(pageUrl)}"
+          data-pin-media="${escapeHtml(pinImageUrl)}"
+          data-pin-description="${escapeHtml(pinDescription)}"
+        />
       </div>
       <figcaption style="margin-top:8px;font-size:0.8125rem;color:#988872;text-align:center;">
         ${escapeHtml(preset.title)} — Aharlı kağıt üzerinde Klasik Rûmî tezhip çerçeveli Rik&#39;a hat levhası
@@ -810,7 +828,8 @@ ${FAVICON_HEAD_LINKS}
       <span class="share-strip-label">Paylaş:</span>
       <a
         class="btn btn-share btn-pinterest"
-        href="${escapeHtml(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(`${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-pin.webp`)}&description=${encodeURIComponent(`${preset.title} — ${preset.reading} | Rik'a Hat Atölyesi`)}`)}"
+        href="${escapeHtml(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(pinImageUrl)}&description=${encodeURIComponent(pinDescription)}`)}"
+        data-pin-copy="${escapeHtml(pinDescription)}"
         target="_blank"
         rel="noopener noreferrer"
       >Pinterest&#39;te Kaydet</a>
@@ -833,6 +852,7 @@ ${FAVICON_HEAD_LINKS}
         rel="noopener noreferrer"
       >Facebook</a>
       <button type="button" class="btn btn-share" data-copy-url="${escapeHtml(pageUrl)}">Bağlantıyı Kopyala</button>
+      <span id="pin-copy-hint" style="display:none;width:100%;font-size:0.75rem;color:#e9c983;margin-top:2px;">Açıklama panoya kopyalandı — Pinterest&#39;te açıklama alanına yapıştırabilirsiniz.</span>
     </div>
 
     <section class="card" style="margin-top:20px;" aria-label="Kullanım ve İndirme Seçenekleri">
@@ -869,16 +889,30 @@ ${FAVICON_HEAD_LINKS}
   <script>
     (function(){
       var btn=document.querySelector('[data-copy-url]');
-      if(!btn)return;
-      btn.addEventListener('click',function(){
-        var url=btn.getAttribute('data-copy-url');
-        if(!url||!navigator.clipboard||!navigator.clipboard.writeText)return;
-        var orig=btn.textContent;
-        navigator.clipboard.writeText(url).then(function(){
-          btn.textContent='Kopyalandı ✓';
-          setTimeout(function(){btn.textContent=orig;},1800);
+      if(btn){
+        btn.addEventListener('click',function(){
+          var url=btn.getAttribute('data-copy-url');
+          if(!url||!navigator.clipboard||!navigator.clipboard.writeText)return;
+          var orig=btn.textContent;
+          navigator.clipboard.writeText(url).then(function(){
+            btn.textContent='Kopyalandı ✓';
+            setTimeout(function(){btn.textContent=orig;},1800);
+          });
         });
-      });
+      }
+      var pinBtn=document.querySelector('[data-pin-copy]');
+      var pinHint=document.getElementById('pin-copy-hint');
+      if(pinBtn){
+        pinBtn.addEventListener('click',function(){
+          var desc=pinBtn.getAttribute('data-pin-copy');
+          if(!desc||!navigator.clipboard||!navigator.clipboard.writeText)return;
+          navigator.clipboard.writeText(desc).then(function(){
+            if(!pinHint)return;
+            pinHint.style.display='block';
+            setTimeout(function(){pinHint.style.display='none';},4500);
+          }).catch(function(){});
+        });
+      }
     })();
   </script>
 </body>
