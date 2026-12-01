@@ -9,7 +9,15 @@ import hbjs from 'harfbuzzjs/hbjs.js'
 
 export type RikaFontId = 'aref-regular' | 'aref-bold'
 export type TextAlignOption = 'center' | 'right' | 'left' | 'justify'
-export type CanvasPresetId = 'auto' | 'square-1x1' | 'post-4x5' | 'reels-9x16' | 'wide-16x9'
+export type CanvasPresetId =
+  | 'auto'
+  | 'square-1x1'
+  | 'post-4x5'
+  | 'reels-9x16'
+  | 'pinterest-2x3'
+  | 'facebook-post'
+  | 'facebook-cover'
+  | 'wide-16x9'
 
 export interface CanvasPresetMeta {
   id: CanvasPresetId
@@ -77,9 +85,9 @@ export const CANVAS_PRESETS: CanvasPresetMeta[] = [
   },
   {
     id: 'reels-9x16',
-    name: 'Reels / Story',
+    name: 'Reels / TikTok / Story',
     shortRatio: '9:16',
-    subtitle: 'Instagram Reels, Hikâye ve telefon duvar kağıdı (1080×1920)',
+    subtitle: 'TikTok, Instagram Reels, Hikâye ve telefon duvar kağıdı (1080×1920)',
     fixedWidth: 1080,
     fixedHeight: 1920,
     minWidth: 1080,
@@ -90,6 +98,54 @@ export const CANVAS_PRESETS: CanvasPresetMeta[] = [
     fontMultiplier: 1.25,
     pngScale: 2,
     fileSlug: '9x16-reels',
+  },
+  {
+    id: 'pinterest-2x3',
+    name: 'Pinterest Pin',
+    shortRatio: '2:3',
+    subtitle: 'Pinterest dikey pin ve dikey afiş levhası (1000×1500)',
+    fixedWidth: 1000,
+    fixedHeight: 1500,
+    minWidth: 1000,
+    minHeight: 1500,
+    maxLineWidth: 740,
+    paddingX: 130,
+    paddingY: 170,
+    fontMultiplier: 1.15,
+    pngScale: 2,
+    fileSlug: '2x3-pinterest',
+  },
+  {
+    id: 'facebook-post',
+    name: 'Facebook Gönderi',
+    shortRatio: '1.91:1',
+    subtitle: 'Facebook, LinkedIn ve X yatay paylaşım kartı (1200×630)',
+    fixedWidth: 1200,
+    fixedHeight: 630,
+    minWidth: 1200,
+    minHeight: 630,
+    maxLineWidth: 960,
+    paddingX: 120,
+    paddingY: 90,
+    fontMultiplier: 1.05,
+    pngScale: 2,
+    fileSlug: 'facebook-gonderi',
+  },
+  {
+    id: 'facebook-cover',
+    name: 'Facebook Kapak',
+    shortRatio: '2.63:1',
+    subtitle: 'Facebook sayfa ve profil kapak görseli (1640×624)',
+    fixedWidth: 1640,
+    fixedHeight: 624,
+    minWidth: 1640,
+    minHeight: 624,
+    maxLineWidth: 1320,
+    paddingX: 160,
+    paddingY: 96,
+    fontMultiplier: 1.12,
+    pngScale: 2,
+    fileSlug: 'facebook-kapak',
   },
   {
     id: 'wide-16x9',

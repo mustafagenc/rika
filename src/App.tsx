@@ -155,9 +155,13 @@ function getPresetShapeClass(id: CanvasPresetId): string {
     case 'square-1x1':
       return 'w-3 h-3'
     case 'post-4x5':
+    case 'pinterest-2x3':
       return 'w-2.5 h-3.5'
     case 'reels-9x16':
       return 'w-2 h-3.5'
+    case 'facebook-cover':
+      return 'w-4 h-2'
+    case 'facebook-post':
     case 'wide-16x9':
       return 'w-4 h-2.5'
     default:
@@ -899,7 +903,7 @@ export function App() {
                 <div
                   role="menu"
                   aria-label="Levha boyutu seçimi"
-                  className="absolute left-0 top-full mt-2 w-[min(calc(100vw-2.5rem),340px)] rounded-2xl bg-[#1b1713] border border-[#3a3026] shadow-2xl p-1.5 space-y-1"
+                  className="absolute left-0 top-full mt-2 w-[min(calc(100vw-2.5rem),350px)] max-h-[min(70vh,460px)] overflow-y-auto rounded-2xl bg-[#1b1713] border border-[#3a3026] shadow-2xl p-1.5 space-y-1"
                 >
                   {CANVAS_PRESETS.map((preset) => {
                     const active = canvasPreset === preset.id
