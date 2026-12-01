@@ -39,6 +39,14 @@ const SCHEMA_WEBSITE_REF = {
   name: RIKA_BRAND_NAME,
 }
 
+const FAVICON_HEAD_LINKS = [
+  '  <link rel="icon" href="/favicon.ico" sizes="48x48" />',
+  '  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />',
+  '  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />',
+  '  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+  '  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />',
+].join('\n')
+
 export interface CategoryMeta {
   name: PresetCategory
   slug: string
@@ -512,7 +520,7 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
   <meta name="twitter:title" content="${escapeHtml(preset.title)} — Rik'a Hat Levhası" />
   <meta name="twitter:description" content="${escapeHtml(clippedDesc)}" />
   <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+${FAVICON_HEAD_LINKS}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -802,7 +810,7 @@ export function renderGalleryPageHtml(
   <meta property="og:description" content="${escapeHtml(description)}" />
   <meta property="og:image" content="${escapeHtml(ogImageUrl)}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+${FAVICON_HEAD_LINKS}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
