@@ -23,6 +23,7 @@ export interface SamplePreset {
   title: string
   input: string
   mode: 'tr-to-ota' | 'direct-arabic'
+  reading: string
   note: string
 }
 
@@ -34,7 +35,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Salavat-ı Şerîfe (Türkçe Okunuş)',
     input: 'Allahumme salli ve sellim ala seyyidina muhammedin ve ala ali seyyidina muhammed',
     mode: 'tr-to-ota',
-    note: 'Allâhümme salli ve sellim alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed — Allah\'ım! Efendimiz Muhammed\'e ve Efendimiz Muhammed\'in âline salât ve selâm eyle.',
+    reading: 'Allâhümme salli ve sellim alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed',
+    note: 'Allah\'ım! Efendimiz Muhammed\'e ve Efendimiz Muhammed\'in âline salât ve selâm eyle.',
   },
   {
     id: 'besmele',
@@ -42,6 +44,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Besmele-i Şerîfe',
     input: 'بسم الله الرحمن الرحيم',
     mode: 'direct-arabic',
+    reading: 'Bismillâhirrahmânirrahîm',
     note: 'Rahmân ve Rahîm olan Allah\'ın adıyla.',
   },
   {
@@ -50,6 +53,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Rabbi Yessir Duası',
     input: 'رب يسر ولا تعسر رب تمم بالخير',
     mode: 'direct-arabic',
+    reading: 'Rabbi yessir ve lâ tüassir, Rabbi temmim bi\'l-hayr',
     note: 'Rabbim kolaylaştır, zorlaştırma; Rabbim hayırla tamamla.',
   },
   {
@@ -58,6 +62,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Kelime-i Tevhîd',
     input: 'لا إله إلا الله محمد رسول الله',
     mode: 'direct-arabic',
+    reading: 'Lâ ilâhe illallâh, Muhammedün Resûlullâh',
     note: 'Allah\'tan başka ilâh yoktur; Muhammed Allah\'ın elçisidir.',
   },
   {
@@ -66,6 +71,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hasbünallâhü ve Ni\'mel Vekîl',
     input: 'حسبنا الله ونعم الوكيل',
     mode: 'direct-arabic',
+    reading: 'Hasbünallâhü ve ni\'me\'l-vekîl',
     note: 'Allah bize yeter, O ne güzel vekîldir.',
   },
   {
@@ -74,6 +80,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Lâ Havle Velâ Kuvvete İllâ Billâh',
     input: 'لا حول ولا قوة إلا بالله العلي العظيم',
     mode: 'direct-arabic',
+    reading: 'Lâ havle ve lâ kuvvete illâ billâhi\'l-aliyyi\'l-azîm',
     note: 'Güç ve kuvvet ancak yüce ve büyük olan Allah\'ın yardımıyladır.',
   },
   {
@@ -82,6 +89,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Rabbenâ Âtinâ Duası',
     input: 'ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار',
     mode: 'direct-arabic',
+    reading: 'Rabbenâ âtinâ fi\'d-dünyâ haseneten ve fi\'l-âhireti haseneten ve kınâ azâbe\'n-nâr',
     note: 'Rabbimiz! Bize dünyada da iyilik ver, ahirette de iyilik ver ve bizi ateş azabından koru.',
   },
   {
@@ -90,6 +98,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hamdele',
     input: 'الحمد لله رب العالمين',
     mode: 'direct-arabic',
+    reading: 'Elhamdülillâhi Rabbi\'l-âlemîn',
     note: 'Hamd, âlemlerin Rabbi olan Allah\'a mahsustur.',
   },
   {
@@ -98,6 +107,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'İstiğfâr Duası',
     input: 'أستغفر الله العظيم وأتوب إليه',
     mode: 'direct-arabic',
+    reading: 'Estağfirullâhe\'l-azîm ve etûbü ileyh',
     note: 'Yüce Allah\'tan bağışlanma diler ve O\'na tövbe ederim.',
   },
   {
@@ -106,6 +116,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Sübhânallâhi ve Bihamdihî',
     input: 'سبحان الله وبحمده سبحان الله العظيم',
     mode: 'direct-arabic',
+    reading: 'Sübhânallâhi ve bihamdihî, sübhânallâhi\'l-azîm',
     note: 'Allah\'ı hamd ile tenzih ederim; yüce Allah bütün noksanlardan münezzehtir.',
   },
   {
@@ -114,6 +125,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Rabbi Zidnî İlmâ',
     input: 'رب زدني علما',
     mode: 'direct-arabic',
+    reading: 'Rabbi zidnî ilmâ',
     note: 'Rabbim, ilmimi artır.',
   },
   {
@@ -122,6 +134,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Şükür Duası (Neml 19)',
     input: 'رب أوزعني أن أشكر نعمتك',
     mode: 'direct-arabic',
+    reading: 'Rabbi evzi\'nî en eşküra ni\'metek',
     note: 'Rabbim! Bana verdiğin nimetlere şükretmeye beni muvaffak kıl.',
   },
   {
@@ -130,6 +143,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Salât-ı Ümmiyye',
     input: 'اللهم صل على محمد عبدك ورسولك النبي الأمي',
     mode: 'direct-arabic',
+    reading: 'Allâhümme salli alâ Muhammedin abdike ve resûlike\'n-nebiyyi\'l-ümmiyy',
     note: 'Allah\'ım! Kulun ve elçin olan ümmî nebî Muhammed\'e salât eyle.',
   },
   {
@@ -138,6 +152,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bereket Duası',
     input: 'اللهم بارك لنا فيما رزقتنا',
     mode: 'direct-arabic',
+    reading: 'Allâhümme bârik lenâ fîmâ razaktenâ',
     note: 'Allah\'ım! Bize verdiğin rızıkları bereketli kıl.',
   },
   {
@@ -146,6 +161,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yâ Hayyü Yâ Kayyûm',
     input: 'يا حي يا قيوم برحمتك أستغيث',
     mode: 'direct-arabic',
+    reading: 'Yâ Hayyü yâ Kayyûm, bi-rahmetike esteğîs',
     note: 'Ey daima diri olan ve her şeyi ayakta tutan Rabbim! Rahmetinle senden yardım dilerim.',
   },
   {
@@ -154,6 +170,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Af ve Âfiyet Duası',
     input: 'اللهم إني أسألك العفو والعافية',
     mode: 'direct-arabic',
+    reading: 'Allâhümme innî es\'elüke\'l-afve ve\'l-âfiyeh',
     note: 'Allah\'ım! Senden af ve âfiyet (sağlık ve esenlik) dilerim.',
   },
   {
@@ -162,6 +179,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hüsn-i Âkıbet Duası',
     input: 'اللهم أحسن عاقبتنا في الأمور كلها',
     mode: 'direct-arabic',
+    reading: 'Allâhümme ahsin âkıbetenâ fi\'l-umûri küllihâ',
     note: 'Allah\'ım! Bütün işlerimizde sonumuzu güzel eyle.',
   },
   {
@@ -170,6 +188,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Yûnus Duası (Enbiyâ 87)',
     input: 'لا إله إلا أنت سبحانك إني كنت من الظالمين',
     mode: 'direct-arabic',
+    reading: 'Lâ ilâhe illâ ente sübhâneke innî küntü mine\'z-zâlimîn',
     note: 'Senden başka ilâh yoktur; seni tenzih ederim. Doğrusu ben kendine zulmedenlerden oldum.',
   },
   {
@@ -178,6 +197,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hidâyet Üzere Sebat Duası',
     input: 'ربنا لا تزغ قلوبنا بعد إذ هديتنا',
     mode: 'direct-arabic',
+    reading: 'Rabbenâ lâ tüzığ kulûbenâ ba\'de iz hedeytenâ',
     note: 'Rabbimiz! Bizi doğru yola ilettikten sonra kalplerimizi eğriltme.',
   },
   {
@@ -186,6 +206,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Mûsâ Duası (Tâhâ 25–26)',
     input: 'رب اشرح لي صدري ويسر لي أمري',
     mode: 'direct-arabic',
+    reading: 'Rabbi\'şrah lî sadrî ve yessir lî emrî',
     note: 'Rabbim! Göğsümü genişlet ve işimi kolaylaştır.',
   },
   {
@@ -194,6 +215,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Zikir, Şükür ve İbadet Duası',
     input: 'اللهم أعني على ذكرك وشكرك وحسن عبادتك',
     mode: 'direct-arabic',
+    reading: 'Allâhümme einnî alâ zikrike ve şükrike ve hüsni ibâdetik',
     note: 'Allah\'ım! Seni anmakta, sana şükretmekte ve sana güzelce kulluk etmekte bana yardım eyle.',
   },
   {
@@ -202,6 +224,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Nikâh ve Aile Bereket Duası',
     input: 'اللهم بارك لهما وبارك عليهما واجمع بينهما في خير',
     mode: 'direct-arabic',
+    reading: 'Allâhümme bârik lehumâ ve bârik aleyhimâ vecma\' beynehumâ fî hayr',
     note: 'Allah\'ım! Her ikisini de mübarek kıl, üzerlerine bereket indir ve ikisini hayır üzere bir araya getir.',
   },
 
@@ -212,7 +235,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bu da geçer yâ Hû',
     input: 'Bu da geçer ya Hu',
     mode: 'tr-to-ota',
-    note: 'Bu da geçer yâ Hû.',
+    reading: 'Bu da geçer yâ Hû',
+    note: 'Sıkıntı ve sevinçlerin geçici olduğunu hatırlatan geleneksel Osmanlı dergâh levhası.',
   },
   {
     id: 'edeb-ya-hu',
@@ -220,7 +244,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Edeb Yâ Hû',
     input: 'ادب يا هو',
     mode: 'direct-arabic',
-    note: 'Edeb yâ Hû (Ey Allah\'ım, edep ile).',
+    reading: 'Edeb yâ Hû',
+    note: 'Ey Allah\'ım, edep ile (edebi gözetmeyi öğütleyen klasik tekke levhası).',
   },
   {
     id: 'hos-gor-ya-hu',
@@ -228,7 +253,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hoş gör yâ Hû',
     input: 'Hoş gör ya Hu',
     mode: 'tr-to-ota',
-    note: 'Hoş gör yâ Hû.',
+    reading: 'Hoş gör yâ Hû',
+    note: 'Müsamaha ve gönül genişliğini öğütleyen klasik levha ibaresi.',
   },
   {
     id: 'hic',
@@ -236,7 +262,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hiç (هيچ)',
     input: 'هيچ',
     mode: 'direct-arabic',
-    note: 'Hiç.',
+    reading: 'Hîç',
+    note: 'Tevazu ve dünyanın faniliğini simgeleyen klasik tek kelimelik levha.',
   },
   {
     id: 'tevekkeltu',
@@ -244,6 +271,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Tevekkeltü Alallah',
     input: 'توكلت على الله',
     mode: 'direct-arabic',
+    reading: 'Tevekkeltü alallâh',
     note: 'Allah\'a tevekkül ettim (O\'na güvenip dayandım).',
   },
   {
@@ -252,6 +280,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Mâşâallâhü Kân',
     input: 'ما شاء الله كان وما لم يشأ لم يكن',
     mode: 'direct-arabic',
+    reading: 'Mâşâallâhü kâne ve mâ lem yeşe\' lem yekün',
     note: 'Allah ne dilerse olur; dilemediği ise olmaz.',
   },
   {
@@ -260,7 +289,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Sabır ve Şükür Saadettir',
     input: 'Sabır ve şükür saadettir',
     mode: 'tr-to-ota',
-    note: 'Sabır ve şükür saadettir.',
+    reading: 'Sabır ve şükür saâdettir',
+    note: 'Sabır ve şükretmenin insanı gerçek mutluluğa ulaştırdığını ifade eden hikmet sözü.',
   },
   {
     id: 'masallah',
@@ -268,7 +298,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Mâşâallah',
     input: 'ما شاء الله',
     mode: 'direct-arabic',
-    note: 'Mâşâallah — Allah\'ın dilediği olur.',
+    reading: 'Mâşâallâh',
+    note: 'Allah\'ın dilediği olur (beğeni ve nazar duası).',
   },
   {
     id: 'masallah-tebarekallah',
@@ -276,6 +307,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Mâşâallah Tebârekallah',
     input: 'ما شاء الله تبارك الله',
     mode: 'direct-arabic',
+    reading: 'Mâşâallâhü tebârekallâh',
     note: 'Allah\'ın dilediği olur; Allah mübarek ve bereketli kılsın.',
   },
   {
@@ -284,6 +316,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Sübhânallah',
     input: 'سبحان الله',
     mode: 'direct-arabic',
+    reading: 'Sübhânallâh',
     note: 'Allah her türlü eksiklikten münezzehtir.',
   },
   {
@@ -292,6 +325,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Elhamdülillâh',
     input: 'الحمد لله',
     mode: 'direct-arabic',
+    reading: 'Elhamdülillâh',
     note: 'Hamd Allah\'a mahsustur.',
   },
   {
@@ -300,6 +334,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Allâhü Ekber',
     input: 'الله أكبر',
     mode: 'direct-arabic',
+    reading: 'Allâhü ekber',
     note: 'Allah en büyüktür.',
   },
   {
@@ -308,6 +343,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bismillâh',
     input: 'بسم الله',
     mode: 'direct-arabic',
+    reading: 'Bismillâh',
     note: 'Allah\'ın adıyla.',
   },
   {
@@ -316,6 +352,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yâ Mâlikel-Mülk',
     input: 'يا مالك الملك',
     mode: 'direct-arabic',
+    reading: 'Yâ Mâlike\'l-mülk',
     note: 'Ey mülkün gerçek sahibi.',
   },
   {
@@ -324,6 +361,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'El-Mülkü Lillâh',
     input: 'الملك لله',
     mode: 'direct-arabic',
+    reading: 'El-mülkü lillâh',
     note: 'Mülk (hükümranlık) Allah\'ındır.',
   },
   {
@@ -332,7 +370,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hüve\'l-Bâkî',
     input: 'هو الباقي',
     mode: 'direct-arabic',
-    note: 'Bâkî (sonsuz) olan yalnızca O\'dur.',
+    reading: 'Hüve\'l-Bâkî',
+    note: 'Bâkî (sonsuz ve kalıcı) olan yalnızca O\'dur.',
   },
   {
     id: 'allah-celle-celaluhu',
@@ -340,7 +379,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Allah Celle Celâlühû',
     input: 'الله جل جلاله',
     mode: 'direct-arabic',
-    note: 'Allah, şânı pek yücedir.',
+    reading: 'Allâhü celle celâlühû',
+    note: 'Allah, şânı ve azameti pek yücedir.',
   },
   {
     id: 'muhammed-resulullah',
@@ -348,6 +388,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Muhammedün Resûlullah',
     input: 'محمد رسول الله',
     mode: 'direct-arabic',
+    reading: 'Muhammedün Resûlullâh',
     note: 'Muhammed, Allah\'ın elçisidir.',
   },
   {
@@ -356,6 +397,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hâzâ Min Fadli Rabbî',
     input: 'هذا من فضل ربي',
     mode: 'direct-arabic',
+    reading: 'Hâzâ min fadli Rabbî',
     note: 'Bu, Rabbimin lütfundandır.',
   },
   {
@@ -364,6 +406,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Ve Mâ Tevfîkî İllâ Billâh',
     input: 'وما توفيقي إلا بالله',
     mode: 'direct-arabic',
+    reading: 'Ve mâ tevfîkî illâ billâh',
     note: 'Başarım ancak Allah\'ın yardımıyladır.',
   },
   {
@@ -372,6 +415,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'El-Kanâatü Kenzün Lâ Yefnâ',
     input: 'القناعة كنز لا يفنى',
     mode: 'direct-arabic',
+    reading: 'El-kanâatü kenzün lâ yefnâ',
     note: 'Kanaat, tükenmeyen bir hazinedir.',
   },
   {
@@ -380,7 +424,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Es-Sabru Miftâhu\'l-Ferec',
     input: 'الصبر مفتاح الفرج',
     mode: 'direct-arabic',
-    note: 'Sabır, ferahlığın anahtarıdır.',
+    reading: 'Es-sabru miftâhu\'l-ferec',
+    note: 'Sabır, ferahlığın ve kurtuluşun anahtarıdır.',
   },
   {
     id: 'el-edebu-hayrun',
@@ -388,6 +433,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'El-Edebü Hayru Mîrâs',
     input: 'الأدب خير ميراث',
     mode: 'direct-arabic',
+    reading: 'El-edebü hayru mîrâs',
     note: 'Edep, en hayırlı mirastır.',
   },
   {
@@ -396,6 +442,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hayru\'n-Nâs',
     input: 'خير الناس أنفعهم للناس',
     mode: 'direct-arabic',
+    reading: 'Hayru\'n-nâsi enfeuhüm li\'n-nâs',
     note: 'İnsanların en hayırlısı, insanlara en faydalı olanıdır.',
   },
 
@@ -406,6 +453,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'İnşirah Sûresi 5–6. Âyetler',
     input: 'فإن مع العسر يسرا\nإن مع العسر يسرا',
     mode: 'direct-arabic',
+    reading: 'Fe-inne me\'a\'l-usri yüsrâ / İnne me\'a\'l-usri yüsrâ',
     note: 'Şüphesiz her güçlükle beraber bir kolaylık vardır. Gerçekten her güçlükle beraber bir kolaylık vardır.',
   },
   {
@@ -414,6 +462,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Ra\'d Sûresi 28. Âyet',
     input: 'ألا بذكر الله تطمئن القلوب',
     mode: 'direct-arabic',
+    reading: 'Elâ bi-zikrillâhi tatmainnü\'l-kulûb',
     note: 'Bilesiniz ki kalpler ancak Allah\'ı anmakla huzur bulur.',
   },
   {
@@ -422,6 +471,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bakara Sûresi 153. Âyet',
     input: 'إن الله مع الصابرين',
     mode: 'direct-arabic',
+    reading: 'İnnallâhe me\'a\'s-sâbirîn',
     note: 'Şüphesiz Allah sabredenlerle beraberdir.',
   },
   {
@@ -430,6 +480,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîs-i Şerîf — Ameller Niyetlere Göredir',
     input: 'إنما الأعمال بالنيات',
     mode: 'direct-arabic',
+    reading: 'İnnemâ\'l-a\'mâlü bi\'n-niyyât',
     note: 'Ameller ancak niyetlere göredir.',
   },
   {
@@ -438,6 +489,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîs-i Şerîf — Kolaylaştırınız',
     input: 'يسروا ولا تعسروا وبشروا ولا تنفروا',
     mode: 'direct-arabic',
+    reading: 'Yessirû ve lâ tüassirû ve beşşirû ve lâ tüneffirû',
     note: 'Kolaylaştırınız, zorlaştırmayınız; müjdeleyiniz, nefret ettirmeyiniz.',
   },
   {
@@ -446,6 +498,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîs-i Şerîf — Güzel Söz Sadakadır',
     input: 'الكلمة الطيبة صدقة',
     mode: 'direct-arabic',
+    reading: 'El-kelimetü\'t-tayyibetü sadakah',
     note: 'Güzel söz sadakadır.',
   },
   {
@@ -454,6 +507,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'El-İlmü Nûrun',
     input: 'العلم نور والجهل ظلام',
     mode: 'direct-arabic',
+    reading: 'El-ilmü nûrun ve\'l-cehlü zalâm',
     note: 'İlim aydınlıktır, cehalet karanlıktır.',
   },
   {
@@ -462,6 +516,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Fâtiha Sûresi 5. Âyet',
     input: 'إياك نعبد وإياك نستعين',
     mode: 'direct-arabic',
+    reading: 'İyyâke na\'büdü ve iyyâke nesteîn',
     note: 'Yalnız sana ibadet eder ve yalnız senden yardım dileriz.',
   },
   {
@@ -470,6 +525,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bakara Sûresi 286. Âyet',
     input: 'لا يكلف الله نفسا إلا وسعها',
     mode: 'direct-arabic',
+    reading: 'Lâ yükellifullâhü nefsen illâ vüs\'ahâ',
     note: 'Allah, bir kimseyi ancak gücünün yettiği şeyle yükümlü kılar.',
   },
   {
@@ -478,6 +534,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Âl-i İmrân Sûresi 139. Âyet',
     input: 'ولا تهنوا ولا تحزنوا وأنتم الأعلون',
     mode: 'direct-arabic',
+    reading: 'Ve lâ tehinû ve lâ tahzenû ve entümü\'l-a\'levn',
     note: 'Gevşemeyin, hüzünlenmeyin; eğer inanıyorsanız üstün olan sizsiniz.',
   },
   {
@@ -486,6 +543,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Âl-i İmrân Sûresi 159. Âyet',
     input: 'فإذا عزمت فتوكل على الله',
     mode: 'direct-arabic',
+    reading: 'Fe-izâ azemte fe-tevekkel alallâh',
     note: 'Bir kere de karar verip azmettin mi artık Allah\'a tevekkül et.',
   },
   {
@@ -494,6 +552,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Enfâl Sûresi 46. Âyet',
     input: 'واصبروا إن الله مع الصابرين',
     mode: 'direct-arabic',
+    reading: 'Vasbirû innallâhe me\'a\'s-sâbirîn',
     note: 'Sabredin; şüphesiz Allah sabredenlerle beraberdir.',
   },
   {
@@ -502,6 +561,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hûd Sûresi 56. Âyet',
     input: 'إني توكلت على الله ربي وربكم',
     mode: 'direct-arabic',
+    reading: 'İnnî tevekkeltü alallâhi Rabbî ve Rabbiküm',
     note: 'Ben benim de Rabbim, sizin de Rabbiniz olan Allah\'a dayandım.',
   },
   {
@@ -510,6 +570,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'İbrâhîm Sûresi 7. Âyet',
     input: 'لئن شكرتم لأزيدنكم',
     mode: 'direct-arabic',
+    reading: 'Le-in şekertüm le-ezîdenneküm',
     note: 'Eğer şükrederseniz elbette size nimetimi artırırım.',
   },
   {
@@ -518,6 +579,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Nahl Sûresi 90. Âyet',
     input: 'إن الله يأمر بالعدل والإحسان',
     mode: 'direct-arabic',
+    reading: 'İnnallâhe ye\'mürü bi\'l-adli ve\'l-ihsân',
     note: 'Şüphesiz Allah adaleti ve iyilik yapmayı emreder.',
   },
   {
@@ -526,6 +588,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'İsrâ Sûresi 80. Âyet',
     input: 'وقل رب أدخلني مدخل صدق',
     mode: 'direct-arabic',
+    reading: 'Ve kul Rabbi edhılnî müdhale sıdk',
     note: 'Ve de ki: Rabbim! Beni gireceğim yere doğrulukla girdir.',
   },
   {
@@ -534,6 +597,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Ankebût Sûresi 69. Âyet',
     input: 'والذين جاهدوا فينا لنهدينهم سبلنا',
     mode: 'direct-arabic',
+    reading: 'Vellezîne câhedû fînâ le-nehdiyennehüm sübülenâ',
     note: 'Bizim uğrumuzda çaba gösterenleri elbette yollarımıza iletiriz.',
   },
   {
@@ -542,6 +606,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Zümer Sûresi 53. Âyet',
     input: 'لا تقنطوا من رحمة الله',
     mode: 'direct-arabic',
+    reading: 'Lâ taknetû min rahmetillâh',
     note: 'Allah\'ın rahmetinden ümit kesmeyin.',
   },
   {
@@ -550,6 +615,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîd Sûresi 4. Âyet',
     input: 'وهو معكم أين ما كنتم',
     mode: 'direct-arabic',
+    reading: 'Ve hüve meaküm eyne mâ küntüm',
     note: 'Nerede olursanız olun O sizinle beraberdir.',
   },
   {
@@ -558,6 +624,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Talâk Sûresi 3. Âyet',
     input: 'ومن يتوكل على الله فهو حسبه',
     mode: 'direct-arabic',
+    reading: 'Ve men yetevekkel alallâhi fe-hüve hasbüh',
     note: 'Kim Allah\'a tevekkül ederse O ona yeter.',
   },
   {
@@ -566,6 +633,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Kalem Sûresi 4. Âyet',
     input: 'وإنك لعلى خلق عظيم',
     mode: 'direct-arabic',
+    reading: 'Ve inneke le-alâ hulukın azîm',
     note: 'Şüphesiz sen yüce bir ahlâk üzeresin.',
   },
   {
@@ -574,6 +642,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîs-i Şerîf — Merhamet',
     input: 'من لا يرحم لا يرحم',
     mode: 'direct-arabic',
+    reading: 'Men lâ yerham lâ yürham',
     note: 'Merhamet etmeyene merhamet olunmaz.',
   },
   {
@@ -582,6 +651,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîs-i Şerîf — Tebessüm Sadakadır',
     input: 'تبسمك في وجه أخيك صدقة',
     mode: 'direct-arabic',
+    reading: 'Tebessümüke fî vechi ehîke sadakah',
     note: 'Kardeşinin yüzüne gülümsemen sadakadır.',
   },
   {
@@ -590,6 +660,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hadîs-i Şerîf — Hayâ İmandandır',
     input: 'الحياء من الإيمان',
     mode: 'direct-arabic',
+    reading: 'El-hayâü mine\'l-îmân',
     note: 'Hayâ imandandır.',
   },
 
@@ -600,7 +671,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — İlim İlim Bilmektir',
     input: 'İlim ilim bilmektir\nİlim kendin bilmektir',
     mode: 'tr-to-ota',
-    note: 'İlim ilim bilmektir, ilim kendin bilmektir. (Yunus Emre)',
+    reading: 'İlim ilim bilmektir / İlim kendin bilmektir',
+    note: 'Gerçek ilim insanın kendini bilmesidir. (Yunus Emre)',
   },
   {
     id: 'yunus-sevelim',
@@ -608,7 +680,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — Sevelim Sevilelim',
     input: 'Gelin tanış olalım, işi kolay kılalım\nSevelim sevilelim, dünya kimseye kalmaz',
     mode: 'tr-to-ota',
-    note: 'Gelin tanış olalım, işi kolay kılalım; sevelim sevilelim, dünya kimseye kalmaz. (Yunus Emre)',
+    reading: 'Gelin tanış olalım, işi kolay kılalım / Sevelim sevilelim, dünya kimseye kalmaz',
+    note: 'İnsanları tanımaya, sevgiye ve kardeşliğe çağıran Yunus Emre beyti.',
   },
   {
     id: 'fuzuli-ask',
@@ -616,7 +689,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Fuzûlî — Aşk İmiş Her Ne Var Âlemde',
     input: 'Aşk imiş her ne var alemde\nİlim bir kıyl ü kal imiş ancak',
     mode: 'tr-to-ota',
-    note: 'Aşk imiş her ne var âlemde; ilim bir kıyl ü kâl imiş ancak. (Fuzûlî)',
+    reading: 'Aşk imiş her ne var âlemde / İlim bir kıyl ü kâl imiş ancak',
+    note: 'Dünyada ne varsa aşkmış; aşksız ilim ise ancak dedikodudan (kuru sözden) ibaretmiş. (Fuzûlî)',
   },
   {
     id: 'seyh-galib',
@@ -624,7 +698,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Şeyh Gâlib — Hoşça Bak Zâtına',
     input: 'Hoşça bak zatına kim zübde-i alemsin sen',
     mode: 'tr-to-ota',
-    note: 'Hoşça bak zâtına kim zübde-i âlemsin sen (Kendine hoşça bak ki âlemin özü sensin — Şeyh Gâlib).',
+    reading: 'Hoşça bak zâtına kim zübde-i âlemsin sen',
+    note: 'Kendine değer verip güzel bak; çünkü sen âlemin özü ve göz bebeğisin. (Şeyh Gâlib)',
   },
   {
     id: 'baki-hos-sada',
@@ -632,7 +707,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bâkî — Bir Hoş Sadâ',
     input: 'Baki kalan bu kubbede bir hoş sada imiş',
     mode: 'tr-to-ota',
-    note: 'Bâkî kalan bu kubbede bir hoş sadâ imiş. (Bâkî)',
+    reading: 'Bâkî kalan bu kubbede bir hoş sadâ imiş',
+    note: 'Bu gök kubbede geride kalıcı olan yalnızca güzel bir ses ve iyi bir iz imiş. (Bâkî)',
   },
   {
     id: 'mevlana-gel',
@@ -640,7 +716,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Mevlânâ — Ne Olursan Ol Yine Gel',
     input: 'Ne olursan ol yine gel',
     mode: 'tr-to-ota',
-    note: 'Ne olursan ol yine gel. (Hz. Mevlânâ)',
+    reading: 'Ne olursan ol yine gel',
+    note: 'Ümitsizliğe düşmeden tövbe ve ümit kapısına yönelmeyi anlatan veciz söz. (Hz. Mevlânâ)',
   },
   {
     id: 'yunus-yaratilan',
@@ -648,7 +725,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — Yaratılanı Hoş Gör',
     input: 'Yaratılanı hoş gör\nYaratandan ötürü',
     mode: 'tr-to-ota',
-    note: 'Yaratılanı hoş gör, Yaratandan ötürü. (Yunus Emre)',
+    reading: 'Yaratılanı hoş gör / Yaratandan ötürü',
+    note: 'Her varlığa, onu yaratan Allah\'ın hatırı için sevgi ve hoşgörüyle yaklaş. (Yunus Emre)',
   },
   {
     id: 'yunus-gonul',
@@ -656,7 +734,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — Bir Kez Gönül Yıktın İse',
     input: 'Bir kez gönül yıktın ise\nBu kıldığın namaz değil',
     mode: 'tr-to-ota',
-    note: 'Bir kez gönül yıktın ise, bu kıldığın namaz değil. (Yunus Emre)',
+    reading: 'Bir kez gönül yıktın ise / Bu kıldığın namaz değil',
+    note: 'Kalp kırmanın ibadetin ruhunu zedelediğini hatırlatan Yunus Emre dizesi.',
   },
   {
     id: 'yunus-ask-gelince',
@@ -664,7 +743,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — Aşk Gelince',
     input: 'Aşk gelince cümle eksikler biter',
     mode: 'tr-to-ota',
-    note: 'Aşk gelince cümle eksikler biter. (Yunus Emre)',
+    reading: 'Aşk gelince cümle eksikler biter',
+    note: 'İlâhî aşk kalbe yerleştiğinde bütün noksanlıklar tamamlanır. (Yunus Emre)',
   },
   {
     id: 'yunus-benden-iceri',
@@ -672,7 +752,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — Benden İçeri',
     input: 'Beni bende demen bende değilim\nBir ben vardır bende benden içeri',
     mode: 'tr-to-ota',
-    note: 'Beni bende demen, bende değilim; bir ben vardır bende, benden içeri. (Yunus Emre)',
+    reading: 'Beni bende demen, bende değilim / Bir ben vardır bende, benden içeri',
+    note: 'Beni dış görünüşümde aramayın; içimde benden daha derin bir öz vardır. (Yunus Emre)',
   },
   {
     id: 'yunus-soz-ola',
@@ -680,7 +761,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Yunus Emre — Söz Ola Kese Savaşı',
     input: 'Söz ola kese savaşı\nSöz ola kestire başı',
     mode: 'tr-to-ota',
-    note: 'Söz ola kese savaşı, söz ola kestire başı. (Yunus Emre)',
+    reading: 'Söz ola kese savaşı / Söz ola kestire başı',
+    note: 'Yerinde söylenen söz savaşı durdurur; ölçüsüz söz ise felakete yol açar. (Yunus Emre)',
   },
   {
     id: 'mevlana-kalp-deniz',
@@ -688,7 +770,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Mevlânâ — Kalp Denizdir',
     input: 'Kalp denizdir, dil de kıyı\nDenizde ne varsa kıyıya o vurur',
     mode: 'tr-to-ota',
-    note: 'Kalp denizdir, dil de kıyı; denizde ne varsa kıyıya o vurur. (Hz. Mevlânâ)',
+    reading: 'Kalp denizdir, dil de kıyı / Denizde ne varsa kıyıya o vurur',
+    note: 'İnsanın dilinden dökülen sözler, kalbinde taşıdıklarının yansımasıdır. (Hz. Mevlânâ)',
   },
   {
     id: 'mevlana-yeni-seyler',
@@ -696,7 +779,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Mevlânâ — Şimdi Yeni Şeyler',
     input: 'Dünle beraber gitti cancağızım\nŞimdi yeni şeyler söylemek lazım',
     mode: 'tr-to-ota',
-    note: 'Dünle beraber gitti cancağızım; şimdi yeni şeyler söylemek lâzım. (Hz. Mevlânâ)',
+    reading: 'Dünle beraber gitti cancağızım / Şimdi yeni şeyler söylemek lâzım',
+    note: 'Geçmiş geride kaldı; artık yeni bir söz ve taze bir başlangıç zamanıdır. (Hz. Mevlânâ)',
   },
   {
     id: 'mevlana-umit',
@@ -704,7 +788,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Mevlânâ — Ümitsizliğin Ardında',
     input: 'Ümitsizliğin ardında nice ümitler vardır\nKaranlığın ardında nice güneşler vardır',
     mode: 'tr-to-ota',
-    note: 'Ümitsizliğin ardında nice ümitler vardır; karanlığın ardında nice güneşler vardır. (Hz. Mevlânâ)',
+    reading: 'Ümitsizliğin ardında nice ümitler vardır / Karanlığın ardında nice güneşler vardır',
+    note: 'En zor ve karanlık anların ardında bile nice umutlar ve aydınlıklar gizlidir. (Hz. Mevlânâ)',
   },
   {
     id: 'mevlana-hamdim',
@@ -712,7 +797,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hz. Mevlânâ — Hamdım Piştim Yandım',
     input: 'Hamdım, piştim, yandım',
     mode: 'tr-to-ota',
-    note: 'Hamdım, piştim, yandım. (Hz. Mevlânâ)',
+    reading: 'Hamdım, piştim, yandım',
+    note: 'İnsanın manevî olgunlaşma yolculuğunu özetleyen üç kelime. (Hz. Mevlânâ)',
   },
   {
     id: 'nabi-edeb',
@@ -720,7 +806,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Nâbî — Edeb Bir Tâc İmiş',
     input: 'Edeb bir tac imiş nur-ı Hudadan\nGiy ol tacı emin ol her beladan',
     mode: 'tr-to-ota',
-    note: 'Edeb bir tâc imiş nûr-ı Hudâ\'dan; giy ol tâcı, emîn ol her belâdan.',
+    reading: 'Edeb bir tâc imiş nûr-ı Hudâ\'dan / Giy ol tâcı, emîn ol her belâdan',
+    note: 'Edep, Allah\'ın nurundan bir taçtır; o tacı başına tak da her türlü belâdan güvende ol.',
   },
   {
     id: 'haci-bektas-incitme',
@@ -728,7 +815,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hacı Bektaş-ı Velî — İncinsen de İncitme',
     input: 'İncinsen de incitme',
     mode: 'tr-to-ota',
-    note: 'İncinsen de incitme. (Hacı Bektaş-ı Velî)',
+    reading: 'İncinsen de incitme',
+    note: 'Kendin kırılsan bile kimsenin kalbini kırma. (Hacı Bektaş-ı Velî)',
   },
   {
     id: 'haci-bektas-arayan',
@@ -736,7 +824,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hacı Bektaş-ı Velî — Kendinde Ara',
     input: 'Her ne arar isen kendinde ara',
     mode: 'tr-to-ota',
-    note: 'Her ne arar isen kendinde ara. (Hacı Bektaş-ı Velî)',
+    reading: 'Her ne arar isen kendinde ara',
+    note: 'Hakikati dışarıda değil, kendi gönül dünyanda ara. (Hacı Bektaş-ı Velî)',
   },
   {
     id: 'nesimi-iki-cihan',
@@ -744,7 +833,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Nesîmî — Bende Sığar İki Cihan',
     input: 'Bende sığar iki cihan\nBen bu cihana sığmazam',
     mode: 'tr-to-ota',
-    note: 'Bende sığar iki cihan, ben bu cihana sığmazam. (Nesîmî)',
+    reading: 'Bende sığar iki cihân / Ben bu cihâna sığmazam',
+    note: 'Gönlüme iki cihan sığar da ben şu dar dünyaya sığmam. (Nesîmî)',
   },
   {
     id: 'gonul-kirmak',
@@ -752,7 +842,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Gönül Kırmak Kâbe Yıkmaktır',
     input: 'Gönül kırmak Kabe yıkmak gibidir',
     mode: 'tr-to-ota',
-    note: 'Gönül kırmak Kâbe yıkmak gibidir.',
+    reading: 'Gönül kırmak Kâbe yıkmak gibidir',
+    note: 'İnsan kalbinin Allah katındaki kıymetini anlatan tasavvufî söz.',
   },
   {
     id: 'fuzuli-canan',
@@ -760,7 +851,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Fuzûlî — Canı Kim Canânı İçin Sevse',
     input: 'Canı kim cananı için sevse cananın sever',
     mode: 'tr-to-ota',
-    note: 'Canı kim cânânı için sevse cânânın sever. (Fuzûlî)',
+    reading: 'Cânı kim cânânı için sevse cânânın sever',
+    note: 'Canını sevgilisi için seven kimse, gerçekte sevgilisini sevmiş olur. (Fuzûlî)',
   },
   {
     id: 'edeb-ya-allah',
@@ -768,7 +860,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Âşık Olanın Gözü Gönlüdür',
     input: 'Göz ile bakma, gönül ile gör',
     mode: 'tr-to-ota',
-    note: 'Göz ile bakma, gönül ile gör.',
+    reading: 'Göz ile bakma, gönül ile gör',
+    note: 'Yalnızca dış görünüşe değil, basiret ve kalp gözüyle bakmayı öğütleyen söz.',
   },
 
   // Osmanlıca Edebi (22)
@@ -778,7 +871,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Gönülden Gönüle Yol Vardır',
     input: 'Gönülden gönüle yol vardır,\nsana selam olsun dost.',
     mode: 'tr-to-ota',
-    note: 'Gönülden gönüle yol vardır, sana selâm olsun dost.',
+    reading: 'Gönülden gönüle yol vardır, sana selâm olsun dost.',
+    note: 'Sağır kef (ڭ) harfinin Rik\'a hattındaki yazılışını gösteren dostluk selâmı.',
   },
   {
     id: 'istanbul-hat',
@@ -786,7 +880,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'İstanbul & Hüsn-i Hat',
     input: 'İstanbulda güzel bir sabah,\nkalem ve kağıt ile meşk.',
     mode: 'tr-to-ota',
-    note: 'İstanbul\'da güzel bir sabah, kalem ve kâğıt ile meşk.',
+    reading: 'İstanbul\'da güzel bir sabah, kalem ve kâğıt ile meşk.',
+    note: 'Şehir ve hat sanatı kelimelerinin klasik Osmanlıca imlâsıyla yazılmış meşk metni.',
   },
   {
     id: 'hayirli-gunler',
@@ -794,7 +889,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hayırlı ve Bereketli Günler',
     input: 'Hayırlı, huzurlu ve bereketli günler olsun.',
     mode: 'tr-to-ota',
-    note: 'Hayırlı, huzurlu ve bereketli günler olsun.',
+    reading: 'Hayırlı, huzurlu ve bereketli günler olsun.',
+    note: 'Günlük tebrik ve iyi dilek cümlesi.',
   },
   {
     id: 'dostluk-vefa',
@@ -802,7 +898,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Hakiki Dost & Vefa',
     input: 'Hakiki dost, gönülden seven ve vefa gösterendir.',
     mode: 'tr-to-ota',
-    note: 'Hakiki dost, gönülden seven ve vefa gösterendir.',
+    reading: 'Hakîkî dost, gönülden seven ve vefâ gösterendir.',
+    note: 'Gerçek dostluğun samimiyet ve vefa ile ölçüldüğünü anlatan cümle.',
   },
   {
     id: 'sabir-meyvesi',
@@ -810,7 +907,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Sabır Acıdır Meyvesi Tatlıdır',
     input: 'Sabır acıdır fakat meyvesi tatlıdır.',
     mode: 'tr-to-ota',
-    note: 'Sabır acıdır fakat meyvesi tatlıdır.',
+    reading: 'Sabır acıdır fakat meyvesi tatlıdır.',
+    note: 'Sabretmenin başlangıçta zor ama sonunda güzel sonuçlar doğurduğunu anlatan atasözü.',
   },
   {
     id: 'iyilik-denize-at',
@@ -818,7 +916,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'İyilik Et Denize At',
     input: 'İyilik et denize at, balık bilmezse Halik bilir.',
     mode: 'tr-to-ota',
-    note: 'İyilik et denize at, balık bilmezse Hâlık bilir.',
+    reading: 'İyilik et denize at, balık bilmezse Hâlık bilir.',
+    note: 'Karşılık beklemeden yapılan iyiliği insan bilmese bile Yaradan\'ın bildiğini anlatan atasözü.',
   },
   {
     id: 'tatli-dil',
@@ -826,7 +925,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Tatlı Dil',
     input: 'Tatlı dil yılanı deliğinden çıkarır.',
     mode: 'tr-to-ota',
-    note: 'Tatlı dil yılanı deliğinden çıkarır.',
+    reading: 'Tatlı dil yılanı deliğinden çıkarır.',
+    note: 'Güler yüz ve güzel sözün en inatçı kimseleri bile yumuşatacağını anlatan atasözü.',
   },
   {
     id: 'marifet-iltifat',
@@ -834,7 +934,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Mârifet İltifâta Tâbidir',
     input: 'Marifet iltifata tabidir.',
     mode: 'tr-to-ota',
-    note: 'Mârifet iltifâta tâbidir.',
+    reading: 'Mârifet iltifâta tâbidir.',
+    note: 'Hüner ve sanat takdir edilip değer gördükçe gelişir.',
   },
   {
     id: 'usul-esastan',
@@ -842,7 +943,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Usûl Esastan Mukaddemdir',
     input: 'Usul esastan mukaddemdir.',
     mode: 'tr-to-ota',
-    note: 'Usûl esastan mukaddemdir (Yöntem esastan önce gelir).',
+    reading: 'Usûl esastan mukaddemdir.',
+    note: 'Bir işte yöntem ve izlenen yol, işin aslından önce gelir.',
   },
   {
     id: 'kem-alat',
@@ -850,7 +952,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Kem Âlât ile Kemâlât Olmaz',
     input: 'Kem alat ile kemalat olmaz.',
     mode: 'tr-to-ota',
-    note: 'Kem âlât ile kemâlât olmaz (Kötü araçlarla mükemmellik elde edilmez).',
+    reading: 'Kem âlât ile kemâlât olmaz.',
+    note: 'Kötü ve yetersiz araçlarla mükemmellik ve olgunluk elde edilmez.',
   },
   {
     id: 'vakit-nakittir',
@@ -858,7 +961,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Vakit Nakittir',
     input: 'Vakit nakittir, kıymetini bil.',
     mode: 'tr-to-ota',
-    note: 'Vakit nakittir, kıymetini bil.',
+    reading: 'Vakit nakittir, kıymetini bil.',
+    note: 'Zamanın değerini bilip boşa harcamamayı öğütleyen vecize.',
   },
   {
     id: 'guzel-goren',
@@ -866,7 +970,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Güzel Gören Güzel Düşünür',
     input: 'Güzel gören güzel düşünür,\ngüzel düşünen hayatından lezzet alır.',
     mode: 'tr-to-ota',
-    note: 'Güzel gören güzel düşünür, güzel düşünen hayatından lezzet alır.',
+    reading: 'Güzel gören güzel düşünür / Güzel düşünen hayatından lezzet alır.',
+    note: 'Olaylara güzel bakan kimse güzel düşünür ve hayatından tat alır.',
   },
   {
     id: 'gonul-ferman',
@@ -874,7 +979,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Gönül Ferman Dinlemez',
     input: 'Gönül ferman dinlemez.',
     mode: 'tr-to-ota',
-    note: 'Gönül ferman dinlemez.',
+    reading: 'Gönül ferman dinlemez.',
+    note: 'Kalbin sevgisine ve hislerine emirle söz geçirilemeyeceğini anlatan deyim.',
   },
   {
     id: 'bir-el-iki-el',
@@ -882,7 +988,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bir Elin Nesi Var',
     input: 'Bir elin nesi var, iki elin sesi var.',
     mode: 'tr-to-ota',
-    note: 'Bir elin nesi var, iki elin sesi var.',
+    reading: 'Bir elin nesi var, iki elin sesi var.',
+    note: 'Dayanışma ve iş birliğinin gücünü anlatan atasözü.',
   },
   {
     id: 'damlaya-damlaya',
@@ -890,7 +997,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Damlaya Damlaya Göl Olur',
     input: 'Damlaya damlaya göl olur.',
     mode: 'tr-to-ota',
-    note: 'Damlaya damlaya göl olur.',
+    reading: 'Damlaya damlaya göl olur.',
+    note: 'Küçük birikimler zamanla büyük sonuçlar doğurur.',
   },
   {
     id: 'akil-yasta-degil',
@@ -898,7 +1006,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Akıl Yaşta Değil Baştadır',
     input: 'Akıl yaşta değil baştadır.',
     mode: 'tr-to-ota',
-    note: 'Akıl yaşta değil baştadır.',
+    reading: 'Akıl yaşta değil baştadır.',
+    note: 'Bilgelik ve anlayışın yaşla değil akıl ve idrakle ilgili olduğunu anlatan atasözü.',
   },
   {
     id: 'sadik-dost-kitap',
@@ -906,7 +1015,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'En Sadık Dost Kitaptır',
     input: 'En sadık dost iyi bir kitaptır.',
     mode: 'tr-to-ota',
-    note: 'En sadık dost iyi bir kitaptır.',
+    reading: 'En sâdık dost iyi bir kitaptır.',
+    note: 'Okumanın ve kitabın insan hayatındaki değerini vurgulayan söz.',
   },
   {
     id: 'sukut-ikrardan',
@@ -914,7 +1024,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Sükût İkrardan Gelir',
     input: 'Sükut ikrardan gelir.',
     mode: 'tr-to-ota',
-    note: 'Sükût ikrardan gelir.',
+    reading: 'Sükût ikrardan gelir.',
+    note: 'Sessiz kalmak çoğu zaman söylenenleri kabul etmek anlamına gelir.',
   },
   {
     id: 'kalem-kilic',
@@ -922,7 +1033,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Kalem Kılıçtan Keskindir',
     input: 'Kalem kılıçtan keskindir.',
     mode: 'tr-to-ota',
-    note: 'Kalem kılıçtan keskindir.',
+    reading: 'Kalem kılıçtan keskindir.',
+    note: 'Bilginin, sözün ve yazının kaba kuvvetten daha kalıcı ve etkili olduğunu anlatan söz.',
   },
   {
     id: 'dua-ferah',
@@ -930,7 +1042,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Gönül Ferahlığı Dileği',
     input: 'Rabbim kapısından ayırmasın,\ngönlümüzü ferah kılsın.',
     mode: 'tr-to-ota',
-    note: 'Rabbim kapısından ayırmasın, gönlümüzü ferah kılsın.',
+    reading: 'Rabbim kapısından ayırmasın / Gönlümüzü ferah kılsın.',
+    note: 'Huzur, teslimiyet ve gönül genişliği niyaz eden dua cümlesi.',
   },
   {
     id: 'ramazan-tebrik',
@@ -938,7 +1051,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Ramazan Tebriği',
     input: 'Hayırlı, nurlu ve bereketli Ramazanlar.',
     mode: 'tr-to-ota',
-    note: 'Hayırlı, nurlu ve bereketli Ramazanlar.',
+    reading: 'Hayırlı, nurlu ve bereketli Ramazanlar.',
+    note: 'Ramazan ayı için geleneksel tebrik ve kutlama levhası.',
   },
   {
     id: 'bayram-tebrik',
@@ -946,6 +1060,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     title: 'Bayram Tebriği',
     input: 'Bayramınız mübarek, haneniz bereketli olsun.',
     mode: 'tr-to-ota',
-    note: 'Bayramınız mübarek, haneniz bereketli olsun.',
+    reading: 'Bayramınız mübarek, hâneniz bereketli olsun.',
+    note: 'Bayram günleri için geleneksel tebrik ve iyi dilek levhası.',
   },
 ]

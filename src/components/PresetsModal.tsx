@@ -57,6 +57,7 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
       return (
         p.title.toLowerCase().includes(q) ||
         p.input.toLowerCase().includes(q) ||
+        p.reading.toLowerCase().includes(q) ||
         p.note.toLowerCase().includes(q) ||
         p.rikaPreview.includes(q)
       )
@@ -197,7 +198,14 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
                   </div>
 
                   <div className="w-full flex items-end justify-between gap-2 pt-1">
-                    <div className="text-xs text-[#9c8d78] leading-relaxed">{preset.note}</div>
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-xs font-medium text-[#e6d3b1] leading-relaxed">
+                        {preset.reading}
+                      </div>
+                      <div className="text-xs text-[#9c8d78] leading-relaxed">
+                        {preset.note}
+                      </div>
+                    </div>
                     {isSelected && (
                       <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-[#e5c27e] font-medium">
                         <Check className="w-3.5 h-3.5" />
