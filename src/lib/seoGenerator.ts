@@ -536,12 +536,8 @@ function renderFooter(): string {
   </footer>`
 }
 
-export function renderPresetDetailHtml(preset: SamplePreset, index: number): string {
-  const pageUrl = `${SITE_URL}/ornek/${preset.id}`
-  const imageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
-  const imageRelUrl = `${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
-  const pinImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-pin.webp`
-  const pinDescription = [
+function buildPinDescription(preset: SamplePreset): string {
+  return [
     preset.reading && preset.reading.trim() !== preset.title.trim()
       ? `${preset.title} — ${preset.reading}`
       : preset.title,
@@ -550,6 +546,14 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
   ]
     .filter(Boolean)
     .join('\n\n')
+}
+
+export function renderPresetDetailHtml(preset: SamplePreset, index: number): string {
+  const pageUrl = `${SITE_URL}/ornek/${preset.id}`
+  const imageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
+  const imageRelUrl = `${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
+  const pinImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-pin.webp`
+  const pinDescription = buildPinDescription(preset)
   const rikaScript = convertToRikaScript(preset.input, { mode: preset.mode, removeHarakat: false })
   const isArabic = preset.mode === 'direct-arabic'
   const categorySlug = slugifyCategory(preset.category)
@@ -1025,6 +1029,7 @@ export function renderGalleryPageHtml(
   <title>${escapeHtml(titleText)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <link rel="alternate" type="application/rss+xml" title="Rik&#39;a Hat Atölyesi — Pinterest RSS" href="${SITE_URL}/pinterest-feed.xml" />
   ${prevUrl ? `<link rel="prev" href="${escapeHtml(prevUrl)}" />` : ''}
   ${nextUrl ? `<link rel="next" href="${escapeHtml(nextUrl)}" />` : ''}
   <meta property="og:type" content="website" />
@@ -1188,6 +1193,51 @@ ${FAVICON_HEAD_LINKS}
   ${renderFooter()}
 </body>
 </html>
+`
+}
+
+export function renderPinterestFeedXml(): string {
+  const baseEpochMs = Date.UTC(2026, 11, 2, 0, 0, 0)
+  const lastBuildDate = new Date(baseEpochMs).toUTCString()
+
+  const items = SAMPLE_PRESETS.map((preset, idx) => {
+    const pageUrl = `${SITE_URL}/ornek/${preset.id}`
+    const pinImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-pin.webp`
+    const pubDate = new Date(baseEpochMs - idx * 3600_000).toUTCString()
+    const desc = buildPinDescription(preset)
+
+    return `  <item>
+    <title>${escapeXml(`${preset.title} — Rik'a Hat Levhası`)}</title>
+    <link>${escapeXml(pageUrl)}</link>
+    <guid isPermaLink="true">${escapeXml(pageUrl)}</guid>
+    <pubDate>${escapeXml(pubDate)}</pubDate>
+    <category>${escapeXml(preset.category)}</category>
+    <description>${escapeXml(desc)}</description>
+    <enclosure url="${escapeXml(pinImageUrl)}" length="250000" type="image/webp" />
+    <media:content url="${escapeXml(pinImageUrl)}" medium="image" type="image/webp" width="1000" height="1500">
+      <media:title type="plain">${escapeXml(preset.title)}</media:title>
+      <media:description type="plain">${escapeXml(desc)}</media:description>
+    </media:content>
+  </item>`
+  }).join('\n')
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>${escapeXml("Rik'a Hat Atölyesi — Hazır Örnek Levhalar")}</title>
+  <link>${SITE_URL}${GALLERY_PATH}</link>
+  <atom:link href="${SITE_URL}/pinterest-feed.xml" rel="self" type="application/rss+xml" />
+  <description>${escapeXml("Osmanlıca imlâ ve Arapça Rik'a hattıyla hazırlanmış 114 seçkin hat levhası: dualar, salavatlar, ayetler, hadisler, tasavvuf ve edebî sözler.")}</description>
+  <language>tr</language>
+  <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>
+  <image>
+    <url>${SITE_URL}/pwa-512x512.png</url>
+    <title>${escapeXml("Rik'a Hat Atölyesi")}</title>
+    <link>${SITE_URL}/</link>
+  </image>
+${items}
+</channel>
+</rss>
 `
 }
 
@@ -1445,7 +1495,8 @@ export function generateSeoDistAssets(outDir: string): void {
   // 404 hata sayfası (Vercel / statik sunucu fallback)
   fs.writeFileSync(path.join(outDir, '404.html'), renderNotFoundPageHtml(), 'utf8')
 
-  // sitemap.xml, robots.txt, llms.txt, llms-full.txt, .well-known/ard.json
+  // Pinterest RSS Beslemesi (/pinterest-feed.xml), sitemap.xml, robots.txt, llms.txt, llms-full.txt, .well-known/ard.json
+  fs.writeFileSync(path.join(outDir, 'pinterest-feed.xml'), renderPinterestFeedXml(), 'utf8')
   fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemapXml(), 'utf8')
   fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobotsTxt(), 'utf8')
   fs.writeFileSync(path.join(outDir, 'llms.txt'), renderLlmsTxt(), 'utf8')

@@ -342,13 +342,108 @@ export function normalizeOttomanYeh(otaWord: string): string {
   return otaWord.replace(/ى/g, 'ی')
 }
 
-export function convertTurkishWordToOttoman(rawWord: string): string {
+export type ExplanationMethod =
+  | 'phrase'
+  | 'dictionary'
+  | 'nominal-suffix'
+  | 'verb-suffix'
+  | 'apostrophe'
+  | 'phonetic'
+
+export interface OttomanWordExplanation {
+  id: string
+  source: string
+  ottoman: string
+  method: ExplanationMethod
+  methodLabel: string
+  breakdown?: {
+    stemSource: string
+    stemOttoman: string
+    suffixSource: string
+    suffixOttoman: string
+  }
+  rules: string[]
+}
+
+function buildPhoneticRules(cleaned: string): string[] {
+  const rules: string[] = []
+  const reduced = cleaned.replace(/([bcçdfgğhjklmnprsştvyz])\1+/g, '$1')
+  if (reduced !== cleaned) {
+    rules.push('Çift (şeddeli) ünsüzler Osmanlı imlâsında tek harfe indirgenir (ör. mm → م, ll → ل).')
+  }
+
+  const back = isBackWord(reduced)
+  if (reduced.includes('k')) {
+    rules.push(
+      back
+        ? 'Kalın ünlü uyumuyla "k" sesi ق (Kaf) harfiyle yazıldı.'
+        : 'İnce ünlü uyumuyla "k" sesi ك (Kef) harfiyle yazıldı.'
+    )
+  }
+  if (reduced.includes('g') || reduced.includes('ğ')) {
+    rules.push(
+      back
+        ? 'Kalın ünlü uyumuyla "g/ğ" sesi غ (Gayn) harfiyle yazıldı.'
+        : 'İnce ünlü uyumuyla "g/ğ" sesi گ (Gef) harfiyle yazıldı.'
+    )
+  }
+  if (reduced.startsWith('t') && isBackWord(reduced.slice(0, 2))) {
+    rules.push('Kelime başında kalın ünlü yanında "t" sesi ط (Tı) olarak yazıldı.')
+  } else if (reduced.startsWith('s') && isBackWord(reduced.slice(0, 2))) {
+    rules.push('Kelime başında kalın ünlü yanında "s" sesi ص (Sad) olarak yazıldı.')
+  }
+
+  const vowelHints: string[] = []
+  if (/[aâ]/.test(reduced)) vowelHints.push('a/â → ا (başta آ)')
+  if (/e/.test(reduced)) vowelHints.push('e → başta ا, sonda ه (ortada okutucusuz)')
+  if (/[ıiî]/.test(reduced)) vowelHints.push('ı/i → okutucu ی (başta اي)')
+  if (/[oöuüû]/.test(reduced)) vowelHints.push('o/ö/u/ü → okutucu و (başta او)')
+  if (vowelHints.length > 0) {
+    rules.push(`Hurûf-ı İmlâ (okutucu harfler): ${vowelHints.join('; ')}.`)
+  }
+
+  if (rules.length === 0) {
+    rules.push('Türkçe ses değerine karşılık gelen standart Osmanlıca harfler kullanıldı.')
+  }
+  return rules
+}
+
+interface WordConversionResult {
+  ottoman: string
+  explanation: Omit<OttomanWordExplanation, 'id' | 'source'>
+}
+
+function resolveTurkishWordToOttoman(rawWord: string): WordConversionResult {
   const cleaned = toTurkishLower(rawWord.replace(/['’]/g, ''))
-  if (!cleaned) return ''
+  if (!cleaned) {
+    return {
+      ottoman: '',
+      explanation: {
+        ottoman: '',
+        method: 'phonetic',
+        methodLabel: 'Fonetik İmlâ',
+        rules: [],
+      },
+    }
+  }
 
   // 1. Doğrudan sözlük eşleşmesi
   if (OTTOMAN_DICTIONARY[cleaned]) {
-    return normalizeOttomanYeh(OTTOMAN_DICTIONARY[cleaned])
+    const ottoman = normalizeOttomanYeh(OTTOMAN_DICTIONARY[cleaned])
+    const hasClassicalLetter = /[ثحخذصضطظعغقأإآةء]/.test(ottoman)
+    return {
+      ottoman,
+      explanation: {
+        ottoman,
+        method: 'dictionary',
+        methodLabel: 'Sözlük Eşleşmesi',
+        rules: [
+          hasClassicalLetter
+            ? 'Klasik Osmanlıca imlâ sözlüğünden Arapça/Farsça köken harfleri korunarak alındı.'
+            : 'Osmanlı Türkçesi imlâ sözlüğünden geleneksel yazımıyla alındı.',
+        ],
+      },
+    }
   }
 
   // 2. İsim / Sıfat Kök + Ek çözümlemesi
@@ -361,7 +456,29 @@ export function convertTurkishWordToOttoman(rawWord: string): string {
           if (OTTOMAN_DICTIONARY[cand]) {
             const stemOta = normalizeOttomanYeh(OTTOMAN_DICTIONARY[cand])
             const suffixOta = normalizeOttomanYeh(rule.render(back))
-            return joinStemAndSuffix(stemOta, suffixOta)
+            const ottoman = joinStemAndSuffix(stemOta, suffixOta)
+            const rules = ['Kök sözlükten alınıp kalıplaşmış Osmanlıca çekim/yapım eki bağlandı.']
+            if (cand !== rawStem) {
+              rules.push(`Kök değişimi çözüldü (${rawStem} → ${cand}).`)
+            }
+            if (stemOta.endsWith('ه')) {
+              rules.push('Sonu güzel he (ه) ile bittiği için ek bitişmeden ayrıldı.')
+            }
+            return {
+              ottoman,
+              explanation: {
+                ottoman,
+                method: 'nominal-suffix',
+                methodLabel: 'İsim Kökü + Ek',
+                breakdown: {
+                  stemSource: cand,
+                  stemOttoman: stemOta,
+                  suffixSource: ending,
+                  suffixOttoman: suffixOta,
+                },
+                rules,
+              },
+            }
           }
         }
       }
@@ -379,7 +496,26 @@ export function convertTurkishWordToOttoman(rawWord: string): string {
           if (OTTOMAN_VERB_ROOTS[cand]) {
             const stemOta = normalizeOttomanYeh(OTTOMAN_VERB_ROOTS[cand])
             const suffixOta = normalizeOttomanYeh(rule.render(back))
-            return joinStemAndSuffix(stemOta, suffixOta)
+            const ottoman = joinStemAndSuffix(stemOta, suffixOta)
+            const rules = ['Fiil kökü sözlükten alınıp kip/zaman eki kalın-ince uyumuna göre eklendi.']
+            if (cand !== rawStem) {
+              rules.push(`Kök değişimi çözüldü (${rawStem} → ${cand}).`)
+            }
+            return {
+              ottoman,
+              explanation: {
+                ottoman,
+                method: 'verb-suffix',
+                methodLabel: 'Fiil Kökü + Ek',
+                breakdown: {
+                  stemSource: `${cand}-`,
+                  stemOttoman: stemOta,
+                  suffixSource: ending,
+                  suffixOttoman: suffixOta,
+                },
+                rules,
+              },
+            }
           }
         }
       }
@@ -398,14 +534,45 @@ export function convertTurkishWordToOttoman(rawWord: string): string {
         : phoneticTurkishToOttoman(rawStem)
       for (const rule of NOMINAL_SUFFIX_RULES) {
         if (rule.endings.includes(rawSuffix)) {
-          return joinStemAndSuffix(stemOta, normalizeOttomanYeh(rule.render(back)))
+          const suffixOta = normalizeOttomanYeh(rule.render(back))
+          const ottoman = joinStemAndSuffix(stemOta, suffixOta)
+          return {
+            ottoman,
+            explanation: {
+              ottoman,
+              method: 'apostrophe',
+              methodLabel: 'Özel İsim + Ek',
+              breakdown: {
+                stemSource: parts[0],
+                stemOttoman: stemOta,
+                suffixSource: `'${parts[1]}`,
+                suffixOttoman: suffixOta,
+              },
+              rules: [
+                'Osmanlı Türkçesinde kesme işareti yazılmaz; çekim eki doğrudan kuralına göre bağlanır.',
+              ],
+            },
+          }
         }
       }
     }
   }
 
   // 5. Tam fonetik-imlâ dönüşümü
-  return phoneticTurkishToOttoman(cleaned)
+  const ottoman = phoneticTurkishToOttoman(cleaned)
+  return {
+    ottoman,
+    explanation: {
+      ottoman,
+      method: 'phonetic',
+      methodLabel: 'Fonetik İmlâ',
+      rules: buildPhoneticRules(cleaned),
+    },
+  }
+}
+
+export function convertTurkishWordToOttoman(rawWord: string): string {
+  return resolveTurkishWordToOttoman(rawWord).ottoman
 }
 
 const PUNCTUATION_MAP: Record<string, string> = {
@@ -432,69 +599,150 @@ export interface ConvertOptions {
   removeHarakat: boolean
 }
 
+type LineSegment =
+  | { kind: 'phrase'; source: string; ottoman: string }
+  | { kind: 'text'; text: string }
+
+function buildPhraseRegex(phrase: string): RegExp {
+  const escaped = phrase
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/i/g, '[iİ]')
+    .replace(/ı/g, '[ıI]')
+    .replace(/ş/g, '[şŞ]')
+    .replace(/ğ/g, '[ğĞ]')
+    .replace(/ü/g, '[üÜ]')
+    .replace(/ö/g, '[öÖ]')
+    .replace(/ç/g, '[çÇ]')
+    .replace(/â/g, '[âÂaA]')
+  return new RegExp(
+    `(?<![a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ])${escaped}(?![a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ])`,
+    'gi'
+  )
+}
+
+function segmentLineWithPhrases(line: string): LineSegment[] {
+  let segments: LineSegment[] = [{ kind: 'text', text: line }]
+  for (const [phrase, otaPhrase] of OTTOMAN_PHRASES) {
+    const re = buildPhraseRegex(phrase)
+    const nextSegments: LineSegment[] = []
+    for (const seg of segments) {
+      if (seg.kind !== 'text') {
+        nextSegments.push(seg)
+        continue
+      }
+      let lastIdx = 0
+      re.lastIndex = 0
+      let match: RegExpExecArray | null
+      while ((match = re.exec(seg.text)) !== null) {
+        if (match.index > lastIdx) {
+          nextSegments.push({ kind: 'text', text: seg.text.slice(lastIdx, match.index) })
+        }
+        nextSegments.push({ kind: 'phrase', source: match[0], ottoman: otaPhrase })
+        lastIdx = match.index + match[0].length
+      }
+      if (lastIdx < seg.text.length) {
+        nextSegments.push({ kind: 'text', text: seg.text.slice(lastIdx) })
+      }
+    }
+    segments = nextSegments
+  }
+  return segments
+}
+
 export function convertToRikaScript(input: string, options: ConvertOptions): string {
   if (!input) return ''
 
-  let working = input
+  const working = input
 
   if (options.mode === 'direct-arabic') {
-    if (options.removeHarakat) working = stripHarakat(working)
-    return toEasternDigits(working)
+    const cleaned = options.removeHarakat ? stripHarakat(working) : working
+    return toEasternDigits(cleaned)
   }
 
   // Satır satır işle (çok satırlı beyit ve metin düzenini koru)
   const lines = working.split('\n')
-  const convertedLines = lines.map((line) => {
-    let currentLine = line
+  const convertedLines = lines.map((line) =>
+    segmentLineWithPhrases(line)
+      .map((seg) => {
+        if (seg.kind === 'phrase') {
+          return options.removeHarakat ? stripHarakat(seg.ottoman) : seg.ottoman
+        }
+        const tokens = seg.text.match(
+          /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+|[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ'’]+|[0-9]+|\s+|[^\s]/g
+        )
+        if (!tokens) return ''
 
-    // Önce çok kelimeli kalıp ifadeleri (Besmele, Salavat, İnşallah, Hüsn-i Hat vb.) Türkçe büyük/küçük harf duyarlı yakala
-    for (const [phrase, otaPhrase] of OTTOMAN_PHRASES) {
-      const escaped = phrase
-        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/i/g, '[iİ]')
-        .replace(/ı/g, '[ıI]')
-        .replace(/ş/g, '[şŞ]')
-        .replace(/ğ/g, '[ğĞ]')
-        .replace(/ü/g, '[üÜ]')
-        .replace(/ö/g, '[öÖ]')
-        .replace(/ç/g, '[çÇ]')
-        .replace(/â/g, '[âÂaA]')
-      const re = new RegExp(
-        `(?<![a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ])${escaped}(?![a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ])`,
-        'gi'
-      )
-      currentLine = currentLine.replace(re, otaPhrase)
-    }
-
-    // Kelime ve noktalama token'larına ayır
-    const tokens = currentLine.match(
-      /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+|[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ'’]+|[0-9]+|\s+|[^\s]/g
-    )
-    if (!tokens) return ''
-
-    return tokens
-      .map((tok) => {
-        // Zaten Arap/Osmanlı harfliyse koru
-        if (ARABIC_SCRIPT_RE.test(tok)) {
-          return options.removeHarakat ? stripHarakat(tok) : tok
-        }
-        // Latin Türkçe kelimeyse Osmanlı Türkçesine çevir
-        if (LATIN_LETTER_RE.test(tok)) {
-          const converted = convertTurkishWordToOttoman(tok)
-          return options.removeHarakat ? stripHarakat(converted) : converted
-        }
-        // Rakamları her zaman Doğu Arap rakamlarına (٠١٢٣...) çevir
-        if (/^[0-9]+$/.test(tok)) {
-          return toEasternDigits(tok)
-        }
-        // Noktalama
-        if (PUNCTUATION_MAP[tok]) {
-          return PUNCTUATION_MAP[tok]
-        }
-        return tok
+        return tokens
+          .map((tok) => {
+            if (ARABIC_SCRIPT_RE.test(tok)) {
+              return options.removeHarakat ? stripHarakat(tok) : tok
+            }
+            if (LATIN_LETTER_RE.test(tok)) {
+              const converted = convertTurkishWordToOttoman(tok)
+              return options.removeHarakat ? stripHarakat(converted) : converted
+            }
+            if (/^[0-9]+$/.test(tok)) {
+              return toEasternDigits(tok)
+            }
+            if (PUNCTUATION_MAP[tok]) {
+              return PUNCTUATION_MAP[tok]
+            }
+            return tok
+          })
+          .join('')
       })
       .join('')
-  })
+  )
 
   return convertedLines.join('\n')
+}
+
+/**
+ * Türkçe metindeki her kalıp ifade ve kelime için "Neden Böyle Yazıldı?"
+ * Osmanlıca imlâ çözümlemesi üretir.
+ */
+export function explainOttomanConversion(
+  input: string,
+  options: ConvertOptions
+): OttomanWordExplanation[] {
+  if (!input || options.mode === 'direct-arabic') return []
+
+  const results: OttomanWordExplanation[] = []
+  let idx = 0
+
+  for (const line of input.split('\n')) {
+    for (const seg of segmentLineWithPhrases(line)) {
+      if (seg.kind === 'phrase') {
+        const ottoman = options.removeHarakat ? stripHarakat(seg.ottoman) : seg.ottoman
+        results.push({
+          id: `w-${idx++}`,
+          source: seg.source,
+          ottoman,
+          method: 'phrase',
+          methodLabel: 'Kalıp İfade',
+          rules: [
+            'Kalıplaşmış Osmanlıca/Arapça terkip veya deyim olarak deyimler sözlüğünden doğrudan alındı.',
+          ],
+        })
+        continue
+      }
+
+      const tokens = seg.text.match(/[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ'’]+/g)
+      if (!tokens) continue
+
+      for (const tok of tokens) {
+        const resolved = resolveTurkishWordToOttoman(tok)
+        const ottoman = options.removeHarakat ? stripHarakat(resolved.ottoman) : resolved.ottoman
+        if (!ottoman) continue
+        results.push({
+          ...resolved.explanation,
+          id: `w-${idx++}`,
+          source: tok,
+          ottoman,
+        })
+      }
+    }
+  }
+
+  return results
 }

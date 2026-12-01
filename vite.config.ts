@@ -14,6 +14,7 @@ import {
   renderLlmsFullTxt,
   renderLlmsTxt,
   renderNotFoundPageHtml,
+  renderPinterestFeedXml,
   renderPresetDetailHtml,
   renderRobotsTxt,
   renderSitemapXml,
@@ -49,6 +50,7 @@ function rikaPwaPlugin(): Plugin {
               rel.startsWith('/ornekler/') ||
               rel === '/ornekler.html' ||
               rel === '/404.html' ||
+              rel === '/pinterest-feed.xml' ||
               rel === '/sitemap.xml' ||
               rel === '/robots.txt' ||
               rel === '/llms.txt' ||
@@ -246,6 +248,13 @@ function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Conne
       res.statusCode = 200
       res.setHeader('Content-Type', 'application/xml; charset=utf-8')
       res.end(renderSitemapXml())
+      return
+    }
+
+    if (pathname === '/pinterest-feed.xml') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
+      res.end(renderPinterestFeedXml())
       return
     }
 

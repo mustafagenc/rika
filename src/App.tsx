@@ -44,6 +44,7 @@ import {
 import {
   convertToRikaScript,
   detectScript,
+  explainOttomanConversion,
   type InputLanguageMode,
 } from './lib/ottomanEngine'
 import {
@@ -359,6 +360,8 @@ export function App() {
     urlPreset ? null : initialState.manualOverrideText
   )
   const [isRikaEditorOpen, setIsRikaEditorOpen] = useState<boolean>(initialState.isRikaEditorOpen)
+  const [isSpellingGuideOpen, setIsSpellingGuideOpen] = useState<boolean>(false)
+  const [selectedWordId, setSelectedWordId] = useState<string | null>(null)
   const [showKeyboard, setShowKeyboard] = useState<boolean>(initialState.showKeyboard)
   const [copied, setCopied] = useState<boolean>(false)
 
@@ -639,6 +642,15 @@ export function App() {
     () => /[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ]/.test(sourceText),
     [sourceText]
   )
+  const wordExplanations = useMemo(() => {
+    if (langMode === 'direct-arabic' || !hasLatinSourceText) return []
+    return explainOttomanConversion(sourceText, {
+      mode: langMode,
+      removeHarakat,
+    })
+  }, [sourceText, langMode, removeHarakat, hasLatinSourceText])
+  const activeExplanation =
+    wordExplanations.find((w) => w.id === selectedWordId) ?? wordExplanations[0] ?? null
   const matchedPreset = useMemo(() => {
     const trimmed = sourceText.trim()
     if (!trimmed) return null
@@ -2448,6 +2460,116 @@ export function App() {
                         Satırları birleştirir
                       </span>
                     </div>
+                  </div>
+                )}
+
+                {/* Osmanlıca İmlâ Rehberi (Neden Böyle Yazıldı?) */}
+                {wordExplanations.length > 0 && (
+                  <div className="pt-3 border-t border-[#2c251d] space-y-2.5">
+                    <button
+                      type="button"
+                      aria-expanded={isSpellingGuideOpen}
+                      onClick={() => setIsSpellingGuideOpen((v) => !v)}
+                      className="w-full flex items-center justify-between gap-2 text-left text-xs font-medium text-[#d6c5ab] hover:text-[#f3dfb4] transition-colors cursor-pointer select-none"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <Info className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
+                        <span className="truncate">Neden Böyle Yazıldı? (İmlâ Rehberi)</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#272018] border border-[#3a3025] text-[#c8b69b] shrink-0">
+                          {wordExplanations.length} kelime
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                          isSpellingGuideOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#8f806c]'
+                        }`}
+                      />
+                    </button>
+
+                    {isSpellingGuideOpen && activeExplanation && (
+                      <div className="rounded-xl bg-[#15120f] border border-[#2d261f] p-3 space-y-2.5">
+                        {manualOverrideText !== null && (
+                          <p className="text-[11px] text-amber-300/90">
+                            Not: El ile düzenleme açık; çözümleme otomatik Osmanlıca imlâ çıktısı içindir.
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {wordExplanations.map((item) => {
+                            const selected = item.id === activeExplanation.id
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => setSelectedWordId(item.id)}
+                                className={`px-2 py-1 rounded-lg border text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f7e7c4]'
+                                    : 'bg-[#1c1713] border-[#302820] text-[#cbbba2] hover:border-[#63513a]'
+                                }`}
+                              >
+                                <span className="font-medium">{item.source}</span>
+                                <span className="text-[#7e6f5c]">→</span>
+                                <span
+                                  dir="rtl"
+                                  className="font-rika text-base leading-none text-[#e9c983]"
+                                >
+                                  {item.ottoman}
+                                </span>
+                              </button>
+                            )
+                          })}
+                        </div>
+
+                        <div className="pt-2 border-t border-[#26201a] space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-sm font-semibold text-[#f3e6cf]">
+                                {activeExplanation.source}
+                              </span>
+                              <span className="text-[#8f806c]">→</span>
+                              <span
+                                dir="rtl"
+                                className="text-xl leading-normal font-rika text-[#e9c983]"
+                              >
+                                {activeExplanation.ottoman}
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#c69c53]/15 border border-[#c69c53]/35 text-[#e9c983]">
+                              {activeExplanation.methodLabel}
+                            </span>
+                          </div>
+
+                          {activeExplanation.breakdown && (
+                            <p className="text-[11px] text-[#cbbba2] bg-[#1b1713] border border-[#2a231c] rounded-lg px-2.5 py-1.5">
+                              Kök &amp; Ek:{' '}
+                              <span className="text-[#f3e6cf] font-medium">
+                                {activeExplanation.breakdown.stemSource}
+                              </span>{' '}
+                              (
+                              <span dir="rtl" className="font-rika text-sm text-[#e9c983]">
+                                {activeExplanation.breakdown.stemOttoman}
+                              </span>
+                              ) +{' '}
+                              <span className="text-[#f3e6cf] font-medium">
+                                {activeExplanation.breakdown.suffixSource}
+                              </span>{' '}
+                              (
+                              <span dir="rtl" className="font-rika text-sm text-[#e9c983]">
+                                {activeExplanation.breakdown.suffixOttoman}
+                              </span>
+                              )
+                            </p>
+                          )}
+
+                          <ul className="space-y-1 pl-4 list-disc text-[11px] text-[#b4a58f]">
+                            {activeExplanation.rules.map((rule, idx) => (
+                              <li key={idx}>{rule}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
