@@ -22,6 +22,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Share2,
   Sparkles,
   Sliders,
   Palette,
@@ -59,7 +60,7 @@ import {
   type PaperStyleId,
 } from './lib/paperTextures'
 import { type SamplePreset } from './lib/presets'
-import { exportAsPdf, exportAsPng, exportAsSvg } from './lib/exporter'
+import { exportAsPdf, exportAsPng, exportAsSvg, renderPngBlob } from './lib/exporter'
 import { exportAsMp4 } from './lib/videoExporter'
 import { getAnimationDurationSec } from './lib/penMotion'
 import { CalligraphyStage } from './components/CalligraphyStage'
@@ -384,6 +385,8 @@ export function App() {
   const [animSpeed, setAnimSpeed] = useState<number>(initialState.animSpeed)
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(initialState.showGhostGuide)
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
+  const [isSharing, setIsSharing] = useState<boolean>(false)
+  const [shareNotice, setShareNotice] = useState<string | null>(null)
   const [videoProgress, setVideoProgress] = useState<number | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
   const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'export' | null>(null)
@@ -748,24 +751,31 @@ export function App() {
     setTimeout(() => setCopied(false), 1800)
   }
 
+  const buildExportConfig = (prefix: 'rika-hat-levhasi' | 'rika-hat-animasyonu') => ({
+    doc: shapedDoc,
+    paperStyle,
+    textureIntensity,
+    showFrame,
+    frameStyle,
+    frameColor,
+    inkColor,
+    filenameBase:
+      canvasPreset === 'auto' ? prefix : `${prefix}-${activeCanvasPreset.fileSlug}`,
+  })
+
+  const showShareFeedback = (message: string) => {
+    setShareNotice(message)
+    window.setTimeout(() => {
+      setShareNotice((prev) => (prev === message ? null : prev))
+    }, 2600)
+  }
+
   const handleExport = async (fmt: 'png' | 'svg' | 'pdf') => {
     if (shapedDoc.glyphs.length === 0) return
     // Animasyon yarıdaysa tam levhayı dışa aktar
     setExportingFormat(fmt)
     try {
-      const config = {
-        doc: shapedDoc,
-        paperStyle,
-        textureIntensity,
-        showFrame,
-        frameStyle,
-        frameColor,
-        inkColor,
-        filenameBase:
-          canvasPreset === 'auto'
-            ? 'rika-hat-levhasi'
-            : `rika-hat-levhasi-${activeCanvasPreset.fileSlug}`,
-      }
+      const config = buildExportConfig('rika-hat-levhasi')
       if (fmt === 'png') await exportAsPng(config, activeCanvasPreset.pngScale)
       else if (fmt === 'svg') await exportAsSvg(config)
       else await exportAsPdf(config)
@@ -775,32 +785,93 @@ export function App() {
     }
   }
 
+  const handleShare = async () => {
+    if (shapedDoc.glyphs.length === 0 || isSharing) return
+    setIsSharing(true)
+    setOpenToolbarMenu(null)
+    try {
+      const config = buildExportConfig('rika-hat-levhasi')
+      const blob = await renderPngBlob(config, activeCanvasPreset.pngScale)
+      if (!blob) return
+
+      const filename = `${config.filenameBase}.png`
+      const file = new File([blob], filename, { type: 'image/png' })
+      const shareTitle = "Rik'a Hat Atölyesi"
+      const shareText = "Rik'a Hat Atölyesi ile hazırlandı — https://rikapp.tr"
+
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: shareTitle,
+          text: shareText,
+        })
+        trackEvent('share_levha', {
+          method: 'web_share_file',
+          paper: paperStyle,
+          preset: canvasPreset,
+        })
+        return
+      }
+
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+          showShareFeedback('Görsel panoya kopyalandı')
+          trackEvent('share_levha', {
+            method: 'clipboard_image',
+            paper: paperStyle,
+            preset: canvasPreset,
+          })
+          return
+        } catch {
+          // Pano görsel izni yoksa URL paylaşımına düş
+        }
+      }
+
+      if (typeof navigator.share === 'function') {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: window.location.href,
+        })
+        trackEvent('share_levha', {
+          method: 'web_share_url',
+          paper: paperStyle,
+          preset: canvasPreset,
+        })
+        return
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href)
+        showShareFeedback('Bağlantı panoya kopyalandı')
+        trackEvent('share_levha', {
+          method: 'clipboard_url',
+          paper: paperStyle,
+          preset: canvasPreset,
+        })
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      console.error(err)
+    } finally {
+      setIsSharing(false)
+    }
+  }
+
   const handleExportVideo = async () => {
     if (shapedDoc.glyphs.length === 0 || videoProgress !== null) return
     setIsAnimating(false)
     setVideoError(null)
     setVideoProgress(0)
     try {
-      await exportAsMp4(
-        {
-          doc: shapedDoc,
-          paperStyle,
-          textureIntensity,
-          showFrame,
-          frameStyle,
-          frameColor,
-          inkColor,
-        },
-        {
-          speed: animSpeed,
-          showGhostGuide,
-          onProgress: setVideoProgress,
-          filenameBase:
-            canvasPreset === 'auto'
-              ? 'rika-hat-animasyonu'
-              : `rika-hat-animasyonu-${activeCanvasPreset.fileSlug}`,
-        }
-      )
+      const config = buildExportConfig('rika-hat-animasyonu')
+      await exportAsMp4(config, {
+        speed: animSpeed,
+        showGhostGuide,
+        onProgress: setVideoProgress,
+        filenameBase: config.filenameBase,
+      })
       trackEvent('export_video', { paper: paperStyle, preset: canvasPreset, speed: animSpeed })
     } catch (err) {
       console.error(err)
@@ -888,9 +959,8 @@ export function App() {
                 <span className="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded-md bg-[#262019] text-[#d6be8e] font-medium shrink-0">
                   {activeCanvasPreset.shortRatio}
                 </span>
-                <span className="text-[11px] tabular-nums text-[#a89a85] shrink-0">
-                  {shapedDoc.width}×{shapedDoc.height}
-                  <span className="hidden sm:inline">px</span>
+                <span className="hidden sm:inline text-[11px] tabular-nums text-[#a89a85] shrink-0">
+                  {shapedDoc.width}×{shapedDoc.height}px
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-[#a89a85] shrink-0 transition-transform duration-150 ${
@@ -951,7 +1021,7 @@ export function App() {
               )}
             </div>
 
-            {/* Sağ: Ayarları Sıfırla İkonu & Birleşik İndir Dropdown */}
+            {/* Sağ: Ayarları Sıfırla, Paylaş & Birleşik İndir Dropdown */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
@@ -963,6 +1033,35 @@ export function App() {
                 <RotateCcw className="w-4 h-4 text-[#c69c53]" />
               </button>
 
+              <button
+                type="button"
+                onClick={handleShare}
+                disabled={
+                  !shaperReady ||
+                  shapedDoc.glyphs.length === 0 ||
+                  videoProgress !== null ||
+                  exportingFormat !== null ||
+                  isSharing
+                }
+                title="Levhayı paylaş veya görseli panoya kopyala"
+                aria-label="Paylaş"
+                className="h-9 w-9 sm:w-auto sm:px-3 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 disabled:opacity-50 text-[#ede2cf] hover:text-[#f7e5bd] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                {shareNotice ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="hidden sm:inline text-emerald-300">Kopyalandı</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4 text-[#c69c53] shrink-0" />
+                    <span className="hidden sm:inline">
+                      {isSharing ? 'Hazırlanıyor...' : 'Paylaş'}
+                    </span>
+                  </>
+                )}
+              </button>
+
               <div className="relative shrink-0">
               <button
                 type="button"
@@ -972,7 +1071,8 @@ export function App() {
                   !shaperReady ||
                   shapedDoc.glyphs.length === 0 ||
                   videoProgress !== null ||
-                  exportingFormat !== null
+                  exportingFormat !== null ||
+                  isSharing
                 }
                 onClick={() =>
                   setOpenToolbarMenu((prev) => (prev === 'export' ? null : 'export'))
@@ -1075,6 +1175,13 @@ export function App() {
               </div>
             </div>
           </div>
+
+          {shareNotice && (
+            <div className="rounded-xl bg-emerald-950/40 border border-emerald-700/50 px-3 py-1.5 text-xs text-emerald-200 flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>{shareNotice}</span>
+            </div>
+          )}
 
           {shaperError ? (
             <div className="rounded-2xl bg-red-950/40 border border-red-800/60 p-6 text-red-200 text-sm">

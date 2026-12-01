@@ -105,17 +105,19 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
   return canvas
 }
 
-export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Promise<void> {
+export async function renderPngBlob(config: ExportConfig, scaleMultiplier = 3): Promise<Blob | null> {
   await ensurePaperTextureLoaded(config.paperStyle)
   const canvas = renderCompleteCanvas(config, scaleMultiplier)
-  const filename = `${config.filenameBase || 'rika-levha'}.png`
 
   return new Promise((resolve) => {
-    canvas.toBlob((blob) => {
-      if (blob) triggerDownload(blob, filename)
-      resolve()
-    }, 'image/png')
+    canvas.toBlob((blob) => resolve(blob), 'image/png')
   })
+}
+
+export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Promise<void> {
+  const blob = await renderPngBlob(config, scaleMultiplier)
+  const filename = `${config.filenameBase || 'rika-levha'}.png`
+  if (blob) triggerDownload(blob, filename)
 }
 
 export async function exportAsSvg(config: ExportConfig): Promise<void> {
