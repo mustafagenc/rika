@@ -1,0 +1,1046 @@
+/**
+ * Rik'a Hat Atölyesi — Statik SEO Sayfaları, Galeri, Kategori Sayfalama, Sitemap, Robots ve LLMs Üreticisi
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { renderRikaLogoSvg, RIKA_BRAND_NAME, RIKA_BRAND_TAGLINE } from './brandLogo'
+import { convertToRikaScript } from './ottomanEngine'
+import { PRESET_CATEGORIES, SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets'
+
+export const SITE_URL = 'https://rikapp.tr'
+export const GALLERY_PATH = '/ornekler'
+export const PRESET_IMAGE_PREFIX = '/ornek-gorsel'
+export const PAGE_SIZE = 9
+
+export interface CategoryMeta {
+  name: PresetCategory
+  slug: string
+  items: SamplePreset[]
+  totalPages: number
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+export function slugifyCategory(cat: string): string {
+  return cat
+    .toLowerCase()
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/[ıİ]/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export const CATEGORY_LIST: CategoryMeta[] = PRESET_CATEGORIES.map((name) => {
+  const items = SAMPLE_PRESETS.filter((p) => p.category === name)
+  return {
+    name,
+    slug: slugifyCategory(name),
+    items,
+    totalPages: Math.max(1, Math.ceil(items.length / PAGE_SIZE)),
+  }
+})
+
+export function getGalleryPagePath(categorySlug: string | null, page: number): string {
+  const base = categorySlug ? `${GALLERY_PATH}/kategori/${categorySlug}` : GALLERY_PATH
+  return page <= 1 ? base : `${base}/sayfa/${page}`
+}
+
+function getBaseStyles(): string {
+  return `
+    @font-face {
+      font-family: 'RikaOttoman';
+      src: url('/fonts/ArefRuqaaOttoman-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #161310;
+      color: #f3ece1;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+    }
+    main { flex: 1; width: 100%; }
+    a { color: inherit; }
+    .font-serif-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .font-rika {
+      font-family: 'RikaOttoman', 'Noto Naskh Arabic', serif;
+      font-feature-settings: "kern" 1, "liga" 1, "rlig" 1, "calt" 1, "curs" 1;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    .topbar {
+      border-bottom: 1px solid #2e2720;
+      background: rgba(27, 23, 19, 0.9);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 20px;
+      height: 64px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { height: 56px; padding: 0 12px; }
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 12px rgba(198, 156, 83, 0.2));
+    }
+    @media (max-width: 640px) {
+      .brand { gap: 8px; }
+      .brand-logo { width: 32px; height: 32px; }
+    }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      display: block;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.5rem;
+      line-height: 1.15;
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      color: #f7eedc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 640px) {
+      .brand-title { font-size: 1rem; }
+    }
+    .brand-tagline {
+      display: block;
+      font-size: 0.75rem;
+      line-height: 1.25;
+      color: #9f917d;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 640px) {
+      .brand-tagline { display: none; }
+    }
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid #3a3127;
+      background: #221d18;
+      color: #e7d9c3;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .btn:hover { border-color: #c69c53; background: #2a231c; }
+    .btn-primary {
+      background: #c69c53;
+      color: #181310;
+      border-color: #c69c53;
+    }
+    .btn-primary:hover { background: #d6ae65; border-color: #d6ae65; }
+    .card {
+      background: #1e1a15;
+      border: 1px solid #302820;
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #e9c983;
+      background: rgba(198, 156, 83, 0.14);
+      border: 1px solid rgba(198, 156, 83, 0.35);
+      text-decoration: none;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .square-card {
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      background: #1b1713;
+      border: 1px solid #2e261f;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .square-card:hover { border-color: #c69c53; transform: translateY(-2px); }
+    .square-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #110e0b;
+    }
+    .square-card-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+    }
+    .square-card-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: #f3e6cf;
+    }
+    .square-card-reading {
+      margin: 0;
+      font-size: 0.875rem;
+      color: #cbbba2;
+      font-style: italic;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .square-card-note {
+      margin: 0;
+      font-size: 0.75rem;
+      color: #8f806c;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .footer {
+      border-top: 1px solid #2a231c;
+      background: #14110e;
+      padding: 24px 20px;
+      margin-top: 56px;
+      font-size: 0.75rem;
+      color: #7a6d5b;
+      text-align: center;
+    }
+    .footer-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .footer-disclaimer {
+      margin: 0;
+      line-height: 1.6;
+      color: #7a6d5b;
+    }
+    .footer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: #8f806c;
+    }
+    .footer-link {
+      color: #cbbba2;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-color: rgba(198, 156, 83, 0.45);
+      transition: color 0.15s;
+    }
+    .footer-link:hover { color: #f2d8a0; }
+    .footer-license {
+      color: #9c8d78;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-color: rgba(122, 109, 91, 0.5);
+    }
+    .footer-license:hover { color: #cbbba2; }
+    .footer-mail {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      color: #b7a58d;
+      transition: color 0.15s, background 0.15s;
+    }
+    .footer-mail:hover { color: #f2d8a0; background: #262019; }
+  `
+}
+
+function renderTopbar(includeGalleryButton = true): string {
+  return `
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        ${renderRikaLogoSvg('brand-logo')}
+        <span class="brand-text">
+          <span class="brand-title">${escapeHtml(RIKA_BRAND_NAME)}</span>
+          <span class="brand-tagline">${escapeHtml(RIKA_BRAND_TAGLINE)}</span>
+        </span>
+      </a>
+      <nav class="nav-actions" aria-label="Üst Menü">
+        ${includeGalleryButton ? `<a class="btn" href="${GALLERY_PATH}">Tüm Örnekler (${SAMPLE_PRESETS.length})</a>` : ''}
+        <a class="btn btn-primary" href="/">Atölyeyi Aç</a>
+      </nav>
+    </div>
+  </header>`
+}
+
+function renderFooter(): string {
+  return `
+  <footer class="footer">
+    <div class="footer-inner">
+      <p class="footer-disclaimer">
+        Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
+      </p>
+      <div class="footer-meta">
+        <span>
+          © 2026
+          <a href="https://mustafagenc.com/" target="_blank" rel="noopener noreferrer" class="footer-link">Mustafa Genç</a>
+          · Tüm hakları saklıdır ·
+          <a href="/LICENSE.txt" target="_blank" rel="noopener noreferrer" class="footer-license">Lisans</a>
+        </span>
+        <span aria-hidden="true" style="color:#5d5142;">·</span>
+        <a href="https://mustafagenc.com/iletisim" target="_blank" rel="noopener noreferrer" title="İletişim" aria-label="İletişim" class="footer-mail">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="16" x="2" y="4" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>`
+}
+
+export function renderPresetDetailHtml(preset: SamplePreset, index: number): string {
+  const pageUrl = `${SITE_URL}/ornek/${preset.id}`
+  const imageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
+  const imageRelUrl = `${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
+  const rikaScript = convertToRikaScript(preset.input, { mode: preset.mode, removeHarakat: false })
+  const isArabic = preset.mode === 'direct-arabic'
+  const categorySlug = slugifyCategory(preset.category)
+  const categoryPath = getGalleryPagePath(categorySlug, 1)
+
+  const metaDescription = `${preset.title} — Türkçe yazılışı: "${preset.reading}". ${preset.note} Rik'a hattıyla yazılmış yüksek çözünürlüklü hat levhası, Arapça/Osmanlıca metni ve açıklaması.`
+  const clippedDesc =
+    metaDescription.length > 165 ? `${metaDescription.slice(0, 162)}...` : metaDescription
+
+  const prevPreset = SAMPLE_PRESETS[(index - 1 + SAMPLE_PRESETS.length) % SAMPLE_PRESETS.length]
+  const nextPreset = SAMPLE_PRESETS[(index + 1) % SAMPLE_PRESETS.length]
+  const sameCategory = SAMPLE_PRESETS.filter(
+    (p) => p.category === preset.category && p.id !== preset.id
+  ).slice(0, 3)
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'VisualArtwork',
+      '@id': pageUrl,
+      name: preset.title,
+      headline: `${preset.title} — Rik'a Hat Levhası`,
+      alternateName: preset.reading,
+      description: `${preset.reading} — ${preset.note}`,
+      text: rikaScript,
+      artMedium: "Rik'a Hat (Osmanlıca / Arapça Vektörel Kaligrafi)",
+      artform: 'Calligraphy',
+      inLanguage: isArabic ? ['ar', 'tr'] : ['ota', 'tr'],
+      image: imageUrl,
+      url: pageUrl,
+      creator: {
+        '@type': 'Person',
+        name: 'Mustafa Genç',
+        url: 'https://mustafagenc.com',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: "Rik'a Hat Atölyesi",
+        url: SITE_URL,
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Örnek Görseller', item: `${SITE_URL}${GALLERY_PATH}` },
+        { '@type': 'ListItem', position: 3, name: preset.category, item: `${SITE_URL}${categoryPath}` },
+        { '@type': 'ListItem', position: 4, name: preset.title, item: pageUrl },
+      ],
+    },
+  ]
+
+  return `<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b1713" />
+  <title>${escapeHtml(preset.title)} — Rik&#39;a Hat Levhası ve Okunuşu | Rik&#39;a Hat Atölyesi</title>
+  <meta name="description" content="${escapeHtml(clippedDesc)}" />
+  <link rel="canonical" href="${escapeHtml(pageUrl)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Rik'a Hat Atölyesi" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:url" content="${escapeHtml(pageUrl)}" />
+  <meta property="og:title" content="${escapeHtml(preset.title)} — Rik'a Hat Levhası" />
+  <meta property="og:description" content="${escapeHtml(clippedDesc)}" />
+  <meta property="og:image" content="${escapeHtml(imageUrl)}" />
+  <meta property="og:image:type" content="image/webp" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="${escapeHtml(preset.title)} — ${escapeHtml(preset.reading)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(preset.title)} — Rik'a Hat Levhası" />
+  <meta name="twitter:description" content="${escapeHtml(clippedDesc)}" />
+  <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+  <style>
+    ${getBaseStyles()}
+    .crumb {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.8125rem;
+      color: #9e8e78;
+      margin: 22px 0 14px;
+    }
+    .crumb a { text-decoration: none; }
+    .crumb a:hover { color: #e9c983; }
+    h1 {
+      margin: 10px 0 18px;
+      font-size: clamp(1.5rem, 3vw, 2.25rem);
+      line-height: 1.25;
+      color: #f6ebd6;
+    }
+    .hero-img-wrap {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #3d3328;
+      background: #120f0c;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hero-img-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1200 / 630;
+      object-fit: cover;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .field-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #c69c53;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    .field-value-tr {
+      margin: 0;
+      font-size: 1.125rem;
+      color: #f4ead9;
+      font-weight: 500;
+    }
+    .field-value-ar {
+      margin: 0;
+      font-size: 1.85rem;
+      line-height: 1.75;
+      color: #fff6e6;
+      text-align: right;
+    }
+    .field-value-note {
+      margin: 0;
+      font-size: 1rem;
+      color: #d6c5ab;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .nav-prev-next {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid #2b241d;
+    }
+  </style>
+</head>
+<body>
+  ${renderTopbar(true)}
+  <main class="container">
+    <nav class="crumb" aria-label="İçerik Haritası">
+      <a href="/">Ana Sayfa</a>
+      <span aria-hidden="true">/</span>
+      <a href="${GALLERY_PATH}">Örnek Görseller</a>
+      <span aria-hidden="true">/</span>
+      <a href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)}</a>
+      <span aria-hidden="true">/</span>
+      <span style="color:#d6c5ab;">${escapeHtml(preset.title)}</span>
+    </nav>
+
+    <a class="pill" href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)} · ${isArabic ? 'Özgün Arapça Hat' : 'Türkçe → Osmanlıca Rik&#39;a'}</a>
+    <h1>${escapeHtml(preset.title)}</h1>
+
+    <figure style="margin:0;">
+      <div class="hero-img-wrap">
+        <img src="${escapeHtml(imageRelUrl)}" alt="${escapeHtml(preset.title)} — ${escapeHtml(preset.reading)} Rik'a Hat Levhası" width="1200" height="630" />
+      </div>
+      <figcaption style="margin-top:8px;font-size:0.8125rem;color:#988872;text-align:center;">
+        ${escapeHtml(preset.title)} — Aharlı kağıt üzerinde Klasik Rûmî tezhip çerçeveli Rik&#39;a hat levhası
+      </figcaption>
+    </figure>
+
+    <section class="detail-grid" aria-label="Metin ve Açıklama Bilgileri">
+      <div class="card">
+        <h2 class="field-label">Türkçe Yazılışı / Okunuşu</h2>
+        <p class="field-value-tr font-serif-display">${escapeHtml(preset.reading)}</p>
+        ${
+          !isArabic && preset.input.trim() !== preset.reading.trim()
+            ? `<p style="margin:8px 0 0;font-size:0.8125rem;color:#9e8e78;">Kaynak girişi: ${escapeHtml(preset.input)}</p>`
+            : ''
+        }
+      </div>
+
+      <div class="card">
+        <h2 class="field-label">${isArabic ? 'Arapça Asıl Metni' : 'Osmanlıca İmlâsı (Rik&#39;a)'}</h2>
+        <p class="field-value-ar font-rika" dir="rtl" lang="${isArabic ? 'ar' : 'ota'}">${escapeHtml(rikaScript)}</p>
+      </div>
+
+      <div class="card">
+        <h2 class="field-label">Açıklaması / Meâli</h2>
+        <p class="field-value-note">${escapeHtml(preset.note)}</p>
+      </div>
+    </section>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="/?ornek=${escapeHtml(preset.id)}">Bu Örneği Atölyede Düzenle</a>
+      <a class="btn" href="${escapeHtml(imageRelUrl)}" download="${escapeHtml(preset.id)}.webp">Levha Görselini İndir (.webp)</a>
+      <a class="btn" href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)} Kategorisi</a>
+    </div>
+
+    <nav class="nav-prev-next" aria-label="Önceki ve Sonraki Örnekler">
+      <a class="btn" href="/ornek/${escapeHtml(prevPreset.id)}">← ${escapeHtml(prevPreset.title)}</a>
+      <a class="btn" href="/ornek/${escapeHtml(nextPreset.id)}">${escapeHtml(nextPreset.title)} →</a>
+    </nav>
+
+    <section style="margin-top:36px;" aria-label="Aynı Kategoriden Diğer Örnekler">
+      <h2 style="font-size:1.125rem;color:#e7d5b5;margin:0 0 14px;">${escapeHtml(preset.category)} Kategorisinden Diğer Levhalar</h2>
+      <div class="grid-3">
+        ${sameCategory
+          .map(
+            (rel) => `
+        <a class="square-card" href="/ornek/${escapeHtml(rel.id)}">
+          <img loading="lazy" src="${escapeHtml(PRESET_IMAGE_PREFIX)}/${escapeHtml(rel.id)}-kare.webp" alt="${escapeHtml(rel.title)}" width="900" height="900" />
+          <div class="square-card-body">
+            <h3 class="square-card-title">${escapeHtml(rel.title)}</h3>
+            <p class="square-card-reading font-serif-display">${escapeHtml(rel.reading)}</p>
+          </div>
+        </a>`
+          )
+          .join('')}
+      </div>
+    </section>
+  </main>
+  ${renderFooter()}
+</body>
+</html>
+`
+}
+
+function renderPagination(
+  categorySlug: string | null,
+  currentPage: number,
+  totalPages: number
+): string {
+  if (totalPages <= 1) return ''
+
+  const prevHref =
+    currentPage > 1 ? getGalleryPagePath(categorySlug, currentPage - 1) : null
+  const nextHref =
+    currentPage < totalPages ? getGalleryPagePath(categorySlug, currentPage + 1) : null
+
+  const pageLinks: string[] = []
+  for (let p = 1; p <= totalPages; p++) {
+    const href = getGalleryPagePath(categorySlug, p)
+    const isActive = p === currentPage
+    pageLinks.push(
+      isActive
+        ? `<span class="page-btn page-btn-active" aria-current="page">${p}</span>`
+        : `<a class="page-btn" href="${escapeHtml(href)}">${p}</a>`
+    )
+  }
+
+  return `
+  <nav class="pagination" aria-label="Sayfalama">
+    ${
+      prevHref
+        ? `<a class="page-btn" href="${escapeHtml(prevHref)}" rel="prev">← Önceki</a>`
+        : `<span class="page-btn page-btn-disabled" aria-disabled="true">← Önceki</span>`
+    }
+    <div class="page-numbers">
+      ${pageLinks.join('')}
+    </div>
+    ${
+      nextHref
+        ? `<a class="page-btn" href="${escapeHtml(nextHref)}" rel="next">Sonraki →</a>`
+        : `<span class="page-btn page-btn-disabled" aria-disabled="true">Sonraki →</span>`
+    }
+  </nav>`
+}
+
+export function renderGalleryPageHtml(
+  activeCategory: CategoryMeta | null = null,
+  page = 1
+): string {
+  const allItems = activeCategory ? activeCategory.items : SAMPLE_PRESETS
+  const totalPages = Math.max(1, Math.ceil(allItems.length / PAGE_SIZE))
+  const safePage = Math.min(Math.max(1, page), totalPages)
+  const startIdx = (safePage - 1) * PAGE_SIZE
+  const pageItems = allItems.slice(startIdx, startIdx + PAGE_SIZE)
+
+  const relPath = getGalleryPagePath(activeCategory?.slug ?? null, safePage)
+  const canonicalUrl = `${SITE_URL}${relPath}`
+  const prevUrl =
+    safePage > 1 ? `${SITE_URL}${getGalleryPagePath(activeCategory?.slug ?? null, safePage - 1)}` : null
+  const nextUrl =
+    safePage < totalPages
+      ? `${SITE_URL}${getGalleryPagePath(activeCategory?.slug ?? null, safePage + 1)}`
+      : null
+
+  const firstItem = pageItems[0] ?? SAMPLE_PRESETS[0]
+  const ogImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${firstItem.id}-kare.webp`
+
+  const headingTitle = activeCategory
+    ? `${activeCategory.name} Hat Levhaları`
+    : "Örnek Rik'a Hat Levhaları Galerisi"
+
+  const pageSuffix = safePage > 1 ? ` — Sayfa ${safePage}/${totalPages}` : ''
+  const titleText = `${headingTitle} (${allItems.length} Eser)${pageSuffix} | Rik'a Hat Atölyesi`
+  const description = activeCategory
+    ? `${activeCategory.name} kategorisindeki ${allItems.length} adet Osmanlıca ve Arapça Rik'a hat levhası: Türkçe okunuşları, Arapça metinleri ve açıklamaları.`
+    : `Rik'a Hat Atölyesi tarafından hazırlanan ${SAMPLE_PRESETS.length} adet Osmanlıca ve Arapça Rik'a hat levhası galerisi: dualar, ayetler, hadisler, tasavvuf sözleri ve atasözleri.`
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': canonicalUrl,
+    name: headingTitle,
+    description,
+    url: canonicalUrl,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: pageItems.length,
+      itemListElement: pageItems.map((p, idx) => ({
+        '@type': 'ListItem',
+        position: startIdx + idx + 1,
+        url: `${SITE_URL}/ornek/${p.id}`,
+        name: p.title,
+      })),
+    },
+  }
+
+  return `<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b1713" />
+  <title>${escapeHtml(titleText)}</title>
+  <meta name="description" content="${escapeHtml(description)}" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  ${prevUrl ? `<link rel="prev" href="${escapeHtml(prevUrl)}" />` : ''}
+  ${nextUrl ? `<link rel="next" href="${escapeHtml(nextUrl)}" />` : ''}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Rik'a Hat Atölyesi" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:title" content="${escapeHtml(headingTitle)}${escapeHtml(pageSuffix)}" />
+  <meta property="og:description" content="${escapeHtml(description)}" />
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+  <style>
+    ${getBaseStyles()}
+    .hero {
+      padding: 28px 0 20px;
+      border-bottom: 1px solid #2b241d;
+    }
+    .crumb {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.8125rem;
+      color: #9e8e78;
+      margin-bottom: 10px;
+    }
+    .crumb a { text-decoration: none; }
+    .crumb a:hover { color: #e9c983; }
+    .hero h1 {
+      margin: 10px 0 8px;
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      color: #f6ebd6;
+    }
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .cat-pill-active {
+      background: #c69c53;
+      color: #181310;
+      border-color: #c69c53;
+    }
+    .cat-pill-active:hover {
+      background: #d6ae65;
+      border-color: #d6ae65;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 22px 0 16px;
+      font-size: 0.8125rem;
+      color: #9e8e78;
+    }
+    .pagination {
+      margin-top: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .page-numbers {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .page-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid #382f26;
+      background: #1e1a15;
+      color: #ded0ba;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .page-btn:hover { border-color: #c69c53; background: #29221c; }
+    .page-btn-active {
+      background: #c69c53;
+      color: #181310;
+      border-color: #c69c53;
+    }
+    .page-btn-disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  ${renderTopbar(false)}
+  <main class="container">
+    <section class="hero">
+      <nav class="crumb" aria-label="İçerik Haritası">
+        <a href="/">Ana Sayfa</a>
+        <span aria-hidden="true">/</span>
+        ${
+          activeCategory
+            ? `<a href="${GALLERY_PATH}">Örnek Görseller</a><span aria-hidden="true">/</span><span style="color:#d6c5ab;">${escapeHtml(activeCategory.name)}</span>`
+            : `<span style="color:#d6c5ab;">Örnek Görseller</span>`
+        }
+      </nav>
+
+      <span class="pill">${allItems.length} Hazır Örnek · Sayfa ${safePage} / ${totalPages}</span>
+      <h1>${escapeHtml(headingTitle)}</h1>
+      <p style="margin:0;color:#b8a78f;max-width:760px;">
+        ${escapeHtml(description)}
+      </p>
+
+      <div class="cat-pills" aria-label="Kategoriler">
+        <a class="btn ${!activeCategory ? 'cat-pill-active' : ''}" href="${GALLERY_PATH}">
+          Tümü (${SAMPLE_PRESETS.length})
+        </a>
+        ${CATEGORY_LIST.map((cat) => {
+          const isCurrent = activeCategory?.slug === cat.slug
+          return `<a class="btn ${isCurrent ? 'cat-pill-active' : ''}" href="${escapeHtml(getGalleryPagePath(cat.slug, 1))}">${escapeHtml(cat.name)} (${cat.items.length})</a>`
+        }).join('')}
+      </div>
+    </section>
+
+    <div class="status-row">
+      <span>
+        ${startIdx + 1}–${startIdx + pageItems.length} / ${allItems.length} levha gösteriliyor
+      </span>
+      <span>Sayfa ${safePage} / ${totalPages}</span>
+    </div>
+
+    <div class="grid-3">
+      ${pageItems
+        .map(
+          (p) => `
+      <a class="square-card" href="/ornek/${escapeHtml(p.id)}">
+        <img loading="lazy" src="${escapeHtml(PRESET_IMAGE_PREFIX)}/${escapeHtml(p.id)}-kare.webp" alt="${escapeHtml(p.title)} — ${escapeHtml(p.reading)}" width="900" height="900" />
+        <div class="square-card-body">
+          <h2 class="square-card-title">${escapeHtml(p.title)}</h2>
+          <p class="square-card-reading font-serif-display">${escapeHtml(p.reading)}</p>
+          <p class="square-card-note">${escapeHtml(p.note)}</p>
+        </div>
+      </a>`
+        )
+        .join('')}
+    </div>
+
+    ${renderPagination(activeCategory?.slug ?? null, safePage, totalPages)}
+  </main>
+  ${renderFooter()}
+</body>
+</html>
+`
+}
+
+export function renderSitemapXml(): string {
+  const today = new Date().toISOString().slice(0, 10)
+  const urls: string[] = [
+    `  <url>
+    <loc>${SITE_URL}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>`,
+  ]
+
+  const allGalleryPages = Math.max(1, Math.ceil(SAMPLE_PRESETS.length / PAGE_SIZE))
+  for (let p = 1; p <= allGalleryPages; p++) {
+    urls.push(`  <url>
+    <loc>${SITE_URL}${getGalleryPagePath(null, p)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>${p === 1 ? '0.9' : '0.7'}</priority>
+  </url>`)
+  }
+
+  for (const cat of CATEGORY_LIST) {
+    for (let p = 1; p <= cat.totalPages; p++) {
+      urls.push(`  <url>
+    <loc>${SITE_URL}${getGalleryPagePath(cat.slug, p)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>${p === 1 ? '0.85' : '0.7'}</priority>
+  </url>`)
+    }
+  }
+
+  for (const preset of SAMPLE_PRESETS) {
+    const pageUrl = `${SITE_URL}/ornek/${preset.id}`
+    const wideImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
+    urls.push(`  <url>
+    <loc>${escapeXml(pageUrl)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>${escapeXml(wideImageUrl)}</image:loc>
+      <image:title>${escapeXml(`${preset.title} — Rik'a Hat Levhası`)}</image:title>
+      <image:caption>${escapeXml(`${preset.reading} — ${preset.note}`)}</image:caption>
+    </image:image>
+  </url>`)
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urls.join('\n')}
+</urlset>
+`
+}
+
+export function renderRobotsTxt(): string {
+  return `User-agent: *
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`
+}
+
+export function renderLlmsTxt(): string {
+  const categoryLinks = CATEGORY_LIST.map((cat) => {
+    return `- [${cat.name} (${cat.items.length} örnek)](${SITE_URL}${getGalleryPagePath(cat.slug, 1)})`
+  }).join('\n')
+
+  const featuredLinks = SAMPLE_PRESETS.slice(0, 15)
+    .map((p) => `- [${p.title}](${SITE_URL}/ornek/${p.id}): ${p.reading} — ${p.note}`)
+    .join('\n')
+
+  return `# Rik'a Hat Atölyesi
+
+> Türkçe (Osmanlıca İmlâ) ve Arapça metinleri HarfBuzz OpenType motoruyla gerçek Rik'a hattına dönüştüren, kamış kalem animasyonlu, geleneksel ebru kağıtlı ve tezhip çerçeveli vektörel hat levhası stüdyosu.
+
+- Ana Uygulama: ${SITE_URL}/
+- Örnek Levha Galerisi (${SAMPLE_PRESETS.length} eser): ${SITE_URL}${GALLERY_PATH}
+- Tam Katalog (LLM Full): ${SITE_URL}/llms-full.txt
+- Site Haritası: ${SITE_URL}/sitemap.xml
+
+## Özellikler
+- Türkçe metinleri Osmanlı Türkçesi alfabesine dönüştürme ve doğrudan Arapça metin desteği
+- Aref Ruqaa Ottoman tabanlı HarfBuzz OpenType Rik'a kaligrafisi ve harf müdahalesi klavyesi
+- 20 kağıt ve geleneksel ebru dokusu, 10 tezhip cetveli ve çerçeve stili, özelleştirilebilir mürekkep
+- Hat altına Türkçe okunuş/metin ekleme (renk, 3 kademe boyut ve tek satıra sığdırma)
+- Yüksek çözünürlüklü PNG, vektörel SVG, baskılık PDF ve kamış kalem yazılış animasyonlu MP4 dışa aktarım
+
+## Örnek Kategorileri
+${categoryLinks}
+
+## Seçme Örnek Levhalar
+${featuredLinks}
+`
+}
+
+export function renderLlmsFullTxt(): string {
+  const sections = CATEGORY_LIST.map((cat) => {
+    const lines = cat.items.map((p) => {
+      const rika = convertToRikaScript(p.input, { mode: p.mode, removeHarakat: false })
+      return [
+        `### ${p.title}`,
+        `- Sayfa: ${SITE_URL}/ornek/${p.id}`,
+        `- Görsel (Geniş): ${SITE_URL}${PRESET_IMAGE_PREFIX}/${p.id}.webp`,
+        `- Önizleme (Kare): ${SITE_URL}${PRESET_IMAGE_PREFIX}/${p.id}-kare.webp`,
+        `- Atölyede Aç: ${SITE_URL}/?ornek=${p.id}`,
+        `- Türkçe Yazılışı / Okunuşu: ${p.reading}`,
+        `- Osmanlıca / Arapça Metin: ${rika}`,
+        `- Açıklama / Meâl: ${p.note}`,
+      ].join('\n')
+    })
+    return `## ${cat.name} (${cat.items.length}) — ${SITE_URL}${getGalleryPagePath(cat.slug, 1)}\n\n${lines.join('\n\n')}`
+  }).join('\n\n')
+
+  return `# Rik'a Hat Atölyesi — Tam Eser Kataloğu (${SAMPLE_PRESETS.length} Hazır Örnek)
+
+> ${SITE_URL} üzerinde yer alan tüm hazır Rik'a hat levhalarının Türkçe yazılış/okunuş, Osmanlıca/Arapça metin, açıklama ve görsel bağlantıları.
+
+- Ana Sayfa: ${SITE_URL}/
+- Örnek Galerisi: ${SITE_URL}${GALLERY_PATH}
+- Site Haritası: ${SITE_URL}/sitemap.xml
+
+${sections}
+`
+}
+
+function writeHtmlRoute(outDir: string, routePath: string, html: string): void {
+  const relDir = routePath.replace(/^\/+/, '')
+  const fullDir = path.join(outDir, relDir)
+  fs.mkdirSync(fullDir, { recursive: true })
+  fs.writeFileSync(path.join(fullDir, 'index.html'), html, 'utf8')
+}
+
+export function generateSeoDistAssets(outDir: string): void {
+  // Ana galeri sayfaları (/ornekler ve /ornekler/sayfa/2..N)
+  const totalGalleryPages = Math.max(1, Math.ceil(SAMPLE_PRESETS.length / PAGE_SIZE))
+  for (let p = 1; p <= totalGalleryPages; p++) {
+    writeHtmlRoute(outDir, getGalleryPagePath(null, p), renderGalleryPageHtml(null, p))
+  }
+
+  // Her kategori için ayrı sayfalar (/ornekler/kategori/<slug> ve /sayfa/2..N)
+  for (const cat of CATEGORY_LIST) {
+    for (let p = 1; p <= cat.totalPages; p++) {
+      writeHtmlRoute(outDir, getGalleryPagePath(cat.slug, p), renderGalleryPageHtml(cat, p))
+    }
+  }
+
+  // Her preset için ayrı SEO detay sayfası (/ornek/<id>)
+  SAMPLE_PRESETS.forEach((preset, idx) => {
+    writeHtmlRoute(outDir, `/ornek/${preset.id}`, renderPresetDetailHtml(preset, idx))
+  })
+
+  // sitemap.xml, robots.txt, llms.txt, llms-full.txt
+  fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemapXml(), 'utf8')
+  fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobotsTxt(), 'utf8')
+  fs.writeFileSync(path.join(outDir, 'llms.txt'), renderLlmsTxt(), 'utf8')
+  fs.writeFileSync(path.join(outDir, 'llms-full.txt'), renderLlmsFullTxt(), 'utf8')
+}

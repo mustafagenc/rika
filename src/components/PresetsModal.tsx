@@ -218,6 +218,11 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
             })
           )}
         </div>
+
+        {/* Sorumluluk Reddi */}
+        <div className="px-5 py-3 border-t border-[#2f271f] bg-[#16130f] text-center text-[11px] text-[#857764] leading-relaxed">
+          Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
+        </div>
       </div>
     </div>
   )

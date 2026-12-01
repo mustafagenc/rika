@@ -1,9 +1,21 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import type { ServerResponse } from 'node:http'
+import { SAMPLE_PRESETS } from './src/lib/presets'
+import {
+  CATEGORY_LIST,
+  generateSeoDistAssets,
+  renderGalleryPageHtml,
+  renderLlmsFullTxt,
+  renderLlmsTxt,
+  renderPresetDetailHtml,
+  renderRobotsTxt,
+  renderSitemapXml,
+} from './src/lib/seoGenerator'
 
 /**
  * Üretim derlemesinde (dist/) tüm statik varlıkları, WASM motorunu ve Rik'a fontlarını
@@ -30,6 +42,16 @@ function rikaPwaPlugin(): Plugin {
             walk(fullPath)
           } else if (entry.isFile() && entry.name !== 'sw.js') {
             const rel = '/' + path.relative(outDir, fullPath).split(path.sep).join('/')
+            if (
+              rel.startsWith('/ornek/') ||
+              rel.startsWith('/ornekler/') ||
+              rel === '/sitemap.xml' ||
+              rel === '/robots.txt' ||
+              rel === '/llms.txt' ||
+              rel === '/llms-full.txt'
+            ) {
+              continue
+            }
             precacheUrls.push(rel)
             hash.update(rel)
             hash.update(fs.readFileSync(fullPath))
@@ -119,7 +141,157 @@ self.addEventListener('fetch', (event) => {
   }
 }
 
+function getBlobBaseFromVercelConfig(rootDir: string): string | null {
+  try {
+    const raw = fs.readFileSync(path.join(rootDir, 'vercel.json'), 'utf8')
+    const cfg = JSON.parse(raw) as { rewrites?: { source?: string; destination?: string }[] }
+    const rw = cfg.rewrites?.find((r) => r.source === '/ornek-gorsel/:file*')
+    if (!rw?.destination) return null
+    return rw.destination.replace(/\/:file\*$/, '')
+  } catch {
+    return null
+  }
+}
+
+async function servePresetImage(
+  fileName: string,
+  rootDir: string,
+  res: ServerResponse
+): Promise<boolean> {
+  if (!/^[a-z0-9-]+\.webp$/.test(fileName)) return false
+  const localCacheFile = path.join(rootDir, '.cache', 'preset-webp', fileName)
+  if (fs.existsSync(localCacheFile)) {
+    res.statusCode = 200
+    res.setHeader('Content-Type', 'image/webp')
+    res.setHeader('Cache-Control', 'public, max-age=3600')
+    fs.createReadStream(localCacheFile).pipe(res)
+    return true
+  }
+
+  const blobBase = getBlobBaseFromVercelConfig(rootDir)
+  if (!blobBase) return false
+
+  try {
+    const upstream = await fetch(`${blobBase}/${fileName}`)
+    if (!upstream.ok) return false
+    const buf = Buffer.from(await upstream.arrayBuffer())
+    res.statusCode = 200
+    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'image/webp')
+    res.setHeader('Cache-Control', 'public, max-age=3600')
+    res.end(buf)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Connect.NextHandleFunction {
+  return async (req, res, next) => {
+    const rawUrl = req.url || '/'
+    const pathname = rawUrl.split('?')[0].replace(/\/+$/, '') || '/'
+
+    if (pathname.startsWith('/ornek-gorsel/')) {
+      const fileName = pathname.slice('/ornek-gorsel/'.length)
+      if (await servePresetImage(fileName, rootDir, res)) return
+    }
+
+    if (!includeHtmlRoutes) {
+      next()
+      return
+    }
+
+    if (pathname === '/ornekler') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.end(renderGalleryPageHtml(null, 1))
+      return
+    }
+
+    const allPageMatch = pathname.match(/^\/ornekler\/sayfa\/(\d+)$/)
+    if (allPageMatch) {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.end(renderGalleryPageHtml(null, Number(allPageMatch[1])))
+      return
+    }
+
+    const catPageMatch = pathname.match(/^\/ornekler\/kategori\/([a-z0-9-]+)(?:\/sayfa\/(\d+))?$/)
+    if (catPageMatch) {
+      const cat = CATEGORY_LIST.find((c) => c.slug === catPageMatch[1])
+      if (cat) {
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.end(renderGalleryPageHtml(cat, Number(catPageMatch[2] || 1)))
+        return
+      }
+    }
+
+    if (pathname.startsWith('/ornek/')) {
+      const slug = pathname.slice('/ornek/'.length)
+      const idx = SAMPLE_PRESETS.findIndex((p) => p.id === slug)
+      if (idx !== -1) {
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.end(renderPresetDetailHtml(SAMPLE_PRESETS[idx], idx))
+        return
+      }
+    }
+
+    if (pathname === '/sitemap.xml') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8')
+      res.end(renderSitemapXml())
+      return
+    }
+
+    if (pathname === '/robots.txt') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end(renderRobotsTxt())
+      return
+    }
+
+    if (pathname === '/llms.txt') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end(renderLlmsTxt())
+      return
+    }
+
+    if (pathname === '/llms-full.txt') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      res.end(renderLlmsFullTxt())
+      return
+    }
+
+    next()
+  }
+}
+
+function rikaSeoPlugin(): Plugin {
+  let rootDir = process.cwd()
+  let outDir = 'dist'
+  return {
+    name: 'rika-seo-assets',
+    configResolved(config) {
+      rootDir = config.root
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    configureServer(server) {
+      server.middlewares.use(createSeoMiddleware(rootDir, true))
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(createSeoMiddleware(rootDir, false))
+    },
+    closeBundle() {
+      if (!fs.existsSync(outDir)) return
+      generateSeoDistAssets(outDir)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), rikaPwaPlugin()],
+  plugins: [react(), tailwindcss(), rikaPwaPlugin(), rikaSeoPlugin()],
   assetsInclude: ['**/*.wasm'],
 })

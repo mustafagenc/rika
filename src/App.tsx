@@ -100,7 +100,7 @@ import { getAnimationDurationSec } from './lib/penMotion'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
 import { PresetsModal } from './components/PresetsModal'
-import { RikaLogo } from './components/RikaLogo'
+import { RikaBrand } from './components/RikaLogo'
 import { trackEvent } from './lib/analytics'
 
 function PaperSwatch({ paper }: { paper: PaperStyle }) {
@@ -406,12 +406,22 @@ function loadPersistedState(): PersistedAtelierState {
 
 export function App() {
   const [initialState] = useState<PersistedAtelierState>(loadPersistedState)
+  const [urlPreset] = useState<SamplePreset | null>(() => {
+    if (typeof window === 'undefined') return null
+    const slug = new URLSearchParams(window.location.search).get('ornek')
+    if (!slug) return null
+    return SAMPLE_PRESETS.find((p) => p.id === slug) ?? null
+  })
 
   // Giriş & İmlâ Durumu
   const [isInputOpen, setIsInputOpen] = useState<boolean>(initialState.isInputOpen)
-  const [sourceText, setSourceText] = useState<string>(initialState.sourceText)
+  const [sourceText, setSourceText] = useState<string>(
+    urlPreset ? urlPreset.input : initialState.sourceText
+  )
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
-  const [langMode, setLangMode] = useState<InputLanguageMode>(initialState.langMode)
+  const [langMode, setLangMode] = useState<InputLanguageMode>(
+    urlPreset ? 'auto' : initialState.langMode
+  )
   const [removeHarakat, setRemoveHarakat] = useState<boolean>(initialState.removeHarakat)
   const [showTurkishSubtitle, setShowTurkishSubtitle] = useState<boolean>(
     initialState.showTurkishSubtitle
@@ -428,7 +438,7 @@ export function App() {
 
   // Kullanıcının sanal klavye veya elle müdahale ettiği Osmanlıca/Arapça metin
   const [manualOverrideText, setManualOverrideText] = useState<string | null>(
-    initialState.manualOverrideText
+    urlPreset ? null : initialState.manualOverrideText
   )
   const [isRikaEditorOpen, setIsRikaEditorOpen] = useState<boolean>(initialState.isRikaEditorOpen)
   const [showKeyboard, setShowKeyboard] = useState<boolean>(initialState.showKeyboard)
@@ -1328,20 +1338,18 @@ export function App() {
       {/* Üst Başlık Çubuğu */}
       <header className="border-b border-[#2e2720] bg-[#1b1713]/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-[1520px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <RikaLogo className="w-8 h-8 sm:w-11 sm:h-11 shrink-0 drop-shadow-[0_4px_12px_rgba(198,156,83,0.2)]" />
-            <div className="min-w-0">
-              <h1 className="font-display-serif text-base sm:text-2xl font-semibold tracking-wide text-[#f7eedc] whitespace-nowrap truncate">
-                Rik&apos;a Hat Atölyesi
-              </h1>
-              <p className="text-xs text-[#9f917d] hidden sm:block truncate">
-                Osmanlıca &amp; Arapça Vektörel Hat Uygulaması
-              </p>
-            </div>
-          </div>
+          <RikaBrand asHeading />
 
-          {/* Yükleme & Destek Butonları */}
+          {/* Örnekler, Yükleme & Destek Butonları */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <a
+              href="/ornekler"
+              title="Hazır örnek levhalar galerisini aç"
+              className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] hover:border-[#c69c53]/50 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <FileImage className="w-4 h-4 text-[#c69c53] shrink-0" />
+              <span>Örnekler</span>
+            </a>
             {installPromptEvent && (
               <button
                 type="button"
@@ -2242,15 +2250,6 @@ export function App() {
                         className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
                       />
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#8f806c]">
-                        <span>
-                          Osmanlıca özel harfler:{' '}
-                          <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
-                            پ • چ • ژ • گ • ڭ • ی
-                          </span>
-                        </span>
-                      </div>
-
                       {showKeyboard && (
                         <VirtualKeyboard
                           onInsert={handleKeyboardInsert}
@@ -2859,12 +2858,66 @@ export function App() {
         </section>
       </main>
 
-      <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
-        <div className="max-w-[1520px] mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] text-[#7a6d5b]">
-          <p className="text-center md:text-left leading-relaxed max-w-4xl">
-            Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
-          </p>
-          <div className="shrink-0 flex flex-wrap items-center justify-center md:justify-end gap-2">
+      <footer className="max-w-[1520px] w-full mx-auto px-4 sm:px-6 pb-5">
+        <div className="border-t border-[#2a231c] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#7a6d5b]">
+          <div className="flex items-center gap-1.5">
+            <a
+              href="https://www.instagram.com/rikapp.tr"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Instagram — @rikapp.tr"
+              aria-label="Instagram"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+            <a
+              href="https://www.facebook.com/rikapp.tr/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Facebook — rikapp.tr"
+              aria-label="Facebook"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
+            <a
+              href="https://mustafagenc.com/iletisim"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="İletişim"
+              aria-label="İletişim"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
             <span>
               © 2026{' '}
               <a
@@ -2886,19 +2939,6 @@ export function App() {
                 Lisans
               </a>
             </span>
-            <span aria-hidden="true" className="text-[#5d5142]">
-              ·
-            </span>
-            <a
-              href="https://mustafagenc.com/iletisim"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="İletişim"
-              aria-label="İletişim"
-              className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
-            >
-              <Mail className="w-3.5 h-3.5" />
-            </a>
           </div>
         </div>
       </footer>
