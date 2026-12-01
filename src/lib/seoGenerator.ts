@@ -15,8 +15,22 @@ export const PAGE_SIZE = 9
 export interface CategoryMeta {
   name: PresetCategory
   slug: string
+  intro: string
   items: SamplePreset[]
   totalPages: number
+}
+
+const CATEGORY_EDITORIAL_INTROS: Record<PresetCategory, string> = {
+  'Dualar & Salavatlar':
+    "Besmele-i Şerîfe, Salavat-ı Şerîfe, Rabbi Yessir ve günlük hayatta en sık okunan seçkin duaların klasik Rik'a hattıyla yazılmış levha koleksiyonu. Her levha sayfasında Arapça asıl metin, Türkçe okunuş ve meâlinin yanında PNG, SVG, PDF ve kamış kalem animasyonlu MP4 indirme seçenekleri yer alır.",
+  'Klasik Levhalar':
+    "Geleneksel Türk-İslam hat sanatında öne çıkan veciz ibareler ve tek kelimelik klasik Rik'a levhaları. Davetiyelerden duvar tablolarına ve sosyal medya paylaşımlarına kadar her alanda kullanılabilen dengeli istif örneklerini inceleyip atölyede dilediğiniz kağıt ve mürekkeple özelleştirebilirsiniz.",
+  'Ayet & Hadisler':
+    "Kur'an-ı Kerîm'den seçilmiş kısa sureler, ayet-i kerîmeler ve Hz. Peygamber'den (s.a.v.) nakledilen hadis-i şeriflerin Rik'a kaligrafisiyle hazırlanmış örnek levhaları. Her eserde özgün Arapça imlâ, Türkçe okunuş ve açıklaması bir arada sunulur.",
+  'Tasavvuf & Divan':
+    "Mevlânâ, Yunus Emre, Fuzûlî ve klasik Osmanlı tasavvuf geleneğinden süzülen hikmetli beyit ve sözlerin Osmanlıca imlâ ile Rik'a hattına dönüştürülmüş levha koleksiyonu. Seçtiğiniz sözü atölyede geleneksel ebru kağıtları ve tezhip çerçevelerle yeniden tasarlayabilirsiniz.",
+  'Osmanlıca Edebi':
+    "Türkçe atasözleri, özdeyişler ve edebî ibarelerin Osmanlı Türkçesi imlâ kurallarıyla Rik'a hattına uyarlanmış örnek levhaları. Her levha sayfasında Osmanlıca yazı, Türkçe okunuş ve açıklama bilgileri birlikte yer alır.",
 }
 
 function escapeHtml(str: string): string {
@@ -55,6 +69,7 @@ export const CATEGORY_LIST: CategoryMeta[] = PRESET_CATEGORIES.map((name) => {
   return {
     name,
     slug: slugifyCategory(name),
+    intro: CATEGORY_EDITORIAL_INTROS[name],
     items,
     totalPages: Math.max(1, Math.ceil(items.length / PAGE_SIZE)),
   }
@@ -424,6 +439,28 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
         { '@type': 'ListItem', position: 4, name: preset.title, item: pageUrl },
       ],
     },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `${preset.title} Türkçe yazılışı ve okunuşu nedir?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `${preset.reading} — ${preset.note}`,
+          },
+        },
+        {
+          '@type': 'Question',
+          name: `${preset.title} Rik'a hat levhası hangi formatlarda indirilebilir?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: "Bu Örneği Atölyede Düzenle butonuna tıklayarak kağıt dokusu, tezhip cetveli, mürekkep rengi ve alt yazı ayarlarını özelleştirebilir; 3x PNG, vektörel SVG, PDF veya kamış kalem yazılış animasyonlu MP4 olarak indirebilirsiniz.",
+          },
+        },
+      ],
+    },
   ]
 
   return `<!doctype html>
@@ -432,6 +469,8 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1b1713" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>${escapeHtml(preset.title)} — Rik&#39;a Hat Levhası ve Okunuşu | Rik&#39;a Hat Atölyesi</title>
   <meta name="description" content="${escapeHtml(clippedDesc)}" />
   <link rel="canonical" href="${escapeHtml(pageUrl)}" />
@@ -589,6 +628,13 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
       <a class="btn" href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)} Kategorisi</a>
     </div>
 
+    <section class="card" style="margin-top:20px;" aria-label="Kullanım ve İndirme Seçenekleri">
+      <h2 class="field-label" style="margin-bottom:6px;">Rik&#39;a Hat Levhası Hakkında</h2>
+      <p style="margin:0;font-size:0.9rem;color:#c9b89f;">
+        <strong style="color:#f3e6cf;">${escapeHtml(preset.title)}</strong> eseri Aref Ruqaa Ottoman tabanlı HarfBuzz OpenType Rik&#39;a motoruyla şekillendirilmiştir. Atölyede 20 farklı ebru ve aharlı kağıt dokusu, 10 tezhip cetveli, mürekkep rengi ve isteğe bağlı Türkçe alt yazı seçenekleriyle düzenleyip yüksek çözünürlüklü <strong style="color:#efe2cd;">PNG</strong>, vektörel <strong style="color:#efe2cd;">SVG</strong>, baskılık <strong style="color:#efe2cd;">PDF</strong> ve kamış kalem animasyonlu <strong style="color:#efe2cd;">MP4</strong> olarak kaydedebilirsiniz.
+      </p>
+    </section>
+
     <nav class="nav-prev-next" aria-label="Önceki ve Sonraki Örnekler">
       <a class="btn" href="/ornek/${escapeHtml(prevPreset.id)}">← ${escapeHtml(prevPreset.title)}</a>
       <a class="btn" href="/ornek/${escapeHtml(nextPreset.id)}">${escapeHtml(nextPreset.title)} →</a>
@@ -688,7 +734,7 @@ export function renderGalleryPageHtml(
   const pageSuffix = safePage > 1 ? ` — Sayfa ${safePage}/${totalPages}` : ''
   const titleText = `${headingTitle} (${allItems.length} Eser)${pageSuffix} | Rik'a Hat Atölyesi`
   const description = activeCategory
-    ? `${activeCategory.name} kategorisindeki ${allItems.length} adet Osmanlıca ve Arapça Rik'a hat levhası: Türkçe okunuşları, Arapça metinleri ve açıklamaları.`
+    ? activeCategory.intro
     : `Rik'a Hat Atölyesi tarafından hazırlanan ${SAMPLE_PRESETS.length} adet Osmanlıca ve Arapça Rik'a hat levhası galerisi: dualar, ayetler, hadisler, tasavvuf sözleri ve atasözleri.`
 
   const jsonLd = {
@@ -716,6 +762,7 @@ export function renderGalleryPageHtml(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1b1713" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>${escapeHtml(titleText)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
@@ -1013,10 +1060,10 @@ ${sections}
 }
 
 function writeHtmlRoute(outDir: string, routePath: string, html: string): void {
-  const relDir = routePath.replace(/^\/+/, '')
-  const fullDir = path.join(outDir, relDir)
-  fs.mkdirSync(fullDir, { recursive: true })
-  fs.writeFileSync(path.join(fullDir, 'index.html'), html, 'utf8')
+  const relPath = routePath.replace(/^\/+/, '').replace(/\/+$/, '') || 'index'
+  const filePath = path.join(outDir, `${relPath}.html`)
+  fs.mkdirSync(path.dirname(filePath), { recursive: true })
+  fs.writeFileSync(filePath, html, 'utf8')
 }
 
 export function generateSeoDistAssets(outDir: string): void {

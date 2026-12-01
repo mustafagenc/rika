@@ -85,9 +85,6 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
               <h2 className="text-base font-semibold text-[#f5ecde]">
                 Hazır Meşk &amp; Levha Örnekleri
               </h2>
-              <p className="text-xs text-[#9e8f7b]">
-                {SAMPLE_PRESETS.length} klasik dua, âyet, hadis, beyit ve levha ibaresi — seçmek için karta tıklayın (meâl ve çevirilerde sehven hata bulunabilir)
-              </p>
             </div>
           </div>
 

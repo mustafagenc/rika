@@ -45,6 +45,7 @@ function rikaPwaPlugin(): Plugin {
             if (
               rel.startsWith('/ornek/') ||
               rel.startsWith('/ornekler/') ||
+              rel === '/ornekler.html' ||
               rel === '/sitemap.xml' ||
               rel === '/robots.txt' ||
               rel === '/llms.txt' ||
@@ -282,7 +283,7 @@ function rikaSeoPlugin(): Plugin {
       server.middlewares.use(createSeoMiddleware(rootDir, true))
     },
     configurePreviewServer(server) {
-      server.middlewares.use(createSeoMiddleware(rootDir, false))
+      server.middlewares.use(createSeoMiddleware(rootDir, true))
     },
     closeBundle() {
       if (!fs.existsSync(outDir)) return
