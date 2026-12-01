@@ -95,8 +95,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* İçerik */}
-        <div className="px-6 py-7 text-center space-y-5">
-          <p className="text-sm sm:text-[15px] text-[#e6dac6] leading-relaxed">
+        <div className="px-6 py-7 text-center space-y-4">
+          <p className="text-sm sm:text-[15px] text-[#f0e4d0] leading-relaxed">
             Bu uygulama{' '}
             <a
               href="https://mustafagenc.com"
@@ -106,10 +106,18 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             >
               Mustafa Genç
             </a>{' '}
-            tarafından Allah rızası için yapay zeka desteğiyle geliştirilmiştir. Destek olmak için:
+            tarafından geliştirilmiştir.
           </p>
 
-          <div>
+          <p className="text-xs sm:text-sm text-[#cbbba2] leading-relaxed">
+            Rik&apos;a hat yazma dersi sürecinde Osmanlı Türkçesini okuyup yazma pratiğini pekiştirmek için kişisel bir öğrenme aracı olarak ortaya çıktı; aynı merak ve sevgiyi paylaşan herkesin faydalanabilmesi için sunuldu.
+          </p>
+
+          <p className="text-xs sm:text-sm text-[#b9a890] leading-relaxed pt-1">
+            Tamamen ücretsiz ve reklamsız sunulan bu uygulamanın gelişimine katkıda bulunmak isterseniz bir çay ikram edebilirsiniz:
+          </p>
+
+          <div className="pt-1">
             <a
               href="https://buymeacoffee.com/mustafagenc"
               target="_blank"
@@ -122,10 +130,23 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               <span>Çay Ismarla</span>
             </a>
           </div>
+
+          <p className="pt-2 border-t border-[#2c251d] text-[11px] text-[#a39480] leading-relaxed">
+            Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir. Bir hata fark ederseniz{' '}
+            <a
+              href="https://mustafagenc.com/iletisim"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#d6c5ab] hover:text-[#f2d8a0] underline underline-offset-2 decoration-[#c69c53]/45 hover:decoration-[#c69c53] transition-colors"
+            >
+              lütfen bildirin
+            </a>
+            .
+          </p>
         </div>
 
         {/* Alt Bağlantılar */}
-        <div className="px-5 py-3 border-t border-[#2f271f] bg-[#16130f] flex items-center justify-center gap-3 text-[11px] text-[#8d7e6a]">
+        <div className="px-5 py-3 border-t border-[#2f271f] bg-[#16130f] flex items-center justify-center gap-3 text-[11px] text-[#9b8c78]">
           <a
             href="/LICENSE.txt"
             target="_blank"
