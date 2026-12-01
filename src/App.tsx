@@ -16,6 +16,7 @@ import {
   FileType2,
   Film,
   Frame,
+  ImagePlus,
   Keyboard,
   Layers,
   Mail,
@@ -31,6 +32,7 @@ import {
   AlignLeft,
   AlignRight,
   Eye,
+  X,
 } from 'lucide-react'
 import {
   convertToRikaScript,
@@ -47,6 +49,7 @@ import {
   type TextAlignOption,
 } from './lib/rikaShaper'
 import {
+  clearCustomPaperImage,
   FRAME_COLOR_PRESETS,
   FRAME_STYLES,
   INK_PRESETS,
@@ -54,6 +57,7 @@ import {
   preloadAllPaperTextures,
   renderFrameSwatchToCanvas,
   renderPaperToCanvas,
+  setCustomPaperImageFile,
   subscribePaperTextures,
   type FrameStyleId,
   type PaperStyle,
@@ -276,9 +280,11 @@ function loadPersistedState(): PersistedAtelierState {
         : DEFAULT_ATELIER_STATE.textAlign,
       autoWrap:
         typeof parsed.autoWrap === 'boolean' ? parsed.autoWrap : DEFAULT_ATELIER_STATE.autoWrap,
-      paperStyle: PAPER_STYLES.some((p) => p.id === parsed.paperStyle)
-        ? (parsed.paperStyle as PaperStyleId)
-        : DEFAULT_ATELIER_STATE.paperStyle,
+      paperStyle:
+        parsed.paperStyle !== 'ozel-gorsel' &&
+        PAPER_STYLES.some((p) => p.id === parsed.paperStyle)
+          ? (parsed.paperStyle as PaperStyleId)
+          : DEFAULT_ATELIER_STATE.paperStyle,
       textureIntensity: clampNum(
         parsed.textureIntensity,
         0.25,
@@ -373,6 +379,7 @@ export function App() {
   const [isInkOpen, setIsInkOpen] = useState<boolean>(initialState.isInkOpen)
   const [isFrameOpen, setIsFrameOpen] = useState<boolean>(initialState.isFrameOpen)
   const [paperStyle, setPaperStyle] = useState<PaperStyleId>(initialState.paperStyle)
+  const [customImageName, setCustomImageName] = useState<string | null>(null)
   const [textureIntensity, setTextureIntensity] = useState<number>(initialState.textureIntensity)
   const [showFrame, setShowFrame] = useState<boolean>(initialState.showFrame)
   const [frameStyle, setFrameStyle] = useState<FrameStyleId>(initialState.frameStyle)
@@ -393,6 +400,7 @@ export function App() {
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
   const toolbarRef = useRef<HTMLDivElement | null>(null)
+  const customImageInputRef = useRef<HTMLInputElement | null>(null)
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const rafRef = useRef<number | null>(null)
   const lastFrameTimeRef = useRef<number | null>(null)
@@ -524,6 +532,8 @@ export function App() {
     setTextAlign(DEFAULT_ATELIER_STATE.textAlign)
     setAutoWrap(DEFAULT_ATELIER_STATE.autoWrap)
     setPaperStyle(DEFAULT_ATELIER_STATE.paperStyle)
+    clearCustomPaperImage()
+    setCustomImageName(null)
     setTextureIntensity(DEFAULT_ATELIER_STATE.textureIntensity)
     setShowFrame(DEFAULT_ATELIER_STATE.showFrame)
     setFrameStyle(DEFAULT_ATELIER_STATE.frameStyle)
@@ -715,23 +725,52 @@ export function App() {
     }
   }, [finalRikaText])
 
+  const applyContrastForBackground = (isDark: boolean, recommendedInk: string) => {
+    const darkInks = ['#181310', '#1b1612', '#1c140d', '#1a1715', '#1c1917', '#171310', '#17120e', '#161310', '#211310', '#18120e']
+    const goldInks = ['#e5c16c', '#e7c675', '#d4af53']
+    if (isDark && darkInks.includes(inkColor.toLowerCase())) {
+      setInkColor(recommendedInk)
+    } else if (!isDark && goldInks.includes(inkColor.toLowerCase())) {
+      setInkColor(recommendedInk)
+    }
+    if (isDark && frameColor.toLowerCase() === '#9a7432') {
+      setFrameColor('#dab65c')
+    } else if (!isDark && frameColor.toLowerCase() === '#dab65c') {
+      setFrameColor('#9a7432')
+    }
+  }
+
   const handleSelectPaper = (styleId: PaperStyleId) => {
+    if (styleId === 'ozel-gorsel' && !customImageName) {
+      customImageInputRef.current?.click()
+      return
+    }
     setPaperStyle(styleId)
     const found = PAPER_STYLES.find((p) => p.id === styleId)
     if (found) {
       setTextureIntensity(found.defaultIntensity ?? 1)
-      const darkInks = ['#181310', '#1b1612', '#1c140d', '#1a1715', '#1c1917', '#171310', '#17120e', '#161310', '#211310', '#18120e']
-      const goldInks = ['#e5c16c', '#e7c675', '#d4af53']
-      if (found.isDark && darkInks.includes(inkColor.toLowerCase())) {
-        setInkColor(found.recommendedInk)
-      } else if (!found.isDark && goldInks.includes(inkColor.toLowerCase())) {
-        setInkColor(found.recommendedInk)
-      }
-      if (found.isDark && frameColor.toLowerCase() === '#9a7432') {
-        setFrameColor('#dab65c')
-      } else if (!found.isDark && frameColor.toLowerCase() === '#dab65c') {
-        setFrameColor('#9a7432')
-      }
+      applyContrastForBackground(Boolean(found.isDark), found.recommendedInk)
+    }
+  }
+
+  const handleCustomImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const res = await setCustomPaperImageFile(file)
+    if (!res) return
+    setCustomImageName(file.name)
+    setPaperStyle('ozel-gorsel')
+    setTextureIntensity(0.85)
+    applyContrastForBackground(res.isDark, res.isDark ? '#e7c675' : '#181310')
+    trackEvent('select_custom_paper', { is_dark: res.isDark })
+  }
+
+  const handleRemoveCustomImage = () => {
+    clearCustomPaperImage()
+    setCustomImageName(null)
+    if (paperStyle === 'ozel-gorsel') {
+      handleSelectPaper('aharli')
     }
   }
 
@@ -1722,42 +1761,94 @@ export function App() {
 
             {isPaperOpen && (
               <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3">
+                <input
+                  ref={customImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCustomImageChange}
+                  className="hidden"
+                />
+
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {PAPER_STYLES.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handleSelectPaper(p.id)}
-                      title={p.subtitle}
-                      className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
-                        paperStyle === p.id
-                          ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
-                          : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
-                      }`}
-                    >
-                      <PaperSwatch paper={p} />
-                      <span className="text-xs font-medium truncate">{p.name}</span>
-                    </button>
-                  ))}
+                  {PAPER_STYLES.map((p) => {
+                    const isCustomTile = p.id === 'ozel-gorsel'
+                    const hasCustom = Boolean(customImageName)
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectPaper(p.id)}
+                        title={p.subtitle}
+                        className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                          paperStyle === p.id
+                            ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
+                            : 'bg-[#25201a] border-[#362e25] text-[#cfc2ae] hover:border-[#544739]'
+                        }`}
+                      >
+                        {isCustomTile && !hasCustom ? (
+                          <span className="w-7 h-5 rounded-md shrink-0 border border-dashed border-[#c69c53]/60 bg-[#181410] inline-flex items-center justify-center text-[#c69c53]">
+                            <ImagePlus className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          <PaperSwatch paper={p} />
+                        )}
+                        <span className="text-xs font-medium truncate">
+                          {isCustomTile && !hasCustom ? 'Kendi Görselin' : p.name}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
 
-                {activePaperMeta.textureUrl && (
-                  <div className="space-y-1 px-2.5 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
-                    <div className="flex items-center justify-between text-[11px] text-[#b5a58d]">
-                      <span>Ebru Doku Yoğunluğu (Okunabilirlik Ayarı)</span>
-                      <span className="tabular-nums font-medium text-[#e6d5b8]">
-                        %{Math.round(textureIntensity * 100)}
-                      </span>
+                {(activePaperMeta.textureUrl || (paperStyle === 'ozel-gorsel' && customImageName)) && (
+                  <div className="space-y-2 px-2.5 py-2 rounded-xl bg-[#161310] border border-[#2c251d]">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-[#b5a58d]">
+                        <span>
+                          {paperStyle === 'ozel-gorsel'
+                            ? 'Görsel Yoğunluğu (Okunabilirlik Ayarı)'
+                            : 'Ebru Doku Yoğunluğu (Okunabilirlik Ayarı)'}
+                        </span>
+                        <span className="tabular-nums font-medium text-[#e6d5b8]">
+                          %{Math.round(textureIntensity * 100)}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.25}
+                        max={1}
+                        step={0.05}
+                        value={textureIntensity}
+                        onChange={(e) => setTextureIntensity(Number(e.target.value))}
+                        className="w-full accent-[#c69c53] cursor-pointer"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0.25}
-                      max={1}
-                      step={0.05}
-                      value={textureIntensity}
-                      onChange={(e) => setTextureIntensity(Number(e.target.value))}
-                      className="w-full accent-[#c69c53] cursor-pointer"
-                    />
+
+                    {paperStyle === 'ozel-gorsel' && customImageName && (
+                      <div className="pt-1.5 border-t border-[#262019] flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-[#9e8e78] truncate" title={customImageName}>
+                          {customImageName} · cihazda işlenir
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => customImageInputRef.current?.click()}
+                            className="px-2 py-0.5 rounded-md bg-[#25201a] hover:bg-[#312a22] border border-[#3a3127] text-[#e6d5b8] cursor-pointer transition-colors"
+                          >
+                            Değiştir
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleRemoveCustomImage}
+                            title="Özel görseli kaldır"
+                            aria-label="Özel görseli kaldır"
+                            className="p-1 rounded-md bg-[#25201a] hover:bg-red-950/50 border border-[#3a3127] hover:border-red-800/60 text-[#b5a58d] hover:text-red-300 cursor-pointer transition-colors"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

@@ -20,6 +20,7 @@ export type PaperStyleId =
   | 'zumrut-zer'
   | 'ebru-gece'
   | 'bordo-zer'
+  | 'ozel-gorsel'
   | 'seffaf'
 
 export interface PaperStyle {
@@ -250,6 +251,18 @@ export const PAPER_STYLES: PaperStyle[] = [
     hasFrame: true,
   },
   {
+    id: 'ozel-gorsel',
+    name: 'Özel Görsel',
+    subtitle: 'Cihazınızdan seçtiğiniz özel fotoğraf veya doku (hiçbir sunucuya yüklenmez)',
+    category: 'Diğer',
+    baseColor: '#f5efe2',
+    secondaryColor: '#e6dac3',
+    borderColor: '#9a7432',
+    recommendedInk: '#181310',
+    defaultIntensity: 0.85,
+    hasFrame: true,
+  },
+  {
     id: 'seffaf',
     name: 'Şeffaf Zemin',
     subtitle: 'Tasarım programları ve baskı için arkaplansız çıktı',
@@ -348,6 +361,75 @@ const loadedTextures = new Map<PaperStyleId, HTMLImageElement>()
 const loadingTexturePromises = new Map<PaperStyleId, Promise<HTMLImageElement | null>>()
 const textureListeners = new Set<() => void>()
 
+// --- Kullanıcının Cihazdan Seçtiği Yerel Arka Plan Görseli (Sunucuya Yüklenmez) ---
+let customImageElement: HTMLImageElement | null = null
+let customImageObjectUrl: string | null = null
+let customImageIsDark = false
+
+export function hasCustomPaperImage(): boolean {
+  return Boolean(
+    customImageElement && customImageElement.complete && customImageElement.naturalWidth > 0
+  )
+}
+
+export function setCustomPaperImageFile(file: File): Promise<{ isDark: boolean } | null> {
+  if (typeof Image === 'undefined' || !file.type.startsWith('image/')) {
+    return Promise.resolve(null)
+  }
+
+  const nextUrl = URL.createObjectURL(file)
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => {
+      if (customImageObjectUrl) {
+        URL.revokeObjectURL(customImageObjectUrl)
+      }
+      customImageObjectUrl = nextUrl
+      customImageElement = img
+
+      // Görselin koyu mu açık mı olduğunu anlamak için 16x16 örnekleme yap
+      let isDark = false
+      try {
+        const probe = document.createElement('canvas')
+        probe.width = 16
+        probe.height = 16
+        const pCtx = probe.getContext('2d')
+        if (pCtx) {
+          pCtx.drawImage(img, 0, 0, 16, 16)
+          const data = pCtx.getImageData(0, 0, 16, 16).data
+          let sum = 0
+          for (let i = 0; i < data.length; i += 4) {
+            sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+          }
+          isDark = sum / (16 * 16) < 125
+        }
+      } catch {
+        isDark = false
+      }
+
+      customImageIsDark = isDark
+      notifyTextureListeners()
+      resolve({ isDark })
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(nextUrl)
+      resolve(null)
+    }
+    img.src = nextUrl
+  })
+}
+
+export function clearCustomPaperImage(): void {
+  if (customImageObjectUrl) {
+    URL.revokeObjectURL(customImageObjectUrl)
+    customImageObjectUrl = null
+  }
+  customImageElement = null
+  customImageIsDark = false
+  notifyTextureListeners()
+}
+
 function notifyTextureListeners() {
   for (const listener of textureListeners) {
     listener()
@@ -404,6 +486,7 @@ export function preloadAllPaperTextures(): void {
 }
 
 export function isDarkPaperStyle(styleId: PaperStyleId): boolean {
+  if (styleId === 'ozel-gorsel') return customImageIsDark
   return Boolean(PAPER_STYLES.find((p) => p.id === styleId)?.isDark)
 }
 
@@ -1045,7 +1128,29 @@ export function renderPaperToCanvas(
   const scaleRef = Math.max(0.25, Math.min(width, height) / 450)
   const styleMeta = PAPER_STYLES.find((p) => p.id === styleId)
 
-  if (styleMeta?.textureUrl) {
+  if (styleId === 'ozel-gorsel') {
+    const bgGrad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.45,
+      Math.min(width, height) * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.8
+    )
+    if (customImageIsDark) {
+      bgGrad.addColorStop(0, '#1e1915')
+      bgGrad.addColorStop(1, '#100d0a')
+    } else {
+      bgGrad.addColorStop(0, styleMeta?.baseColor ?? '#f5efe2')
+      bgGrad.addColorStop(1, styleMeta?.secondaryColor ?? '#e6dac3')
+    }
+    ctx.fillStyle = bgGrad
+    ctx.fillRect(0, 0, width, height)
+
+    if (customImageElement && customImageElement.complete && customImageElement.naturalWidth > 0) {
+      drawImageCover(ctx, customImageElement, width, height, textureIntensity)
+    }
+  } else if (styleMeta?.textureUrl) {
     // Ahar taban rengi (hem doku yüklenene dek anlık zemin hem de yoğunluk tülü görevi görür)
     const bgGrad = ctx.createRadialGradient(
       width * 0.5,
