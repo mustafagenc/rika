@@ -3,7 +3,8 @@
  *
  * Kullanım:
  *   pnpm generate:preset-images
- *   node scripts/generate-preset-images.mjs --skip-upload   # Sadece yerel doğrulama için
+ *   node scripts/generate-preset-images.mjs --skip-upload      # Sadece yerel doğrulama için
+ *   node scripts/generate-preset-images.mjs --pinterest-only   # Yalnızca 2:3 Pinterest Pin (-pin.webp) üret/yükle
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
@@ -18,6 +19,7 @@ const VITE_PORT = 4174
 const BASE_URL = `http://127.0.0.1:${VITE_PORT}/`
 const SKIP_UPLOAD = process.argv.includes('--skip-upload')
 const SQUARE_ONLY = process.argv.includes('--square-only')
+const PINTEREST_ONLY = process.argv.includes('--pinterest-only')
 const OUT_DEBUG_DIR = path.join(ROOT_DIR, '.cache', 'preset-webp')
 
 // .env ve .env.local dosyalarını yükle
@@ -253,27 +255,41 @@ try {
 
         window.__RIKA_GEN__ = {
           presets: SAMPLE_PRESETS,
-          renderOne(idx, squareOnly) {
+          renderOne(idx, squareOnly, pinterestOnly) {
             const p = SAMPLE_PRESETS[idx];
             if (!p) return null;
-            const squareBase64 = renderCanvasWebp(p, {
-              width: 900,
-              height: 900,
-              fontSize: 72,
-              maxLineWidth: 660,
-              paddingX: 112,
-              paddingY: 94,
-              subtitleSize: 'small',
-            });
-            const wideBase64 = squareOnly
+            const squareBase64 = pinterestOnly
               ? null
               : renderCanvasWebp(p, {
-                  width: 1200,
-                  height: 630,
-                  fontSize: 78,
-                  maxLineWidth: 940,
+                  width: 900,
+                  height: 900,
+                  fontSize: 72,
+                  maxLineWidth: 660,
                   paddingX: 112,
-                  paddingY: 64,
+                  paddingY: 94,
+                  subtitleSize: 'small',
+                });
+            const wideBase64 =
+              squareOnly || pinterestOnly
+                ? null
+                : renderCanvasWebp(p, {
+                    width: 1200,
+                    height: 630,
+                    fontSize: 78,
+                    maxLineWidth: 940,
+                    paddingX: 112,
+                    paddingY: 64,
+                    subtitleSize: 'medium',
+                  });
+            const pinBase64 = squareOnly
+              ? null
+              : renderCanvasWebp(p, {
+                  width: 1000,
+                  height: 1500,
+                  fontSize: 92,
+                  maxLineWidth: 740,
+                  paddingX: 130,
+                  paddingY: 170,
                   subtitleSize: 'medium',
                 });
             return {
@@ -281,6 +297,7 @@ try {
               title: p.title,
               wideBase64,
               squareBase64,
+              pinBase64,
             };
           }
         };
@@ -305,23 +322,31 @@ try {
     const res = await cdp.send(
       'Runtime.evaluate',
       {
-        expression: `window.__RIKA_GEN__.renderOne(${i}, ${JSON.stringify(SQUARE_ONLY)})`,
+        expression: `window.__RIKA_GEN__.renderOne(${i}, ${JSON.stringify(SQUARE_ONLY)}, ${JSON.stringify(PINTEREST_ONLY)})`,
         returnByValue: true,
       },
       sessionId
     )
     const item = res?.result?.value
-    if (!item?.id || !item?.squareBase64) {
+    if (!item?.id || (!item?.squareBase64 && !item?.pinBase64)) {
       throw new Error(`Görsel üretilemedi (index=${i})`)
     }
-    const squareBuf = Buffer.from(item.squareBase64, 'base64')
-    await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-kare.webp`), squareBuf)
-    uploadJobs.push({ fileName: `${item.id}-kare.webp`, buffer: squareBuf })
+    if (item.squareBase64) {
+      const squareBuf = Buffer.from(item.squareBase64, 'base64')
+      await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-kare.webp`), squareBuf)
+      uploadJobs.push({ fileName: `${item.id}-kare.webp`, buffer: squareBuf })
+    }
 
     if (item.wideBase64) {
       const wideBuf = Buffer.from(item.wideBase64, 'base64')
       await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}.webp`), wideBuf)
       uploadJobs.push({ fileName: `${item.id}.webp`, buffer: wideBuf })
+    }
+
+    if (item.pinBase64) {
+      const pinBuf = Buffer.from(item.pinBase64, 'base64')
+      await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-pin.webp`), pinBuf)
+      uploadJobs.push({ fileName: `${item.id}-pin.webp`, buffer: pinBuf })
     }
 
     if ((i + 1) % 25 === 0 || i + 1 === total) {

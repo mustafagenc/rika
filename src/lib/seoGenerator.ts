@@ -810,7 +810,7 @@ ${FAVICON_HEAD_LINKS}
       <span class="share-strip-label">Paylaş:</span>
       <a
         class="btn btn-share btn-pinterest"
-        href="${escapeHtml(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(imageUrl)}&description=${encodeURIComponent(`${preset.title} — ${preset.reading} | Rik'a Hat Atölyesi`)}`)}"
+        href="${escapeHtml(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(`${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-pin.webp`)}&description=${encodeURIComponent(`${preset.title} — ${preset.reading} | Rik'a Hat Atölyesi`)}`)}"
         target="_blank"
         rel="noopener noreferrer"
       >Pinterest&#39;te Kaydet</a>
