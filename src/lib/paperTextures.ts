@@ -310,6 +310,15 @@ export const PAPER_COLOR_PRESETS: InkPreset[] = [
   { id: 'murdum', name: 'Mürdüm', color: '#2c1626' },
 ]
 
+export const TURKISH_SUBTITLE_COLOR_PRESETS: InkPreset[] = [
+  { id: 'kahve', name: 'Klasik Kahve', color: '#4a3a28' },
+  { id: 'siyah', name: 'İs Siyahı', color: '#181310' },
+  { id: 'surh', name: 'Lâl / Bordo', color: '#7c1d1d' },
+  { id: 'lacivert', name: 'Lâcivert', color: '#183059' },
+  { id: 'altin', name: 'Altın (Zer)', color: '#d4af53' },
+  { id: 'krem', name: 'Krem / Fildişi', color: '#e9dcc4' },
+]
+
 export const INK_PRESETS: InkPreset[] = [
   { id: 'is', name: 'İs Mürekkebi', color: '#181310' },
   { id: 'surh', name: 'Lâl / Surh', color: '#7c1d1d' },
@@ -615,6 +624,150 @@ export function drawWatermarkToCanvas(
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(spec.text, spec.x, spec.y)
+  ctx.restore()
+}
+
+export type TurkishSubtitleSize = 'small' | 'medium' | 'large'
+
+export const TURKISH_SUBTITLE_SIZE_OPTIONS: {
+  id: TurkishSubtitleSize
+  label: string
+  scale: number
+  minPx: number
+  maxPx: number
+}[] = [
+  { id: 'small', label: 'Küçük', scale: 0.82, minPx: 14, maxPx: 28 },
+  { id: 'medium', label: 'Orta', scale: 1, minPx: 16, maxPx: 34 },
+  { id: 'large', label: 'Büyük', scale: 1.25, minPx: 20, maxPx: 42 },
+]
+
+export interface TurkishSubtitleSpec {
+  lines: string[]
+  x: number
+  firstBaselineY: number
+  lineHeight: number
+  fontSize: number
+  totalReservePx: number
+}
+
+function estimateLatinSubtitleWidth(text: string, fontSize: number): number {
+  let units = 0
+  for (const ch of text) {
+    if (ch === ' ') units += 0.25
+    else if ('ilıİ.,;:\'"!|¡'.includes(ch)) units += 0.26
+    else if ('fjrt()[]-–—'.includes(ch)) units += 0.32
+    else if ('mwMWĞÜÖŞÇÂÎÛ'.includes(ch)) units += 0.62
+    else if (ch >= 'A' && ch <= 'Z') units += 0.56
+    else units += 0.43
+  }
+  return units * fontSize * 1.04
+}
+
+export function getTurkishSubtitleSpec(
+  width: number,
+  height: number,
+  text: string,
+  showFrame: boolean,
+  size: TurkishSubtitleSize = 'medium',
+  singleLine = false
+): TurkishSubtitleSpec {
+  const trimmed = text.trim()
+  if (!trimmed) {
+    return { lines: [], x: width / 2, firstBaselineY: height, lineHeight: 0, fontSize: 0, totalReservePx: 0 }
+  }
+
+  const effectiveSize: TurkishSubtitleSize = singleLine ? 'medium' : size
+  const sizeCfg =
+    TURKISH_SUBTITLE_SIZE_OPTIONS.find((opt) => opt.id === effectiveSize) ??
+    TURKISH_SUBTITLE_SIZE_OPTIONS[1]
+  const minDim = Math.min(width, height)
+  let fontSize = Math.max(
+    sizeCfg.minPx,
+    Math.min(sizeCfg.maxPx, Math.round(minDim * 0.036 * sizeCfg.scale))
+  )
+  const sideMargin = Math.max(showFrame ? Math.round(minDim * 0.11) : 48, Math.round(minDim * 0.1))
+  const maxAvailWidth = Math.max(120, width - sideMargin * 2)
+
+  let lines: string[] = []
+  if (singleLine) {
+    const joined = trimmed.replace(/\s+/g, ' ')
+    const estWidth = estimateLatinSubtitleWidth(joined, fontSize)
+    if (estWidth > maxAvailWidth) {
+      fontSize = Math.max(10, Math.floor(fontSize * (maxAvailWidth / estWidth)))
+    }
+    lines = [joined]
+  } else {
+    const maxChars = Math.max(24, Math.floor(maxAvailWidth / (fontSize * 0.47)))
+    for (const rawLine of trimmed.split(/\r?\n/)) {
+      const clean = rawLine.trim()
+      if (!clean) continue
+      const words = clean.split(/\s+/)
+      let current = ''
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word
+        if (candidate.length > maxChars && current) {
+          lines.push(current)
+          current = word
+        } else {
+          current = candidate
+        }
+      }
+      if (current) lines.push(current)
+    }
+  }
+
+  const lineHeight = Math.round(fontSize * 1.4)
+
+  if (lines.length === 0) {
+    return { lines: [], x: width / 2, firstBaselineY: height, lineHeight: 0, fontSize: 0, totalReservePx: 0 }
+  }
+
+  const bottomInset = showFrame ? Math.round(minDim * 0.098) : Math.round(minDim * 0.058)
+  const lastBaselineY = height - bottomInset - fontSize * 0.35
+  const firstBaselineY = lastBaselineY - (lines.length - 1) * lineHeight
+  const totalReservePx = lines.length * lineHeight + Math.round(minDim * 0.065)
+
+  return {
+    lines,
+    x: Math.round(width / 2),
+    firstBaselineY,
+    lineHeight,
+    fontSize,
+    totalReservePx,
+  }
+}
+
+export function drawTurkishSubtitleToCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  text: string,
+  color: string,
+  showFrame: boolean,
+  scaleMultiplier = 1,
+  size: TurkishSubtitleSize = 'medium',
+  singleLine = false
+) {
+  const spec = getTurkishSubtitleSpec(
+    width / scaleMultiplier,
+    height / scaleMultiplier,
+    text,
+    showFrame,
+    size,
+    singleLine
+  )
+  if (spec.lines.length === 0) return
+
+  ctx.save()
+  ctx.scale(scaleMultiplier, scaleMultiplier)
+  ctx.fillStyle = color
+  ctx.globalAlpha = 0.92
+  ctx.font = `italic 500 ${spec.fontSize}px "Cormorant Garamond", Georgia, serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  spec.lines.forEach((line, idx) => {
+    ctx.fillText(line, spec.x, spec.firstBaselineY + idx * spec.lineHeight)
+  })
   ctx.restore()
 }
 

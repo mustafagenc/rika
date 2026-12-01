@@ -4,7 +4,7 @@
  */
 import { renderCompleteCanvas, type ExportConfig } from './exporter'
 import type { InputLanguageMode } from './ottomanEngine'
-import type { FrameStyleId, PaperStyleId } from './paperTextures'
+import type { FrameStyleId, PaperStyleId, TurkishSubtitleSize } from './paperTextures'
 import type { CanvasPresetId, RikaFontId, TextAlignOption } from './rikaShaper'
 
 export const HISTORY_STORAGE_KEY = 'rika_atelier_history_v1'
@@ -15,6 +15,10 @@ export interface LevhaSnapshot {
   manualOverrideText: string | null
   langMode: InputLanguageMode
   removeHarakat: boolean
+  showTurkishSubtitle?: boolean
+  turkishSubtitleColor?: string
+  turkishSubtitleSize?: TurkishSubtitleSize
+  turkishSubtitleSingleLine?: boolean
   canvasPreset: CanvasPresetId
   penNibMm: number
   lineHeight: number

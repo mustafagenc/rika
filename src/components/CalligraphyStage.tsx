@@ -8,6 +8,8 @@ import { getPenFrame, getPenLiftOffset, getPenShadow } from '../lib/penMotion'
 import {
   type FrameStyleId,
   type PaperStyleId,
+  type TurkishSubtitleSize,
+  getTurkishSubtitleSpec,
   getWatermarkSpec,
   isDarkPaperStyle,
   renderPaperToCanvas,
@@ -22,6 +24,10 @@ interface CalligraphyStageProps {
   frameStyle?: FrameStyleId
   frameColor: string
   inkColor: string
+  subtitleText?: string
+  subtitleColor?: string
+  subtitleSize?: TurkishSubtitleSize
+  subtitleSingleLine?: boolean
   isAnimating: boolean
   animProgress: number // 0..1
   showGhostGuide: boolean
@@ -35,6 +41,10 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
   frameStyle = 'klasik',
   frameColor,
   inkColor,
+  subtitleText,
+  subtitleColor = '#4a3a28',
+  subtitleSize = 'medium',
+  subtitleSingleLine = false,
   isAnimating,
   animProgress,
   showGhostGuide,
@@ -215,6 +225,39 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
               )}
             </>
           )}
+
+          {/* Alt Türkçe Çeviri / Metin Satırları */}
+          {subtitleText &&
+            subtitleText.trim().length > 0 &&
+            (() => {
+              const sub = getTurkishSubtitleSpec(
+                doc.width,
+                doc.height,
+                subtitleText,
+                showFrame && paperStyle !== 'seffaf',
+                subtitleSize,
+                subtitleSingleLine
+              )
+              if (sub.lines.length === 0) return null
+              return (
+                <g
+                  fill={subtitleColor}
+                  fillOpacity={0.92}
+                  fontSize={sub.fontSize}
+                  fontStyle="italic"
+                  fontWeight={500}
+                  fontFamily="'Cormorant Garamond', Georgia, serif"
+                  textAnchor="middle"
+                  style={{ userSelect: 'none', pointerEvents: 'none' }}
+                >
+                  {sub.lines.map((line, idx) => (
+                    <text key={idx} x={sub.x} y={sub.firstBaselineY + idx * sub.lineHeight}>
+                      {line}
+                    </text>
+                  ))}
+                </g>
+              )
+            })()}
 
           {/* Alt Dış Pervaz İmza / Watermark */}
           {(() => {

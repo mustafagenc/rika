@@ -8,11 +8,18 @@ import { SAMPLE_PRESETS } from './presets'
 import {
   type FrameStyleId,
   type PaperStyleId,
+  type TurkishSubtitleSize,
+  drawTurkishSubtitleToCanvas,
   drawWatermarkToCanvas,
   ensurePaperTextureLoaded,
+  getTurkishSubtitleSpec,
   getWatermarkSpec,
   renderPaperToCanvas,
 } from './paperTextures'
+
+function escapeXml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
 
 const SLUG_CHAR_MAP: Record<string, string> = {
   ç: 'c',
@@ -145,6 +152,10 @@ export interface ExportConfig {
   frameStyle?: FrameStyleId
   frameColor: string
   inkColor: string
+  subtitleText?: string
+  subtitleColor?: string
+  subtitleSize?: TurkishSubtitleSize
+  subtitleSingleLine?: boolean
   filenameBase?: string
 }
 
@@ -216,6 +227,20 @@ export function renderCompleteCanvas(config: ExportConfig, scaleMultiplier = 3):
   ctx.drawImage(inkLayer, 0, 0)
   ctx.restore()
 
+  if (config.subtitleText && config.subtitleText.trim().length > 0) {
+    drawTurkishSubtitleToCanvas(
+      ctx,
+      w,
+      h,
+      config.subtitleText,
+      config.subtitleColor || '#4a3a28',
+      showFrame && paperStyle !== 'seffaf',
+      scaleMultiplier,
+      config.subtitleSize ?? 'medium',
+      Boolean(config.subtitleSingleLine)
+    )
+  }
+
   drawWatermarkToCanvas(
     ctx,
     w,
@@ -279,6 +304,28 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
   }
 
   const pathsXml = doc.glyphs.map((g) => `    <path d="${g.d}" />`).join('\n')
+
+  let subtitleXml = ''
+  if (config.subtitleText && config.subtitleText.trim().length > 0) {
+    const sub = getTurkishSubtitleSpec(
+      doc.width,
+      doc.height,
+      config.subtitleText,
+      showFrame && paperStyle !== 'seffaf',
+      config.subtitleSize ?? 'medium',
+      Boolean(config.subtitleSingleLine)
+    )
+    if (sub.lines.length > 0) {
+      const subLines = sub.lines
+        .map(
+          (line, idx) =>
+            `    <text x="${sub.x}" y="${sub.firstBaselineY + idx * sub.lineHeight}">${escapeXml(line)}</text>`
+        )
+        .join('\n')
+      subtitleXml = `  <g fill="${config.subtitleColor || '#4a3a28'}" fill-opacity="0.92" font-size="${sub.fontSize}" font-style="italic" font-weight="500" font-family="'Cormorant Garamond', Georgia, serif" text-anchor="middle">\n${subLines}\n  </g>\n`
+    }
+  }
+
   const wm = getWatermarkSpec(
     doc.width,
     doc.height,
@@ -287,7 +334,7 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
     frameColor,
     inkColor
   )
-  const escapedWm = wm.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const escapedWm = escapeXml(wm.text)
 
   const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}" shape-rendering="geometricPrecision">
@@ -295,7 +342,7 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
 ${bgElement}  <g fill="${inkColor}">
 ${pathsXml}
   </g>
-  <text x="${wm.x}" y="${wm.y}" text-anchor="middle" dominant-baseline="central" fill="${wm.color}" fill-opacity="${wm.opacity}" font-size="${wm.fontSize}" font-weight="600" font-family="'Cormorant Garamond', Georgia, serif" letter-spacing="0.02em">${escapedWm}</text>
+${subtitleXml}  <text x="${wm.x}" y="${wm.y}" text-anchor="middle" dominant-baseline="central" fill="${wm.color}" fill-opacity="${wm.opacity}" font-size="${wm.fontSize}" font-weight="600" font-family="'Cormorant Garamond', Georgia, serif" letter-spacing="0.02em">${escapedWm}</text>
 </svg>
 `
   const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' })

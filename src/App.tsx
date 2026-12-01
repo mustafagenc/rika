@@ -7,6 +7,8 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Eraser,
@@ -55,6 +57,7 @@ import {
   clearCustomPaperImage,
   FRAME_COLOR_PRESETS,
   FRAME_STYLES,
+  getTurkishSubtitleSpec,
   hasCustomPaperImage,
   INK_PRESETS,
   isHexColorDark,
@@ -66,11 +69,14 @@ import {
   setCustomPaperColor,
   setCustomPaperImageFile,
   subscribePaperTextures,
+  TURKISH_SUBTITLE_COLOR_PRESETS,
+  TURKISH_SUBTITLE_SIZE_OPTIONS,
   type FrameStyleId,
   type PaperStyle,
   type PaperStyleId,
+  type TurkishSubtitleSize,
 } from './lib/paperTextures'
-import { type SamplePreset } from './lib/presets'
+import { SAMPLE_PRESETS, type SamplePreset } from './lib/presets'
 import {
   buildLevhaFilenameBase,
   exportAsPdf,
@@ -207,6 +213,10 @@ interface PersistedAtelierState {
   manualOverrideText: string | null
   langMode: InputLanguageMode
   removeHarakat: boolean
+  showTurkishSubtitle: boolean
+  turkishSubtitleColor: string
+  turkishSubtitleSize: TurkishSubtitleSize
+  turkishSubtitleSingleLine: boolean
   canvasPreset: CanvasPresetId
   penNibMm: number
   lineHeight: number
@@ -237,6 +247,10 @@ const DEFAULT_ATELIER_STATE: PersistedAtelierState = {
   manualOverrideText: null,
   langMode: 'auto',
   removeHarakat: false,
+  showTurkishSubtitle: false,
+  turkishSubtitleColor: '#4a3a28',
+  turkishSubtitleSize: 'medium',
+  turkishSubtitleSingleLine: false,
   canvasPreset: 'auto',
   penNibMm: 2.5,
   lineHeight: 1.72,
@@ -292,6 +306,23 @@ function loadPersistedState(): PersistedAtelierState {
         typeof parsed.removeHarakat === 'boolean'
           ? parsed.removeHarakat
           : DEFAULT_ATELIER_STATE.removeHarakat,
+      showTurkishSubtitle:
+        typeof parsed.showTurkishSubtitle === 'boolean'
+          ? parsed.showTurkishSubtitle
+          : DEFAULT_ATELIER_STATE.showTurkishSubtitle,
+      turkishSubtitleColor:
+        typeof parsed.turkishSubtitleColor === 'string' && HEX_COLOR_RE.test(parsed.turkishSubtitleColor)
+          ? parsed.turkishSubtitleColor
+          : DEFAULT_ATELIER_STATE.turkishSubtitleColor,
+      turkishSubtitleSize: TURKISH_SUBTITLE_SIZE_OPTIONS.some(
+        (s) => s.id === parsed.turkishSubtitleSize
+      )
+        ? (parsed.turkishSubtitleSize as TurkishSubtitleSize)
+        : DEFAULT_ATELIER_STATE.turkishSubtitleSize,
+      turkishSubtitleSingleLine:
+        typeof parsed.turkishSubtitleSingleLine === 'boolean'
+          ? parsed.turkishSubtitleSingleLine
+          : DEFAULT_ATELIER_STATE.turkishSubtitleSingleLine,
       canvasPreset: CANVAS_PRESETS.some((c) => c.id === parsed.canvasPreset)
         ? (parsed.canvasPreset as CanvasPresetId)
         : DEFAULT_ATELIER_STATE.canvasPreset,
@@ -382,6 +413,18 @@ export function App() {
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
   const [langMode, setLangMode] = useState<InputLanguageMode>(initialState.langMode)
   const [removeHarakat, setRemoveHarakat] = useState<boolean>(initialState.removeHarakat)
+  const [showTurkishSubtitle, setShowTurkishSubtitle] = useState<boolean>(
+    initialState.showTurkishSubtitle
+  )
+  const [turkishSubtitleColor, setTurkishSubtitleColor] = useState<string>(
+    initialState.turkishSubtitleColor
+  )
+  const [turkishSubtitleSize, setTurkishSubtitleSize] = useState<TurkishSubtitleSize>(
+    initialState.turkishSubtitleSize
+  )
+  const [turkishSubtitleSingleLine, setTurkishSubtitleSingleLine] = useState<boolean>(
+    initialState.turkishSubtitleSingleLine
+  )
 
   // Kullanıcının sanal klavye veya elle müdahale ettiği Osmanlıca/Arapça metin
   const [manualOverrideText, setManualOverrideText] = useState<string | null>(
@@ -429,9 +472,14 @@ export function App() {
   const [videoError, setVideoError] = useState<string | null>(null)
   const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'export' | null>(null)
   const [historyItems, setHistoryItems] = useState<LevhaHistoryItem[]>(loadLevhaHistory)
+  const [historyScrollState, setHistoryScrollState] = useState<{
+    canScrollLeft: boolean
+    canScrollRight: boolean
+  }>({ canScrollLeft: false, canScrollRight: false })
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
   const toolbarRef = useRef<HTMLDivElement | null>(null)
+  const historyStripRef = useRef<HTMLDivElement | null>(null)
   const customImageInputRef = useRef<HTMLInputElement | null>(null)
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -461,6 +509,48 @@ export function App() {
   useEffect(() => {
     setCustomPaperColor(paperColor)
   }, [paperColor])
+
+  const updateHistoryScrollState = useCallback(() => {
+    const el = historyStripRef.current
+    if (!el) {
+      setHistoryScrollState((prev) =>
+        prev.canScrollLeft || prev.canScrollRight
+          ? { canScrollLeft: false, canScrollRight: false }
+          : prev
+      )
+      return
+    }
+    const canScrollLeft = el.scrollLeft > 4
+    const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    setHistoryScrollState((prev) =>
+      prev.canScrollLeft === canScrollLeft && prev.canScrollRight === canScrollRight
+        ? prev
+        : { canScrollLeft, canScrollRight }
+    )
+  }, [])
+
+  const scrollHistoryStrip = useCallback((direction: -1 | 1) => {
+    const el = historyStripRef.current
+    if (!el) return
+    const step = Math.max(220, Math.round(el.clientWidth * 0.68))
+    el.scrollBy({ left: direction * step, behavior: 'smooth' })
+  }, [])
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(updateHistoryScrollState)
+    const el = historyStripRef.current
+    let observer: ResizeObserver | null = null
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateHistoryScrollState)
+      observer.observe(el)
+    }
+    window.addEventListener('resize', updateHistoryScrollState)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      observer?.disconnect()
+      window.removeEventListener('resize', updateHistoryScrollState)
+    }
+  }, [historyItems.length, updateHistoryScrollState])
 
   // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve gerçek ebru dokularını yükle
   useEffect(() => {
@@ -503,6 +593,10 @@ export function App() {
         manualOverrideText,
         langMode,
         removeHarakat,
+        showTurkishSubtitle,
+        turkishSubtitleColor,
+        turkishSubtitleSize,
+        turkishSubtitleSingleLine,
         canvasPreset,
         penNibMm,
         lineHeight,
@@ -536,6 +630,10 @@ export function App() {
     manualOverrideText,
     langMode,
     removeHarakat,
+    showTurkishSubtitle,
+    turkishSubtitleColor,
+    turkishSubtitleSize,
+    turkishSubtitleSingleLine,
     canvasPreset,
     penNibMm,
     lineHeight,
@@ -564,6 +662,10 @@ export function App() {
   const handleResetAtelier = useCallback(() => {
     setLangMode(DEFAULT_ATELIER_STATE.langMode)
     setRemoveHarakat(DEFAULT_ATELIER_STATE.removeHarakat)
+    setShowTurkishSubtitle(DEFAULT_ATELIER_STATE.showTurkishSubtitle)
+    setTurkishSubtitleColor(DEFAULT_ATELIER_STATE.turkishSubtitleColor)
+    setTurkishSubtitleSize(DEFAULT_ATELIER_STATE.turkishSubtitleSize)
+    setTurkishSubtitleSingleLine(DEFAULT_ATELIER_STATE.turkishSubtitleSingleLine)
     setCanvasPreset(DEFAULT_ATELIER_STATE.canvasPreset)
     setPenNibMm(DEFAULT_ATELIER_STATE.penNibMm)
     setLineHeight(DEFAULT_ATELIER_STATE.lineHeight)
@@ -600,11 +702,52 @@ export function App() {
   // Ekranda gösterilen ve Rik'a ile çizilen nihai metin
   const finalRikaText = manualOverrideText !== null ? manualOverrideText : autoConvertedText
   const detectedScript = useMemo(() => detectScript(sourceText), [sourceText])
+  const hasLatinSourceText = useMemo(
+    () => /[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛ]/.test(sourceText),
+    [sourceText]
+  )
+  const matchedPreset = useMemo(() => {
+    const trimmed = sourceText.trim()
+    if (!trimmed) return null
+    return SAMPLE_PRESETS.find((p) => p.input.trim() === trimmed) ?? null
+  }, [sourceText])
+  const matchedArabicPresetReading =
+    matchedPreset?.mode === 'direct-arabic' ? matchedPreset.reading.trim() : ''
+  const isArabicPresetReadingMode = Boolean(matchedArabicPresetReading) && !hasLatinSourceText
+  const canShowTurkishSubtitle =
+    (langMode !== 'direct-arabic' && hasLatinSourceText) || Boolean(matchedArabicPresetReading)
+  const activeTurkishSubtitle =
+    canShowTurkishSubtitle && showTurkishSubtitle
+      ? langMode !== 'direct-arabic' && hasLatinSourceText
+        ? sourceText.trim()
+        : matchedArabicPresetReading
+      : ''
 
   const activeCanvasPreset = useMemo(
     () => CANVAS_PRESETS.find((c) => c.id === canvasPreset) ?? CANVAS_PRESETS[0],
     [canvasPreset]
   )
+
+  const subtitleReservePx = useMemo(() => {
+    if (!activeTurkishSubtitle) return 0
+    const baseW = activeCanvasPreset.fixedWidth ?? activeCanvasPreset.minWidth
+    const baseH = activeCanvasPreset.fixedHeight ?? activeCanvasPreset.minHeight
+    return getTurkishSubtitleSpec(
+      baseW,
+      baseH,
+      activeTurkishSubtitle,
+      showFrame && paperStyle !== 'seffaf',
+      turkishSubtitleSize,
+      turkishSubtitleSingleLine
+    ).totalReservePx
+  }, [
+    activeTurkishSubtitle,
+    activeCanvasPreset,
+    showFrame,
+    paperStyle,
+    turkishSubtitleSize,
+    turkishSubtitleSingleLine,
+  ])
 
   // HarfBuzz Vektör Rik'a Şekillendirme
   const shapedDoc = useMemo(() => {
@@ -628,6 +771,7 @@ export function App() {
       maxLineWidth: activeCanvasPreset.maxLineWidth,
       paddingX: activeCanvasPreset.paddingX,
       paddingY: activeCanvasPreset.paddingY,
+      bottomReserve: subtitleReservePx,
       minWidth: activeCanvasPreset.minWidth,
       minHeight: activeCanvasPreset.minHeight,
       fixedWidth: activeCanvasPreset.fixedWidth,
@@ -643,6 +787,7 @@ export function App() {
     textAlign,
     autoWrap,
     activeCanvasPreset,
+    subtitleReservePx,
   ])
 
   const activeFontMeta = useMemo(
@@ -676,6 +821,10 @@ export function App() {
       manualOverrideText,
       langMode,
       removeHarakat,
+      showTurkishSubtitle,
+      turkishSubtitleColor,
+      turkishSubtitleSize,
+      turkishSubtitleSingleLine,
       canvasPreset,
       penNibMm,
       lineHeight,
@@ -696,6 +845,10 @@ export function App() {
       manualOverrideText,
       langMode,
       removeHarakat,
+      showTurkishSubtitle,
+      turkishSubtitleColor,
+      turkishSubtitleSize,
+      turkishSubtitleSingleLine,
       canvasPreset,
       penNibMm,
       lineHeight,
@@ -734,6 +887,10 @@ export function App() {
         frameStyle,
         frameColor,
         inkColor,
+        subtitleText: activeTurkishSubtitle || undefined,
+        subtitleColor: turkishSubtitleColor,
+        subtitleSize: turkishSubtitleSize,
+        subtitleSingleLine: turkishSubtitleSingleLine,
       })
       const title = buildHistoryTitle(sourceText, finalRikaText)
       lastRecordedSigRef.current = currentSnapshotSignature
@@ -750,6 +907,10 @@ export function App() {
       frameStyle,
       frameColor,
       inkColor,
+      activeTurkishSubtitle,
+      turkishSubtitleColor,
+      turkishSubtitleSize,
+      turkishSubtitleSingleLine,
       sourceText,
       finalRikaText,
       currentSnapshotSignature,
@@ -784,6 +945,18 @@ export function App() {
     setManualOverrideText(snap.manualOverrideText)
     setLangMode(snap.langMode)
     setRemoveHarakat(snap.removeHarakat)
+    setShowTurkishSubtitle(Boolean(snap.showTurkishSubtitle))
+    setTurkishSubtitleColor(
+      snap.turkishSubtitleColor && HEX_COLOR_RE.test(snap.turkishSubtitleColor)
+        ? snap.turkishSubtitleColor
+        : DEFAULT_ATELIER_STATE.turkishSubtitleColor
+    )
+    setTurkishSubtitleSize(
+      TURKISH_SUBTITLE_SIZE_OPTIONS.some((s) => s.id === snap.turkishSubtitleSize)
+        ? (snap.turkishSubtitleSize as TurkishSubtitleSize)
+        : DEFAULT_ATELIER_STATE.turkishSubtitleSize
+    )
+    setTurkishSubtitleSingleLine(Boolean(snap.turkishSubtitleSingleLine))
     setCanvasPreset(snap.canvasPreset)
     setPenNibMm(snap.penNibMm)
     setLineHeight(snap.lineHeight)
@@ -927,6 +1100,13 @@ export function App() {
     } else if (!isDark && frameColor.toLowerCase() === '#dab65c') {
       setFrameColor('#9a7432')
     }
+    const darkSubtitleColors = ['#4a3a28', '#181310', '#7c1d1d', '#183059']
+    const lightSubtitleColors = ['#e9dcc4', '#d4af53']
+    if (isDark && darkSubtitleColors.includes(turkishSubtitleColor.toLowerCase())) {
+      setTurkishSubtitleColor('#e9dcc4')
+    } else if (!isDark && lightSubtitleColors.includes(turkishSubtitleColor.toLowerCase())) {
+      setTurkishSubtitleColor('#4a3a28')
+    }
   }
 
   const handleSelectPaper = (styleId: PaperStyleId) => {
@@ -1008,6 +1188,10 @@ export function App() {
     frameStyle,
     frameColor,
     inkColor,
+    subtitleText: activeTurkishSubtitle || undefined,
+    subtitleColor: turkishSubtitleColor,
+    subtitleSize: turkishSubtitleSize,
+    subtitleSingleLine: turkishSubtitleSingleLine,
     filenameBase: buildLevhaFilenameBase({
       sourceText,
       fallbackText: finalRikaText,
@@ -1459,6 +1643,10 @@ export function App() {
               frameStyle={frameStyle}
               frameColor={frameColor}
               inkColor={inkColor}
+              subtitleText={activeTurkishSubtitle || undefined}
+              subtitleColor={turkishSubtitleColor}
+              subtitleSize={turkishSubtitleSize}
+              subtitleSingleLine={turkishSubtitleSingleLine}
               isAnimating={isAnimating}
               animProgress={animProgress}
               showGhostGuide={showGhostGuide}
@@ -1606,61 +1794,93 @@ export function App() {
                 Düzenlediğiniz, yazdırdığınız veya indirdiğiniz son {MAX_HISTORY_ITEMS} levha yalnızca bu cihazda saklanır.
               </p>
             ) : (
-              <div className="flex items-stretch gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
-                {historyItems.map((item) => {
-                  const isActive = item.signature === currentSnapshotSignature
-                  const timeStr = new Date(item.updatedAt).toLocaleTimeString('tr-TR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
-                  return (
-                    <div
-                      key={item.id}
-                      className={`group relative w-[144px] shrink-0 rounded-xl border transition-all overflow-hidden ${
-                        isActive
-                          ? 'border-[#c69c53] bg-[#c69c53]/12'
-                          : 'border-[#322a22] bg-[#14110e] hover:border-[#57493a]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleRestoreHistoryItem(item)}
-                        title={`${item.title} (${timeStr}) — geri yüklemek için tıklayın`}
-                        className="w-full text-left cursor-pointer block"
-                      >
-                        <div className="h-14 w-full bg-[#100e0c] flex items-center justify-center overflow-hidden border-b border-[#262019]">
-                          {item.thumbnail ? (
-                            <img
-                              src={item.thumbnail}
-                              alt={item.title}
-                              className="w-full h-full object-contain"
-                            />
-                          ) : (
-                            <span className="text-[10px] text-[#7a6d5b]">Önizleme</span>
-                          )}
-                        </div>
-                        <div className="px-2 py-1.5">
-                          <span className="block text-[11px] font-medium text-[#ede2cf] truncate">
-                            {item.title}
-                          </span>
-                          <span className="block text-[10px] tabular-nums text-[#8f806c] mt-0.5">
-                            {timeStr}
-                          </span>
-                        </div>
-                      </button>
+              <div className="flex items-stretch gap-1.5">
+                {(historyScrollState.canScrollLeft || historyScrollState.canScrollRight) && (
+                  <button
+                    type="button"
+                    onClick={() => scrollHistoryStrip(-1)}
+                    disabled={!historyScrollState.canScrollLeft}
+                    title="Önceki levhalar"
+                    aria-label="Önceki levhalar"
+                    className="w-7 self-stretch rounded-xl bg-[#241f19] hover:bg-[#302820] border border-[#382f26] hover:border-[#c69c53]/60 disabled:opacity-25 disabled:pointer-events-none text-[#e5d8c3] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-[#c69c53]" />
+                  </button>
+                )}
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteHistoryItem(item.id)}
-                        title="Bu levhayı geçmişten sil"
-                        aria-label="Bu levhayı geçmişten sil"
-                        className="absolute top-1 right-1 w-5 h-5 rounded-md bg-black/65 hover:bg-red-950/90 border border-white/10 text-[#d8cbb6] hover:text-red-200 flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer transition-opacity"
+                <div
+                  ref={historyStripRef}
+                  onScroll={updateHistoryScrollState}
+                  className="flex-1 min-w-0 flex items-stretch gap-2 overflow-x-auto scroll-smooth no-scrollbar"
+                >
+                  {historyItems.map((item) => {
+                    const isActive = item.signature === currentSnapshotSignature
+                    const timeStr = new Date(item.updatedAt).toLocaleTimeString('tr-TR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                    return (
+                      <div
+                        key={item.id}
+                        className={`group relative w-[144px] shrink-0 rounded-xl border transition-all overflow-hidden ${
+                          isActive
+                            ? 'border-[#c69c53] bg-[#c69c53]/12'
+                            : 'border-[#322a22] bg-[#14110e] hover:border-[#57493a]'
+                        }`}
                       >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )
-                })}
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreHistoryItem(item)}
+                          title={`${item.title} (${timeStr}) — geri yüklemek için tıklayın`}
+                          className="w-full text-left cursor-pointer block"
+                        >
+                          <div className="h-14 w-full bg-[#100e0c] flex items-center justify-center overflow-hidden border-b border-[#262019]">
+                            {item.thumbnail ? (
+                              <img
+                                src={item.thumbnail}
+                                alt={item.title}
+                                className="w-full h-full object-contain"
+                              />
+                            ) : (
+                              <span className="text-[10px] text-[#7a6d5b]">Önizleme</span>
+                            )}
+                          </div>
+                          <div className="px-2 py-1.5">
+                            <span className="block text-[11px] font-medium text-[#ede2cf] truncate">
+                              {item.title}
+                            </span>
+                            <span className="block text-[10px] tabular-nums text-[#8f806c] mt-0.5">
+                              {timeStr}
+                            </span>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteHistoryItem(item.id)}
+                          title="Bu levhayı geçmişten sil"
+                          aria-label="Bu levhayı geçmişten sil"
+                          className="absolute top-1 right-1 w-5 h-5 rounded-md bg-black/65 hover:bg-red-950/90 border border-white/10 text-[#d8cbb6] hover:text-red-200 flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer transition-opacity"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {(historyScrollState.canScrollLeft || historyScrollState.canScrollRight) && (
+                  <button
+                    type="button"
+                    onClick={() => scrollHistoryStrip(1)}
+                    disabled={!historyScrollState.canScrollRight}
+                    title="Sonraki levhalar"
+                    aria-label="Sonraki levhalar"
+                    className="w-7 self-stretch rounded-xl bg-[#241f19] hover:bg-[#302820] border border-[#382f26] hover:border-[#c69c53]/60 disabled:opacity-25 disabled:pointer-events-none text-[#e5d8c3] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4 text-[#c69c53]" />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1765,18 +1985,49 @@ export function App() {
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#a4957f]">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={removeHarakat}
-                      onChange={(e) => {
-                        setRemoveHarakat(e.target.checked)
-                        setManualOverrideText(null)
-                      }}
-                      className="accent-[#c69c53] rounded"
-                    />
-                    <span>Harekeleri Gizle (Klasik Rik&apos;a)</span>
-                  </label>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={removeHarakat}
+                        onChange={(e) => {
+                          setRemoveHarakat(e.target.checked)
+                          setManualOverrideText(null)
+                        }}
+                        className="accent-[#c69c53] rounded"
+                      />
+                      <span>Harekeleri Gizle (Klasik Rik&apos;a)</span>
+                    </label>
+
+                    {(langMode !== 'direct-arabic' || Boolean(matchedArabicPresetReading)) && (
+                      <label
+                        className={`inline-flex items-center gap-1.5 select-none ${
+                          canShowTurkishSubtitle ? 'cursor-pointer text-[#d6c5ab]' : 'cursor-not-allowed opacity-50'
+                        }`}
+                        title={
+                          isArabicPresetReadingMode
+                            ? 'Seçili Arapça örneğin Türkçe yazılışını / okunuşunu hat levhasının altına ekle'
+                            : canShowTurkishSubtitle
+                              ? 'Türkçe kaynak metni hat levhasının altına ekle'
+                              : 'Bu seçenek Türkçe metin veya hazır Arapça örnek seçildiğinde etkinleşir'
+                        }
+                      >
+                        <input
+                          type="checkbox"
+                          checked={showTurkishSubtitle}
+                          disabled={!canShowTurkishSubtitle}
+                          onChange={(e) => setShowTurkishSubtitle(e.target.checked)}
+                          className="accent-[#c69c53] rounded"
+                        />
+                        <span>Altına Türkçesini Ekle</span>
+                        {isArabicPresetReadingMode && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#c69c53]/15 text-[#e4c686] border border-[#c69c53]/30 leading-none">
+                            Okunuş
+                          </span>
+                        )}
+                      </label>
+                    )}
+                  </div>
 
                   <button
                     type="button"
@@ -1790,6 +2041,118 @@ export function App() {
                     <span>Temizle</span>
                   </button>
                 </div>
+
+                {canShowTurkishSubtitle && showTurkishSubtitle && (
+                  <div className="rounded-xl bg-[#16130f] border border-[#2c251d] px-3 py-2.5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[11px] font-medium text-[#d6c5ab]">
+                          Türkçe Yazı Rengi
+                        </span>
+                        <span className="text-[11px] text-[#8f806c] truncate">
+                          {TURKISH_SUBTITLE_COLOR_PRESETS.find(
+                            (c) => c.color.toLowerCase() === turkishSubtitleColor.toLowerCase()
+                          )?.name ?? turkishSubtitleColor.toUpperCase()}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {TURKISH_SUBTITLE_COLOR_PRESETS.map((preset) => {
+                          const active =
+                            turkishSubtitleColor.toLowerCase() === preset.color.toLowerCase()
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              title={preset.name}
+                              aria-label={`Türkçe yazı rengi: ${preset.name}`}
+                              onClick={() => setTurkishSubtitleColor(preset.color)}
+                              className={`w-6 h-6 rounded-full border transition-all cursor-pointer ${
+                                active
+                                  ? 'border-[#e5c99b] ring-2 ring-[#c69c53]/40 scale-110'
+                                  : 'border-[#4a3e31] hover:border-[#c69c53]/70'
+                              }`}
+                              style={{ backgroundColor: preset.color }}
+                            />
+                          )
+                        })}
+
+                        <label
+                          title="Özel Türkçe yazı rengi seç"
+                          className="inline-flex items-center gap-1 px-2 h-6 rounded-full bg-[#241f19] border border-[#3a3127] hover:border-[#c69c53]/70 text-[11px] text-[#cbbba2] cursor-pointer select-none"
+                        >
+                          <input
+                            type="color"
+                            value={turkishSubtitleColor}
+                            onChange={(e) => setTurkishSubtitleColor(e.target.value)}
+                            aria-label="Özel Türkçe yazı rengi seç"
+                            className="w-3.5 h-3.5 rounded-full bg-transparent border-0 p-0 cursor-pointer"
+                          />
+                          <span>Özel</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`pt-2 border-t border-[#241f19] flex flex-wrap items-center justify-between gap-2 transition-opacity ${
+                        turkishSubtitleSingleLine ? 'opacity-50' : ''
+                      }`}
+                      title={
+                        turkishSubtitleSingleLine
+                          ? 'Ekrana / tek satıra sığdır işaretliyken boyut otomatik ayarlanır'
+                          : undefined
+                      }
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[11px] font-medium text-[#d6c5ab]">
+                          Türkçe Yazı Boyutu
+                        </span>
+                        {turkishSubtitleSingleLine && (
+                          <span className="text-[10px] text-[#8f806c]">Otomatik</span>
+                        )}
+                      </div>
+                      <div className="inline-flex items-center rounded-lg bg-[#201b16] border border-[#322a22] p-0.5 gap-0.5">
+                        {TURKISH_SUBTITLE_SIZE_OPTIONS.map((opt) => {
+                          const active =
+                            !turkishSubtitleSingleLine && turkishSubtitleSize === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              disabled={turkishSubtitleSingleLine}
+                              onClick={() => setTurkishSubtitleSize(opt.id)}
+                              aria-pressed={active}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                                turkishSubtitleSingleLine
+                                  ? 'cursor-not-allowed text-[#7f705d]'
+                                  : active
+                                    ? 'bg-[#c69c53] text-[#181310] cursor-pointer'
+                                    : 'text-[#cbbba2] hover:text-[#f2dfc0] cursor-pointer'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#241f19] flex items-center justify-between gap-2">
+                      <label className="inline-flex items-center gap-2 text-[11px] text-[#cbbba2] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={turkishSubtitleSingleLine}
+                          onChange={(e) => setTurkishSubtitleSingleLine(e.target.checked)}
+                          className="accent-[#c69c53] rounded"
+                        />
+                        <span>Ekrana / tek satıra sığdır</span>
+                      </label>
+                      <span className="text-[10px] text-[#7f705d] hidden sm:inline">
+                        Satırları birleştirir
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Kart İçi Harf Müdahalesi & Sanal Klavye Toggle Bölümü */}
                 <div className="pt-3 border-t border-[#2c251d] space-y-3">
@@ -1878,6 +2241,15 @@ export function App() {
                         }}
                         className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
                       />
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#8f806c]">
+                        <span>
+                          Osmanlıca özel harfler:{' '}
+                          <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
+                            پ • چ • ژ • گ • ڭ • ی
+                          </span>
+                        </span>
+                      </div>
 
                       {showKeyboard && (
                         <VirtualKeyboard
@@ -2488,14 +2860,11 @@ export function App() {
       </main>
 
       <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
-        <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
-          <span className="text-center sm:text-left">
-            Osmanlıca özel harfler:{' '}
-            <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
-              پ • چ • ژ • گ • ڭ • ی
-            </span>
-          </span>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px] text-[#7a6d5b]">
+        <div className="max-w-[1520px] mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] text-[#7a6d5b]">
+          <p className="text-center md:text-left leading-relaxed max-w-4xl">
+            Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
+          </p>
+          <div className="shrink-0 flex flex-wrap items-center justify-center md:justify-end gap-2">
             <span>
               © 2026{' '}
               <a
@@ -2532,9 +2901,6 @@ export function App() {
             </a>
           </div>
         </div>
-        <p className="max-w-[1520px] mx-auto mt-2.5 pt-2.5 border-t border-[#221c16] text-center text-[11px] text-[#706352] leading-relaxed">
-          Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
-        </p>
       </footer>
 
       <PresetsModal

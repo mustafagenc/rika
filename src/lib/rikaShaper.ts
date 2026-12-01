@@ -516,6 +516,7 @@ export interface ShapeRikaOptions {
   minHeight?: number
   fixedWidth?: number
   fixedHeight?: number
+  bottomReserve?: number
 }
 
 export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
@@ -534,6 +535,7 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
     minHeight = 540,
     fixedWidth,
     fixedHeight,
+    bottomReserve = 0,
   } = options
 
   const fontEntry = loadedFonts[fontId] ?? loadedFonts['aref-regular']
@@ -681,18 +683,19 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   const contentW = rawMaxX - rawMinX
   const contentH = rawMaxY - rawMinY
 
+  const reserve = Math.max(0, bottomReserve)
   const isFixedCanvas = Boolean(fixedWidth && fixedHeight)
   const finalWidth = isFixedCanvas
     ? fixedWidth!
     : Math.max(minWidth, Math.ceil(contentW + paddingX * 2))
   const finalHeight = isFixedCanvas
     ? fixedHeight!
-    : Math.max(minHeight, Math.ceil(contentH + paddingY * 2))
+    : Math.max(minHeight, Math.ceil(contentH + paddingY * 2 + reserve))
 
   let fitScale = 1
   if (isFixedCanvas) {
     const safeW = Math.max(120, finalWidth - paddingX * 2)
-    const safeH = Math.max(120, finalHeight - paddingY * 2)
+    const safeH = Math.max(120, finalHeight - paddingY * 2 - reserve)
     fitScale = Math.min(1, safeW / Math.max(1, contentW), safeH / Math.max(1, contentH))
   }
 
@@ -710,7 +713,8 @@ export function shapeRikaText(options: ShapeRikaOptions): ShapedDocument {
   } else {
     shiftX = (finalWidth - scaledContentW) / 2 - scaledRawMinX
   }
-  const shiftY = (finalHeight - scaledContentH) / 2 - scaledRawMinY
+  const availableH = Math.max(scaledContentH + paddingY, finalHeight - reserve)
+  const shiftY = (availableH - scaledContentH) / 2 - scaledRawMinY
 
   const effectiveFontSize = fontSize * fitScale
   let runningWeight = 0

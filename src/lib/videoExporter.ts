@@ -4,7 +4,7 @@
  */
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { getAnimationDurationSec, getPenFrame, getPenLiftOffset, getPenShadow } from './penMotion'
-import { drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'
+import { drawTurkishSubtitleToCanvas, drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'
 import type { ExportConfig } from './exporter'
 
 export interface VideoExportOptions {
@@ -119,6 +119,20 @@ export async function exportAsMp4(config: ExportConfig, options: VideoExportOpti
       frameStyle
     )
   }
+  if (config.subtitleText && config.subtitleText.trim().length > 0) {
+    drawTurkishSubtitleToCanvas(
+      bgCtx,
+      width,
+      height,
+      config.subtitleText,
+      config.subtitleColor || '#4a3a28',
+      showFrame && paperStyle !== 'seffaf',
+      sx,
+      config.subtitleSize ?? 'medium',
+      Boolean(config.subtitleSingleLine)
+    )
+  }
+
   drawWatermarkToCanvas(
     bgCtx,
     width,
