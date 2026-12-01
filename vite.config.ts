@@ -9,6 +9,7 @@ import { SAMPLE_PRESETS } from './src/lib/presets'
 import {
   CATEGORY_LIST,
   generateSeoDistAssets,
+  renderArdManifestJson,
   renderGalleryPageHtml,
   renderLlmsFullTxt,
   renderLlmsTxt,
@@ -49,7 +50,8 @@ function rikaPwaPlugin(): Plugin {
               rel === '/sitemap.xml' ||
               rel === '/robots.txt' ||
               rel === '/llms.txt' ||
-              rel === '/llms-full.txt'
+              rel === '/llms-full.txt' ||
+              rel === '/.well-known/ard.json'
             ) {
               continue
             }
@@ -263,6 +265,13 @@ function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Conne
       res.statusCode = 200
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
       res.end(renderLlmsFullTxt())
+      return
+    }
+
+    if (pathname === '/.well-known/ard.json') {
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(renderArdManifestJson())
       return
     }
 

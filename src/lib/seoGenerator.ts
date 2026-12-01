@@ -996,6 +996,67 @@ Sitemap: ${SITE_URL}/sitemap.xml
 `
 }
 
+export function renderArdManifestJson(): string {
+  const manifest = {
+    specVersion: '0.91',
+    host: {
+      displayName: RIKA_BRAND_NAME,
+      identifier: 'rikapp.tr',
+    },
+    entries: [
+      {
+        identifier: 'urn:air:rikapp.tr:content:atelier',
+        displayName: "Rik'a Hat Atölyesi",
+        type: 'text/html',
+        url: `${SITE_URL}/`,
+        description:
+          "Türkçe (Osmanlıca İmlâ) ve Arapça metinleri HarfBuzz OpenType motoruyla Rik'a hattına dönüştüren, kamış kalem animasyonlu vektörel hat levhası uygulaması.",
+        representativeQueries: [
+          "Türkçe metni Osmanlıca Rik'a hattına çevir",
+          'Besmele hat levhası PNG SVG PDF indir',
+          'Kamış kalem hat animasyonu oluştur',
+        ],
+        trustManifest: {
+          identity: SITE_URL,
+          identityType: 'https',
+        },
+      },
+      {
+        identifier: 'urn:air:rikapp.tr:content:gallery',
+        displayName: "Örnek Rik'a Hat Levhaları Galerisi",
+        type: 'text/html',
+        url: `${SITE_URL}${GALLERY_PATH}`,
+        description: `${SAMPLE_PRESETS.length} hazır Osmanlıca ve Arapça Rik'a hat levhası galerisi (dualar, ayetler, hadisler, tasavvuf ve edebî sözler).`,
+        representativeQueries: [
+          "Osmanlıca hazır hat levhaları örnekleri",
+          "Arapça dua ve ayet Rik'a hat galerisi",
+          'Hazır hat yazıları ve Türkçe okunuşları',
+        ],
+        trustManifest: {
+          identity: SITE_URL,
+          identityType: 'https',
+        },
+      },
+      {
+        identifier: 'urn:air:rikapp.tr:content:llms-full',
+        displayName: "Rik'a Hat Atölyesi Tam Eser Kataloğu (LLMs Full)",
+        type: 'text/markdown',
+        url: `${SITE_URL}/llms-full.txt`,
+        description: `${SAMPLE_PRESETS.length} hazır Rik'a hat levhasının Türkçe okunuş, Osmanlıca/Arapça metin, açıklama ve görsel bağlantılarını içeren tam Markdown kataloğu.`,
+        representativeQueries: [
+          "114 Rik'a hat örneğinin tam listesi ve mealleri",
+          'Osmanlıca hat sözlerinin Türkçe okunuş kataloğu',
+        ],
+        trustManifest: {
+          identity: SITE_URL,
+          identityType: 'https',
+        },
+      },
+    ],
+  }
+  return JSON.stringify(manifest, null, 2) + '\n'
+}
+
 export function renderLlmsTxt(): string {
   const categoryLinks = CATEGORY_LIST.map((cat) => {
     return `- [${cat.name} (${cat.items.length} örnek)](${SITE_URL}${getGalleryPagePath(cat.slug, 1)})`
@@ -1085,9 +1146,12 @@ export function generateSeoDistAssets(outDir: string): void {
     writeHtmlRoute(outDir, `/ornek/${preset.id}`, renderPresetDetailHtml(preset, idx))
   })
 
-  // sitemap.xml, robots.txt, llms.txt, llms-full.txt
+  // sitemap.xml, robots.txt, llms.txt, llms-full.txt, .well-known/ard.json
   fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemapXml(), 'utf8')
   fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobotsTxt(), 'utf8')
   fs.writeFileSync(path.join(outDir, 'llms.txt'), renderLlmsTxt(), 'utf8')
   fs.writeFileSync(path.join(outDir, 'llms-full.txt'), renderLlmsFullTxt(), 'utf8')
+  const wellKnownDir = path.join(outDir, '.well-known')
+  fs.mkdirSync(wellKnownDir, { recursive: true })
+  fs.writeFileSync(path.join(wellKnownDir, 'ard.json'), renderArdManifestJson(), 'utf8')
 }
