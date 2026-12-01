@@ -2532,6 +2532,9 @@ export function App() {
             </a>
           </div>
         </div>
+        <p className="max-w-[1520px] mx-auto mt-2.5 pt-2.5 border-t border-[#221c16] text-center text-[11px] text-[#706352] leading-relaxed">
+          Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
+        </p>
       </footer>
 
       <PresetsModal

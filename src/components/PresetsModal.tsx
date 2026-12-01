@@ -85,7 +85,7 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
                 Hazır Meşk &amp; Levha Örnekleri
               </h2>
               <p className="text-xs text-[#9e8f7b]">
-                {SAMPLE_PRESETS.length} klasik dua, âyet, hadis, beyit ve levha ibaresi — seçmek için karta tıklayın
+                {SAMPLE_PRESETS.length} klasik dua, âyet, hadis, beyit ve levha ibaresi — seçmek için karta tıklayın (meâl ve çevirilerde sehven hata bulunabilir)
               </p>
             </div>
           </div>
@@ -197,7 +197,7 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
                   </div>
 
                   <div className="w-full flex items-end justify-between gap-2 pt-1">
-                    <div className="text-xs text-[#9c8d78] line-clamp-2">{preset.note}</div>
+                    <div className="text-xs text-[#9c8d78] leading-relaxed">{preset.note}</div>
                     {isSelected && (
                       <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-[#e5c27e] font-medium">
                         <Check className="w-3.5 h-3.5" />
