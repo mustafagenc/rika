@@ -1208,7 +1208,7 @@ export function App() {
 
         {/* SAĞ PANEL: Metin Girişi, Harf Müdahalesi, İstif & Kağıt/Mürekkep Ayarları */}
         <section className="lg:col-span-5 space-y-4">
-          {/* Kaynak Metin (Türkçe veya Arapça) (Accordion - Varsayılan Açık) */}
+          {/* Kaynak Metin & Harf Müdahalesi (Birleşik Accordion Kartı - Varsayılan Açık) */}
           <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
             <button
               type="button"
@@ -1219,8 +1219,13 @@ export function App() {
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-4 h-4 text-[#c69c53] shrink-0" />
                 <span className="text-sm font-semibold text-[#e8dac2] truncate">
-                  Metin Girişi (Türkçe veya Arapça)
+                  Metin Girişi &amp; Harf Müdahalesi
                 </span>
+                {manualOverrideText !== null && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
+                    Elle düzenlendi
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -1340,120 +1345,104 @@ export function App() {
                     <span>Temizle</span>
                   </button>
                 </div>
-              </div>
-            )}
-          </div>
 
-          {/* Osmanlıca / Arapça Harf Düzenleme Kutusu (Accordion) */}
-          <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] overflow-hidden">
-            <button
-              type="button"
-              aria-expanded={isRikaEditorOpen}
-              onClick={() => setIsRikaEditorOpen((v) => !v)}
-              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#252019]/70 transition-colors cursor-pointer select-none"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Feather className="w-4 h-4 text-[#c69c53] shrink-0" />
-                <span className="text-sm font-semibold text-[#e8dac2] truncate">
-                  Rik&apos;a Metni &amp; Harf Müdahalesi
-                </span>
-                {manualOverrideText !== null && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
-                    Elle düzenlendi
-                  </span>
-                )}
-              </div>
+                {/* Kart İçi Harf Müdahalesi & Sanal Klavye Toggle Bölümü */}
+                <div className="pt-3 border-t border-[#2c251d] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      aria-expanded={isRikaEditorOpen}
+                      onClick={() => setIsRikaEditorOpen((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#d6c5ab] hover:text-[#f3dfb4] transition-colors cursor-pointer select-none"
+                    >
+                      <Feather className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
+                      <span>Harf Müdahalesi &amp; Klavye</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isRikaEditorOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#8f806c]'
+                        }`}
+                      />
+                    </button>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] text-[#9c8d78] hidden sm:inline">
-                  {isRikaEditorOpen ? 'Gizle' : 'İmlâ & Klavye'}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    isRikaEditorOpen ? 'rotate-180 text-[#c69c53]' : 'text-[#a89a85]'
-                  }`}
-                />
-              </div>
-            </button>
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      {manualOverrideText !== null && (
+                        <button
+                          type="button"
+                          onClick={() => setManualOverrideText(null)}
+                          title="Otomatik imlâ dönüşümüne geri dön"
+                          className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] cursor-pointer"
+                        >
+                          Otomatiğe Sıfırla
+                        </button>
+                      )}
 
-            {isRikaEditorOpen && (
-              <div className="px-4 pb-4 pt-3 border-t border-[#2c251d] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-[#9c8d78]">
-                    Harflere ve imlâya doğrudan müdahale edin:
-                  </span>
-
-                  <div className="flex items-center gap-1.5 ml-auto">
-                    {manualOverrideText !== null && (
                       <button
                         type="button"
-                        onClick={() => setManualOverrideText(null)}
-                        title="Otomatik imlâ dönüşümüne geri dön"
-                        className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] cursor-pointer"
+                        onClick={handleCopyOttoman}
+                        title="Dönüştürülen Osmanlıca/Arapça metni kopyala"
+                        className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] inline-flex items-center gap-1 cursor-pointer"
                       >
-                        Otomatiğe Sıfırla
+                        {copied ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Kopyalandı</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-[#c69c53]" />
+                            <span>Kopyala</span>
+                          </>
+                        )}
                       </button>
-                    )}
 
-                    <button
-                      type="button"
-                      onClick={handleCopyOttoman}
-                      className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Kopyalandı</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-[#c69c53]" />
-                          <span>Metni Kopyala</span>
-                        </>
+                      {isRikaEditorOpen && (
+                        <button
+                          type="button"
+                          onClick={() => setShowKeyboard((v) => !v)}
+                          className={`h-7 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                            showKeyboard
+                              ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f5dfb2]'
+                              : 'bg-[#28221c] border-[#3d342a] text-[#d6c5ab]'
+                          }`}
+                        >
+                          <Keyboard className="w-3.5 h-3.5" />
+                          <span>Klavye</span>
+                        </button>
                       )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowKeyboard((v) => !v)}
-                      className={`h-7 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                        showKeyboard
-                          ? 'bg-[#c69c53]/20 border-[#c69c53] text-[#f5dfb2]'
-                          : 'bg-[#28221c] border-[#3d342a] text-[#d6c5ab]'
-                      }`}
-                    >
-                      <Keyboard className="w-3.5 h-3.5" />
-                      <span>Klavye</span>
-                    </button>
+                    </div>
                   </div>
+
+                  {isRikaEditorOpen && (
+                    <div className="space-y-3">
+                      <textarea
+                        ref={otaTextareaRef}
+                        rows={2}
+                        dir="rtl"
+                        value={finalRikaText}
+                        onChange={(e) => {
+                          setManualOverrideText(e.target.value)
+                          if (isAnimating) {
+                            setIsAnimating(false)
+                            setAnimProgress(1)
+                          }
+                        }}
+                        placeholder="Osmanlıca / Arapça harflere buradan doğrudan müdahale edebilirsiniz..."
+                        style={{
+                          fontFamily: activeFontMeta.cssFamily,
+                          fontWeight: activeFontMeta.cssWeight,
+                        }}
+                        className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
+                      />
+
+                      {showKeyboard && (
+                        <VirtualKeyboard
+                          onInsert={handleKeyboardInsert}
+                          onBackspace={handleKeyboardBackspace}
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
-
-                <textarea
-                  ref={otaTextareaRef}
-                  rows={2}
-                  dir="rtl"
-                  value={finalRikaText}
-                  onChange={(e) => {
-                    setManualOverrideText(e.target.value)
-                    if (isAnimating) {
-                      setIsAnimating(false)
-                      setAnimProgress(1)
-                    }
-                  }}
-                  placeholder="Osmanlıca / Arapça harflere buradan doğrudan müdahale edebilirsiniz..."
-                  style={{
-                    fontFamily: activeFontMeta.cssFamily,
-                    fontWeight: activeFontMeta.cssWeight,
-                  }}
-                  className="w-full rounded-xl bg-[#15120f] border border-[#332b22] focus:border-[#c69c53] focus:outline-none px-4 py-3 text-2xl leading-relaxed text-[#f7efe2] font-rika resize-y"
-                />
-
-                {showKeyboard && (
-                  <VirtualKeyboard
-                    onInsert={handleKeyboardInsert}
-                    onBackspace={handleKeyboardBackspace}
-                  />
-                )}
               </div>
             )}
           </div>
