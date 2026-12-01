@@ -2,7 +2,6 @@
  * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
-import { jsPDF } from 'jspdf'
 import type { ShapedDocument } from './rikaShaper'
 import { SAMPLE_PRESETS } from './presets'
 import {
@@ -363,6 +362,7 @@ export async function exportAsPdf(config: ExportConfig): Promise<void> {
   const pdfW = Math.round(doc.width * pxToMm)
   const pdfH = Math.round(doc.height * pxToMm)
 
+  const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF({
     orientation,
     unit: 'mm',

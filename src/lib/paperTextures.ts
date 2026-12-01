@@ -1538,7 +1538,8 @@ export function renderPaperToCanvas(
   showFrame: boolean,
   frameColor?: string,
   textureIntensity = 1,
-  frameStyle: FrameStyleId = 'klasik'
+  frameStyle: FrameStyleId = 'klasik',
+  loadTextureIfMissing = true
 ) {
   ctx.save()
   ctx.clearRect(0, 0, width, height)
@@ -1596,7 +1597,28 @@ export function renderPaperToCanvas(
     if (loaded && loaded.complete && loaded.naturalWidth > 0) {
       drawImageCover(ctx, loaded, width, height, textureIntensity)
     } else {
-      void ensurePaperTextureLoaded(styleId)
+      // Küçük kartlarda WebP henüz indirilmeden önce zarif temsili ebru hareleri çiz
+      ctx.save()
+      ctx.strokeStyle = styleMeta.borderColor
+      ctx.globalAlpha = 0.28
+      ctx.lineWidth = Math.max(1, 2.2 * scaleRef)
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath()
+        ctx.ellipse(
+          width * (0.28 + i * 0.16),
+          height * (0.42 + (i % 2) * 0.18),
+          Math.max(4, width * 0.18),
+          Math.max(3, height * 0.14),
+          i * 0.5,
+          0,
+          Math.PI * 2
+        )
+        ctx.stroke()
+      }
+      ctx.restore()
+      if (loadTextureIfMissing) {
+        void ensurePaperTextureLoaded(styleId)
+      }
     }
   } else if (styleId === 'aharli') {
     const grad = ctx.createRadialGradient(

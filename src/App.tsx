@@ -2,7 +2,7 @@
  * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   Check,
@@ -20,6 +20,7 @@ import {
   Frame,
   History,
   ImagePlus,
+  Info,
   Keyboard,
   Layers,
   Mail,
@@ -55,6 +56,7 @@ import {
 } from './lib/rikaShaper'
 import {
   clearCustomPaperImage,
+  ensurePaperTextureLoaded,
   FRAME_COLOR_PRESETS,
   FRAME_STYLES,
   getTurkishSubtitleSpec,
@@ -63,7 +65,6 @@ import {
   isHexColorDark,
   PAPER_COLOR_PRESETS,
   PAPER_STYLES,
-  preloadAllPaperTextures,
   renderFrameSwatchToCanvas,
   renderPaperToCanvas,
   setCustomPaperColor,
@@ -84,7 +85,6 @@ import {
   exportAsSvg,
   renderPngBlob,
 } from './lib/exporter'
-import { exportAsMp4 } from './lib/videoExporter'
 import {
   buildHistoryTitle,
   computeSnapshotSignature,
@@ -99,9 +99,16 @@ import {
 import { getAnimationDurationSec } from './lib/penMotion'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
-import { PresetsModal } from './components/PresetsModal'
 import { RikaBrand } from './components/RikaLogo'
 import { trackEvent } from './lib/analytics'
+import type { AtelierWebMcpBridge } from './lib/webMcp'
+
+const PresetsModal = lazy(() =>
+  import('./components/PresetsModal').then((m) => ({ default: m.PresetsModal }))
+)
+const AboutModal = lazy(() =>
+  import('./components/AboutModal').then((m) => ({ default: m.AboutModal }))
+)
 
 function PaperSwatch({ paper }: { paper: PaperStyle }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -110,7 +117,7 @@ function PaperSwatch({ paper }: { paper: PaperStyle }) {
     const paint = () => {
       const ctx = ref.current?.getContext('2d')
       if (!ctx) return
-      renderPaperToCanvas(ctx, 72, 52, paper.id, false, undefined, 1)
+      renderPaperToCanvas(ctx, 72, 52, paper.id, false, undefined, 1, 'klasik', false)
     }
     paint()
     return subscribePaperTextures(paint)
@@ -152,36 +159,6 @@ function FrameSwatch({
       height={54}
       className="w-7 h-5 rounded-md shrink-0 border border-black/30 object-cover"
     />
-  )
-}
-
-function TeaGlassIcon({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      {/* Tüten ince çay buharı */}
-      <path d="M10.2 5c0-1 .8-1.4.8-2.4" opacity="0.75" />
-      <path d="M13.8 5c0-1 .8-1.4.8-2.4" opacity="0.75" />
-      {/* Çay dem dolgusu */}
-      <path
-        d="M8.3 10.2h7.4c-.5 1.1-1.1 2-1.1 3.3 0 1.7 1.8 3 1.2 4.8-.3.7-1.1 1.1-2 1.1h-3.6c-.9 0-1.7-.4-2-1.1-.6-1.8 1.2-3.1 1.2-4.8 0-1.3-.6-2.2-1.1-3.3Z"
-        fill="currentColor"
-        fillOpacity="0.22"
-        stroke="none"
-      />
-      {/* İnce belli çay bardağı gövdesi */}
-      <path d="M7 7.5h10c0 2.7-2.4 4.1-2.4 6 0 1.7 1.8 3 1.2 4.9-.3.8-1.1 1.1-2 1.1h-3.6c-.9 0-1.7-.3-2-1.1-.6-1.9 1.2-3.2 1.2-4.9 0-1.9-2.4-3.3-2.4-6Z" />
-      {/* Çay tabağı */}
-      <path d="M5.5 21c3.6 1.1 9.4 1.1 13 0" />
-    </svg>
   )
 }
 
@@ -419,6 +396,7 @@ export function App() {
     urlPreset ? urlPreset.input : initialState.sourceText
   )
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
+  const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false)
   const [langMode, setLangMode] = useState<InputLanguageMode>(
     urlPreset ? 'auto' : initialState.langMode
   )
@@ -562,16 +540,16 @@ export function App() {
     }
   }, [historyItems.length, updateHistoryScrollState])
 
-  // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve gerçek ebru dokularını yükle
+  // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve yalnızca aktif kağıt dokusunu yükle
   useEffect(() => {
-    preloadAllPaperTextures()
+    void ensurePaperTextureLoaded(initialState.paperStyle)
     initRikaShaper()
       .then(() => setShaperReady(true))
       .catch((err) => {
         console.error(err)
         setShaperError(err instanceof Error ? err.message : 'Font motoru başlatılamadı')
       })
-  }, [])
+  }, [initialState.paperStyle])
 
   // PWA Kurulum İstemini (beforeinstallprompt) yakala
   useEffect(() => {
@@ -1318,6 +1296,7 @@ export function App() {
     setVideoProgress(0)
     try {
       const config = buildExportConfig(true)
+      const { exportAsMp4 } = await import('./lib/videoExporter')
       await exportAsMp4(config, {
         speed: animSpeed,
         showGhostGuide,
@@ -1332,6 +1311,92 @@ export function App() {
       setVideoProgress(null)
     }
   }
+
+  const webMcpBridgeRef = useRef<AtelierWebMcpBridge | null>(null)
+  webMcpBridgeRef.current = {
+    getState: () => ({
+      sourceText,
+      finalRikaText,
+      langMode,
+      removeHarakat,
+      canvasPreset,
+      paperStyle,
+      inkColor,
+      showFrame,
+      frameStyle,
+      frameColor,
+      textAlign,
+      showTurkishSubtitle,
+      turkishSubtitleColor,
+      turkishSubtitleSize,
+      turkishSubtitleSingleLine,
+      width: shapedDoc.width,
+      height: shapedDoc.height,
+      glyphCount: shapedDoc.glyphs.length,
+      lineCount: shapedDoc.lineCount,
+    }),
+    selectPreset: handleSelectPreset,
+    configureStage: (patch) => {
+      if (patch.sourceText !== undefined) {
+        setSourceText(patch.sourceText)
+        setManualOverrideText(null)
+      }
+      if (patch.langMode !== undefined) {
+        setLangMode(patch.langMode)
+        setManualOverrideText(null)
+      }
+      if (patch.removeHarakat !== undefined) {
+        setRemoveHarakat(patch.removeHarakat)
+        setManualOverrideText(null)
+      }
+      if (patch.canvasPreset !== undefined) setCanvasPreset(patch.canvasPreset)
+      if (patch.paperStyle !== undefined) handleSelectPaper(patch.paperStyle)
+      if (patch.inkColor !== undefined) setInkColor(patch.inkColor)
+      if (patch.showFrame !== undefined) setShowFrame(patch.showFrame)
+      if (patch.frameStyle !== undefined) setFrameStyle(patch.frameStyle)
+      if (patch.frameColor !== undefined) setFrameColor(patch.frameColor)
+      if (patch.textAlign !== undefined) setTextAlign(patch.textAlign)
+      if (patch.showTurkishSubtitle !== undefined) {
+        setShowTurkishSubtitle(patch.showTurkishSubtitle)
+      }
+      if (patch.turkishSubtitleColor !== undefined) {
+        setTurkishSubtitleColor(patch.turkishSubtitleColor)
+      }
+      if (patch.turkishSubtitleSize !== undefined) {
+        setTurkishSubtitleSize(patch.turkishSubtitleSize)
+      }
+      if (patch.turkishSubtitleSingleLine !== undefined) {
+        setTurkishSubtitleSingleLine(patch.turkishSubtitleSingleLine)
+      }
+      setIsAnimating(false)
+      setAnimProgress(1)
+    },
+    exportDocument: handleExport,
+  }
+
+  // WebMCP destekleyen tarayıcılarda (navigator.modelContext / document.modelContext) ajan araçlarını kaydet
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const hasModelContext = 'modelContext' in navigator || 'modelContext' in document
+    if (!hasModelContext) return
+
+    let disposed = false
+    let cleanup: (() => void) | undefined
+
+    void import('./lib/webMcp')
+      .then(({ registerAtelierWebMcp }) => {
+        if (disposed) return
+        cleanup = registerAtelierWebMcp(() => webMcpBridgeRef.current!)
+      })
+      .catch(() => {
+        // Desteklemeyen ortamlarda sessizce geç
+      })
+
+    return () => {
+      disposed = true
+      cleanup?.()
+    }
+  }, [])
 
   return (
     <div className="min-h-screen flex flex-col bg-[#161310] text-[#f3ece1]">
@@ -1362,17 +1427,15 @@ export function App() {
                 <span className="hidden sm:inline">Uygulamayı Cihaza Yükle</span>
               </button>
             )}
-            <a
-              href="https://buymeacoffee.com/mustafagenc"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackEvent('click_support_tea', { location: 'header' })}
-              title="Geliştiriciye bir çay ısmarlayarak destek olun"
-              className="inline-flex h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/45 hover:border-[#c69c53] text-[#f3dfb4] font-medium text-xs sm:text-sm items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            <button
+              type="button"
+              onClick={() => setIsAboutOpen(true)}
+              title="Uygulama hakkında ve destek"
+              className="inline-flex h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#c69c53]/12 hover:bg-[#c69c53]/22 border border-[#c69c53]/45 hover:border-[#c69c53] text-[#f3dfb4] font-medium text-xs sm:text-sm items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
-              <TeaGlassIcon className="w-4 h-4 text-[#dfa950] shrink-0" />
-              <span>Çay Ismarla</span>
-            </a>
+              <Info className="w-4 h-4 text-[#dfa950] shrink-0" />
+              <span>Hakkında</span>
+            </button>
           </div>
         </div>
       </header>
@@ -1638,9 +1701,18 @@ export function App() {
               Hat şekillendirme motoru yüklenirken hata oluştu: {shaperError}
             </div>
           ) : !shaperReady ? (
-            <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] h-[420px] flex flex-col items-center justify-center gap-3 text-[#b5a58d]">
-              <div className="w-8 h-8 rounded-full border-2 border-[#c69c53] border-t-transparent animate-spin" />
-              <span className="text-sm">HarfBuzz OpenType Rik&apos;a Motoru Hazırlanıyor...</span>
+            <div className="relative w-full overflow-hidden rounded-2xl shadow-2xl border border-[#3a3127] bg-[#171310] flex items-center justify-center">
+              <div
+                className="relative mx-auto w-full flex flex-col items-center justify-center gap-3 text-[#b5a58d] px-4 text-center"
+                style={{
+                  aspectRatio: `${activeCanvasPreset.fixedWidth ?? activeCanvasPreset.minWidth} / ${activeCanvasPreset.fixedHeight ?? activeCanvasPreset.minHeight}`,
+                  maxHeight: 'max(300px, calc(100dvh - 18rem))',
+                  maxWidth: `calc(max(300px, calc(100dvh - 18rem)) * ${((activeCanvasPreset.fixedWidth ?? activeCanvasPreset.minWidth) / Math.max(1, activeCanvasPreset.fixedHeight ?? activeCanvasPreset.minHeight)).toFixed(5)})`,
+                }}
+              >
+                <div className="w-8 h-8 rounded-full border-2 border-[#c69c53] border-t-transparent animate-spin" />
+                <span className="text-sm">HarfBuzz OpenType Rik&apos;a Motoru Hazırlanıyor...</span>
+              </div>
             </div>
           ) : (
             <CalligraphyStage
@@ -1703,6 +1775,7 @@ export function App() {
                 max={1}
                 step={0.002}
                 value={animProgress}
+                aria-label="Yazılış animasyonu ilerlemesi"
                 onChange={(e) => {
                   setIsAnimating(false)
                   setAnimProgress(parseFloat(e.target.value))
@@ -1798,7 +1871,7 @@ export function App() {
             </div>
 
             {historyItems.length === 0 ? (
-              <p className="text-[11px] text-[#857764]">
+              <p className="text-[11px] text-[#a69781]">
                 Düzenlediğiniz, yazdırdığınız veya indirdiğiniz son {MAX_HISTORY_ITEMS} levha yalnızca bu cihazda saklanır.
               </p>
             ) : (
@@ -1850,7 +1923,7 @@ export function App() {
                                 className="w-full h-full object-contain"
                               />
                             ) : (
-                              <span className="text-[10px] text-[#7a6d5b]">Önizleme</span>
+                              <span className="text-[10px] text-[#a69781]">Önizleme</span>
                             )}
                           </div>
                           <div className="px-2 py-1.5">
@@ -2344,6 +2417,7 @@ export function App() {
                     max={5.0}
                     step={0.1}
                     value={penNibMm}
+                    aria-label="Kalem ağzı kalınlığı"
                     onChange={(e) => setPenNibMm(Number(e.target.value))}
                     className="w-full accent-[#c69c53] cursor-pointer"
                   />
@@ -2361,6 +2435,7 @@ export function App() {
                     max={2.4}
                     step={0.05}
                     value={lineHeight}
+                    aria-label="Satır aralığı"
                     onChange={(e) => setLineHeight(Number(e.target.value))}
                     className="w-full accent-[#c69c53] cursor-pointer"
                   />
@@ -2378,6 +2453,7 @@ export function App() {
                     max={2.0}
                     step={0.1}
                     value={wordSpacing}
+                    aria-label="Kelime aralığı"
                     onChange={(e) => setWordSpacing(Number(e.target.value))}
                     className="w-full accent-[#c69c53] cursor-pointer"
                   />
@@ -2504,6 +2580,12 @@ export function App() {
                         key={p.id}
                         type="button"
                         onClick={() => handleSelectPaper(p.id)}
+                        onMouseEnter={() => {
+                          if (p.textureUrl) void ensurePaperTextureLoaded(p.id)
+                        }}
+                        onFocus={() => {
+                          if (p.textureUrl) void ensurePaperTextureLoaded(p.id)
+                        }}
                         title={p.subtitle}
                         className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                           isActive
@@ -2589,6 +2671,7 @@ export function App() {
                         max={1}
                         step={0.05}
                         value={textureIntensity}
+                        aria-label="Kağıt doku yoğunluğu"
                         onChange={(e) => setTextureIntensity(Number(e.target.value))}
                         className="w-full accent-[#c69c53] cursor-pointer"
                       />
@@ -2859,7 +2942,7 @@ export function App() {
       </main>
 
       <footer className="max-w-[1520px] w-full mx-auto px-4 sm:px-6 pb-5">
-        <div className="border-t border-[#2a231c] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#7a6d5b]">
+        <div className="border-t border-[#2a231c] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#a69781]">
           <div className="flex items-center gap-1.5">
             <a
               href="https://www.instagram.com/rikapp.tr"
@@ -2943,12 +3026,20 @@ export function App() {
         </div>
       </footer>
 
-      <PresetsModal
-        isOpen={isPresetsOpen}
-        activeInput={sourceText}
-        onClose={() => setIsPresetsOpen(false)}
-        onSelect={handleSelectPreset}
-      />
+      <Suspense fallback={null}>
+        {isPresetsOpen && (
+          <PresetsModal
+            isOpen={isPresetsOpen}
+            activeInput={sourceText}
+            onClose={() => setIsPresetsOpen(false)}
+            onSelect={handleSelectPreset}
+          />
+        )}
+
+        {isAboutOpen && (
+          <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+        )}
+      </Suspense>
     </div>
   )
 }
