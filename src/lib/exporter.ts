@@ -4,6 +4,7 @@
  */
 import { jsPDF } from 'jspdf'
 import type { ShapedDocument } from './rikaShaper'
+import { SAMPLE_PRESETS } from './presets'
 import {
   type FrameStyleId,
   type PaperStyleId,
@@ -12,6 +13,129 @@ import {
   getWatermarkSpec,
   renderPaperToCanvas,
 } from './paperTextures'
+
+const SLUG_CHAR_MAP: Record<string, string> = {
+  ç: 'c',
+  Ç: 'c',
+  ğ: 'g',
+  Ğ: 'g',
+  ı: 'i',
+  I: 'i',
+  İ: 'i',
+  ö: 'o',
+  Ö: 'o',
+  ş: 's',
+  Ş: 's',
+  ü: 'u',
+  Ü: 'u',
+  â: 'a',
+  Â: 'a',
+  î: 'i',
+  Î: 'i',
+  û: 'u',
+  Û: 'u',
+  ا: 'a',
+  أ: 'a',
+  إ: 'i',
+  آ: 'a',
+  ب: 'b',
+  پ: 'p',
+  ت: 't',
+  ة: 't',
+  ث: 's',
+  ج: 'c',
+  چ: 'c',
+  ح: 'h',
+  خ: 'h',
+  د: 'd',
+  ذ: 'z',
+  ر: 'r',
+  ز: 'z',
+  ژ: 'j',
+  س: 's',
+  ش: 's',
+  ص: 's',
+  ض: 'd',
+  ط: 't',
+  ظ: 'z',
+  ع: 'a',
+  غ: 'g',
+  ف: 'f',
+  ق: 'k',
+  ك: 'k',
+  ک: 'k',
+  گ: 'g',
+  ڭ: 'n',
+  ل: 'l',
+  م: 'm',
+  ن: 'n',
+  ه: 'h',
+  ۀ: 'e',
+  و: 'v',
+  ي: 'y',
+  ى: 'y',
+  ء: '',
+}
+
+function slugifyText(input: string, maxWords = 5, maxLen = 42): string {
+  const firstLine =
+    input
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.length > 0) ?? ''
+  if (!firstLine) return ''
+
+  const normalized = firstLine
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .split('')
+    .map((ch) => SLUG_CHAR_MAP[ch] ?? ch)
+    .join('')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+  if (!normalized) return ''
+  const words = normalized.split(/\s+/).slice(0, maxWords)
+  let slug = words.join('-')
+  if (slug.length > maxLen) {
+    slug = slug.slice(0, maxLen).replace(/-+[^-]*$/, '') || slug.slice(0, maxLen)
+  }
+  return slug.replace(/^-+|-+$/g, '')
+}
+
+export function buildLevhaFilenameBase(options: {
+  sourceText: string
+  fallbackText?: string
+  paperStyle: PaperStyleId
+  paperColor?: string
+  presetSlug?: string
+  isVideo?: boolean
+}): string {
+  const trimmed = options.sourceText.trim()
+  const matchedPreset = trimmed
+    ? SAMPLE_PRESETS.find((p) => p.input.trim() === trimmed)
+    : undefined
+
+  const textSlug =
+    (matchedPreset ? slugifyText(matchedPreset.title, 5, 42) : '') ||
+    slugifyText(options.sourceText) ||
+    slugifyText(options.fallbackText ?? '') ||
+    'rika-levha'
+
+  const paperPart =
+    options.paperStyle === 'duz-renk' && options.paperColor
+      ? `duz-${options.paperColor.replace('#', '').toLowerCase()}`
+      : options.paperStyle
+
+  const parts = [textSlug, paperPart]
+  if (options.presetSlug && options.presetSlug !== 'klasik') {
+    parts.push(options.presetSlug)
+  }
+  if (options.isVideo) {
+    parts.push('animasyon')
+  }
+  return parts.join('-')
+}
 
 export interface ExportConfig {
   doc: ShapedDocument

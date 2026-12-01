@@ -16,16 +16,19 @@ import {
   FileType2,
   Film,
   Frame,
+  History,
   ImagePlus,
   Keyboard,
   Layers,
   Mail,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   Share2,
   Sparkles,
   Sliders,
+  Trash2,
   Palette,
   AlignCenter,
   AlignJustify,
@@ -52,6 +55,7 @@ import {
   clearCustomPaperImage,
   FRAME_COLOR_PRESETS,
   FRAME_STYLES,
+  hasCustomPaperImage,
   INK_PRESETS,
   isHexColorDark,
   PAPER_COLOR_PRESETS,
@@ -67,8 +71,25 @@ import {
   type PaperStyleId,
 } from './lib/paperTextures'
 import { type SamplePreset } from './lib/presets'
-import { exportAsPdf, exportAsPng, exportAsSvg, renderPngBlob } from './lib/exporter'
+import {
+  buildLevhaFilenameBase,
+  exportAsPdf,
+  exportAsPng,
+  exportAsSvg,
+  renderPngBlob,
+} from './lib/exporter'
 import { exportAsMp4 } from './lib/videoExporter'
+import {
+  buildHistoryTitle,
+  computeSnapshotSignature,
+  createLevhaThumbnail,
+  loadLevhaHistory,
+  MAX_HISTORY_ITEMS,
+  saveLevhaHistory,
+  upsertLevhaHistory,
+  type LevhaHistoryItem,
+  type LevhaSnapshot,
+} from './lib/history'
 import { getAnimationDurationSec } from './lib/penMotion'
 import { CalligraphyStage } from './components/CalligraphyStage'
 import { VirtualKeyboard } from './components/VirtualKeyboard'
@@ -407,6 +428,7 @@ export function App() {
   const [videoProgress, setVideoProgress] = useState<number | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
   const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'export' | null>(null)
+  const [historyItems, setHistoryItems] = useState<LevhaHistoryItem[]>(loadLevhaHistory)
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null)
 
   const toolbarRef = useRef<HTMLDivElement | null>(null)
@@ -414,6 +436,7 @@ export function App() {
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const rafRef = useRef<number | null>(null)
   const lastFrameTimeRef = useRef<number | null>(null)
+  const lastRecordedSigRef = useRef<string | null>(null)
 
   // Açık boyut/indirme açılır menüsünü dışarı tıklama veya Esc ile kapat
   useEffect(() => {
@@ -647,6 +670,147 @@ export function App() {
     [inkColor]
   )
 
+  const currentSnapshot = useMemo<LevhaSnapshot>(
+    () => ({
+      sourceText,
+      manualOverrideText,
+      langMode,
+      removeHarakat,
+      canvasPreset,
+      penNibMm,
+      lineHeight,
+      wordSpacing,
+      fontId,
+      textAlign,
+      autoWrap,
+      paperStyle,
+      paperColor,
+      textureIntensity,
+      showFrame,
+      frameStyle,
+      frameColor,
+      inkColor,
+    }),
+    [
+      sourceText,
+      manualOverrideText,
+      langMode,
+      removeHarakat,
+      canvasPreset,
+      penNibMm,
+      lineHeight,
+      wordSpacing,
+      fontId,
+      textAlign,
+      autoWrap,
+      paperStyle,
+      paperColor,
+      textureIntensity,
+      showFrame,
+      frameStyle,
+      frameColor,
+      inkColor,
+    ]
+  )
+
+  const currentSnapshotSignature = useMemo(
+    () => computeSnapshotSignature(currentSnapshot),
+    [currentSnapshot]
+  )
+
+  // Geçmişi yerel tarayıcı deposuna kaydet
+  useEffect(() => {
+    saveLevhaHistory(historyItems)
+  }, [historyItems])
+
+  const recordCurrentToHistory = useCallback(
+    (coalesceSameText = true) => {
+      if (!shaperReady || shapedDoc.glyphs.length === 0) return
+      const thumbnail = createLevhaThumbnail({
+        doc: shapedDoc,
+        paperStyle,
+        textureIntensity,
+        showFrame,
+        frameStyle,
+        frameColor,
+        inkColor,
+      })
+      const title = buildHistoryTitle(sourceText, finalRikaText)
+      lastRecordedSigRef.current = currentSnapshotSignature
+      setHistoryItems((prev) =>
+        upsertLevhaHistory(prev, currentSnapshot, title, thumbnail, { coalesceSameText })
+      )
+    },
+    [
+      shaperReady,
+      shapedDoc,
+      paperStyle,
+      textureIntensity,
+      showFrame,
+      frameStyle,
+      frameColor,
+      inkColor,
+      sourceText,
+      finalRikaText,
+      currentSnapshotSignature,
+      currentSnapshot,
+    ]
+  )
+
+  // Düzenleme durduktan 2.4 saniye sonra levhayı otomatik olarak geçmişe ekle
+  useEffect(() => {
+    if (!shaperReady || shapedDoc.glyphs.length === 0) return
+    if (lastRecordedSigRef.current === null) {
+      // İlk yüklemedeki başlangıç durumunu otomatik kaydetme; ilk değişiklikte kaydet
+      lastRecordedSigRef.current = currentSnapshotSignature
+      return
+    }
+    if (lastRecordedSigRef.current === currentSnapshotSignature) return
+
+    const timer = window.setTimeout(() => {
+      recordCurrentToHistory()
+    }, 2400)
+    return () => window.clearTimeout(timer)
+  }, [shaperReady, shapedDoc.glyphs.length, currentSnapshotSignature, recordCurrentToHistory])
+
+  const handleRestoreHistoryItem = (item: LevhaHistoryItem) => {
+    const snap = item.snapshot
+    const restoredPaper: PaperStyleId =
+      snap.paperStyle === 'ozel-gorsel' && !hasCustomPaperImage() ? 'aharli' : snap.paperStyle
+    const restoredSnapshot: LevhaSnapshot = { ...snap, paperStyle: restoredPaper }
+
+    lastRecordedSigRef.current = computeSnapshotSignature(restoredSnapshot)
+    setSourceText(snap.sourceText)
+    setManualOverrideText(snap.manualOverrideText)
+    setLangMode(snap.langMode)
+    setRemoveHarakat(snap.removeHarakat)
+    setCanvasPreset(snap.canvasPreset)
+    setPenNibMm(snap.penNibMm)
+    setLineHeight(snap.lineHeight)
+    setWordSpacing(snap.wordSpacing)
+    setFontId(snap.fontId)
+    setTextAlign(snap.textAlign)
+    setAutoWrap(snap.autoWrap)
+    setPaperStyle(restoredPaper)
+    setPaperColor(snap.paperColor)
+    setCustomPaperColor(snap.paperColor)
+    setTextureIntensity(snap.textureIntensity)
+    setShowFrame(snap.showFrame)
+    setFrameStyle(snap.frameStyle)
+    setFrameColor(snap.frameColor)
+    setInkColor(snap.inkColor)
+    setIsAnimating(false)
+    setAnimProgress(1)
+  }
+
+  const handleDeleteHistoryItem = (id: string) => {
+    setHistoryItems((prev) => prev.filter((it) => it.id !== id))
+  }
+
+  const handleClearHistory = () => {
+    setHistoryItems([])
+  }
+
   // Kalem yazılış animasyonu döngüsü
   useEffect(() => {
     if (!isAnimating) {
@@ -684,13 +848,14 @@ export function App() {
 
   const handleStartAnimation = useCallback(() => {
     if (shapedDoc.glyphs.length === 0) return
+    recordCurrentToHistory()
     if (animProgress >= 0.99) {
       setAnimProgress(0)
     }
     lastFrameTimeRef.current = null
     setIsAnimating(true)
     trackEvent('play_animation', { speed: animSpeed })
-  }, [animProgress, animSpeed, shapedDoc.glyphs.length])
+  }, [animProgress, animSpeed, shapedDoc.glyphs.length, recordCurrentToHistory])
 
   const handleReplayAnimation = useCallback(() => {
     if (shapedDoc.glyphs.length === 0) return
@@ -816,6 +981,9 @@ export function App() {
   }
 
   const handleSelectPreset = (preset: SamplePreset) => {
+    if (lastRecordedSigRef.current !== currentSnapshotSignature) {
+      recordCurrentToHistory()
+    }
     setSourceText(preset.input)
     setLangMode('auto')
     setManualOverrideText(null)
@@ -831,7 +999,7 @@ export function App() {
     setTimeout(() => setCopied(false), 1800)
   }
 
-  const buildExportConfig = (prefix: 'rika-hat-levhasi' | 'rika-hat-animasyonu') => ({
+  const buildExportConfig = (isVideo = false) => ({
     doc: shapedDoc,
     paperStyle,
     paperColor,
@@ -840,8 +1008,14 @@ export function App() {
     frameStyle,
     frameColor,
     inkColor,
-    filenameBase:
-      canvasPreset === 'auto' ? prefix : `${prefix}-${activeCanvasPreset.fileSlug}`,
+    filenameBase: buildLevhaFilenameBase({
+      sourceText,
+      fallbackText: finalRikaText,
+      paperStyle,
+      paperColor,
+      presetSlug: canvasPreset === 'auto' ? undefined : activeCanvasPreset.fileSlug,
+      isVideo,
+    }),
   })
 
   const showShareFeedback = (message: string) => {
@@ -853,10 +1027,11 @@ export function App() {
 
   const handleExport = async (fmt: 'png' | 'svg' | 'pdf') => {
     if (shapedDoc.glyphs.length === 0) return
+    recordCurrentToHistory()
     // Animasyon yarıdaysa tam levhayı dışa aktar
     setExportingFormat(fmt)
     try {
-      const config = buildExportConfig('rika-hat-levhasi')
+      const config = buildExportConfig(false)
       if (fmt === 'png') await exportAsPng(config, activeCanvasPreset.pngScale)
       else if (fmt === 'svg') await exportAsSvg(config)
       else await exportAsPdf(config)
@@ -868,10 +1043,11 @@ export function App() {
 
   const handleShare = async () => {
     if (shapedDoc.glyphs.length === 0 || isSharing) return
+    recordCurrentToHistory()
     setIsSharing(true)
     setOpenToolbarMenu(null)
     try {
-      const config = buildExportConfig('rika-hat-levhasi')
+      const config = buildExportConfig(false)
       const blob = await renderPngBlob(config, activeCanvasPreset.pngScale)
       if (!blob) return
 
@@ -942,11 +1118,12 @@ export function App() {
 
   const handleExportVideo = async () => {
     if (shapedDoc.glyphs.length === 0 || videoProgress !== null) return
+    recordCurrentToHistory()
     setIsAnimating(false)
     setVideoError(null)
     setVideoProgress(0)
     try {
-      const config = buildExportConfig('rika-hat-animasyonu')
+      const config = buildExportConfig(true)
       await exportAsMp4(config, {
         speed: animSpeed,
         showGhostGuide,
@@ -1385,6 +1562,108 @@ export function App() {
               {videoError}
             </p>
           )}
+
+          {/* Son Levhalar (Yerel Geçmiş - Maksimum 10 Levha) */}
+          <div className="rounded-2xl bg-[#1a1612] border border-[#2d261f] px-3 sm:px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs text-[#cbbba2] min-w-0">
+                <History className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
+                <span className="font-semibold truncate">Son Levhalar</span>
+                <span className="text-[11px] tabular-nums text-[#8f806c]">
+                  ({historyItems.length}/{MAX_HISTORY_ITEMS})
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => recordCurrentToHistory(false)}
+                  disabled={!shaperReady || shapedDoc.glyphs.length === 0}
+                  title="Mevcut levhayı şimdi geçmişe kaydet"
+                  className="h-7 px-2 rounded-lg bg-[#241f19] hover:bg-[#302820] border border-[#382f26] hover:border-[#c69c53]/50 disabled:opacity-40 text-[11px] text-[#e5d8c3] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3 h-3 text-[#c69c53]" />
+                  <span>Kaydet</span>
+                </button>
+
+                {historyItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearHistory}
+                    title="Tüm geçmişi temizle"
+                    aria-label="Tüm geçmişi temizle"
+                    className="h-7 px-2 rounded-lg bg-[#241f19] hover:bg-red-950/40 border border-[#382f26] hover:border-red-800/50 text-[11px] text-[#a89a85] hover:text-red-300 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span className="hidden sm:inline">Temizle</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {historyItems.length === 0 ? (
+              <p className="text-[11px] text-[#857764]">
+                Düzenlediğiniz, yazdırdığınız veya indirdiğiniz son {MAX_HISTORY_ITEMS} levha yalnızca bu cihazda saklanır.
+              </p>
+            ) : (
+              <div className="flex items-stretch gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+                {historyItems.map((item) => {
+                  const isActive = item.signature === currentSnapshotSignature
+                  const timeStr = new Date(item.updatedAt).toLocaleTimeString('tr-TR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                  return (
+                    <div
+                      key={item.id}
+                      className={`group relative w-[144px] shrink-0 rounded-xl border transition-all overflow-hidden ${
+                        isActive
+                          ? 'border-[#c69c53] bg-[#c69c53]/12'
+                          : 'border-[#322a22] bg-[#14110e] hover:border-[#57493a]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleRestoreHistoryItem(item)}
+                        title={`${item.title} (${timeStr}) — geri yüklemek için tıklayın`}
+                        className="w-full text-left cursor-pointer block"
+                      >
+                        <div className="h-14 w-full bg-[#100e0c] flex items-center justify-center overflow-hidden border-b border-[#262019]">
+                          {item.thumbnail ? (
+                            <img
+                              src={item.thumbnail}
+                              alt={item.title}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-[10px] text-[#7a6d5b]">Önizleme</span>
+                          )}
+                        </div>
+                        <div className="px-2 py-1.5">
+                          <span className="block text-[11px] font-medium text-[#ede2cf] truncate">
+                            {item.title}
+                          </span>
+                          <span className="block text-[10px] tabular-nums text-[#8f806c] mt-0.5">
+                            {timeStr}
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteHistoryItem(item.id)}
+                        title="Bu levhayı geçmişten sil"
+                        aria-label="Bu levhayı geçmişten sil"
+                        className="absolute top-1 right-1 w-5 h-5 rounded-md bg-black/65 hover:bg-red-950/90 border border-white/10 text-[#d8cbb6] hover:text-red-200 flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* SAĞ PANEL: Metin Girişi, Harf Müdahalesi, İstif & Kağıt/Mürekkep Ayarları */}
