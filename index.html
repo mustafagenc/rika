@@ -57,6 +57,96 @@
         "@context": "https://schema.org",
         "@graph": [
           {
+            "@type": "Organization",
+            "@id": "https://rikapp.tr/#organization",
+            "name": "Rik'a Hat Atölyesi",
+            "alternateName": "rikapp.tr",
+            "url": "https://rikapp.tr/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://rikapp.tr/pwa-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "image": "https://rikapp.tr/ornek-gorsel/besmele.webp",
+            "description": "Türkçe (Osmanlıca İmlâ) ve Arapça metinleri HarfBuzz OpenType motoruyla geleneksel Rik'a hattına dönüştüren, kamış kalem yazılış animasyonlu ve ebru-tezhip çerçeveli çevrimiçi hat sanatı platformu.",
+            "founder": {
+              "@id": "https://rikapp.tr/#person"
+            },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "url": "https://mustafagenc.com/iletisim",
+              "availableLanguage": ["Turkish", "Arabic", "English"]
+            },
+            "sameAs": [
+              "https://www.instagram.com/rikapp.tr",
+              "https://www.facebook.com/rikapp.tr/",
+              "https://pinterest.com/rikaapptr/"
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://rikapp.tr/#person",
+            "name": "Mustafa Genç",
+            "url": "https://mustafagenc.com"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rikapp.tr/#website",
+            "url": "https://rikapp.tr/",
+            "name": "Rik'a Hat Atölyesi",
+            "description": "Osmanlıca imlâ çeviricili ve Arapça destekli çevrimiçi Rik'a hat levhası tasarım atölyesi, hazır hat örnekleri galerisi ve kamış kalem animasyon aracı.",
+            "inLanguage": "tr-TR",
+            "publisher": {
+              "@id": "https://rikapp.tr/#organization"
+            },
+            "hasPart": [
+              {
+                "@type": "CollectionPage",
+                "@id": "https://rikapp.tr/ornekler",
+                "url": "https://rikapp.tr/ornekler",
+                "name": "Rik'a Hat Örnekleri Galerisi",
+                "description": "Dualar, salavatlar, ayetler, hadisler, tasavvuf sözleri, klasik levhalar ve Osmanlıca edebi metinlerden oluşan hazır Rik'a hat levhası arşivi."
+              },
+              {
+                "@type": "CollectionPage",
+                "@id": "https://rikapp.tr/ornekler/kategori/dualar-salavatlar",
+                "url": "https://rikapp.tr/ornekler/kategori/dualar-salavatlar",
+                "name": "Dualar ve Salavatlar — Rik'a Hat Örnekleri",
+                "description": "Besmele, Salât-ı Tefriciye, Bereket Duası, Esmaül Hüsna ve geleneksel dua metinlerinin Rik'a hattı örnekleri."
+              },
+              {
+                "@type": "CollectionPage",
+                "@id": "https://rikapp.tr/ornekler/kategori/klasik-levhalar",
+                "url": "https://rikapp.tr/ornekler/kategori/klasik-levhalar",
+                "name": "Klasik Levhalar — Rik'a Hat Örnekleri",
+                "description": "Hiç, Hu, Ya Fettah, Edeb Ya Hu, Maşaallah ve geleneksel hat sanatı levha örnekleri."
+              },
+              {
+                "@type": "CollectionPage",
+                "@id": "https://rikapp.tr/ornekler/kategori/ayet-hadisler",
+                "url": "https://rikapp.tr/ornekler/kategori/ayet-hadisler",
+                "name": "Ayet ve Hadisler — Rik'a Hat Örnekleri",
+                "description": "Kur'an-ı Kerim ayetleri ve hadis-i şeriflerden seçilmiş Rik'a hat levhaları."
+              },
+              {
+                "@type": "CollectionPage",
+                "@id": "https://rikapp.tr/ornekler/kategori/tasavvuf-divan",
+                "url": "https://rikapp.tr/ornekler/kategori/tasavvuf-divan",
+                "name": "Tasavvuf ve Divan — Rik'a Hat Örnekleri",
+                "description": "Tasavvuf hikmetleri, Mevlana ve Yunus Emre deyişleri ile divan edebiyatından beyitler."
+              },
+              {
+                "@type": "CollectionPage",
+                "@id": "https://rikapp.tr/ornekler/kategori/osmanlica-edebi",
+                "url": "https://rikapp.tr/ornekler/kategori/osmanlica-edebi",
+                "name": "Osmanlıca ve Edebî Metinler — Rik'a Hat Örnekleri",
+                "description": "Osmanlı Türkçesi imlâsıyla yazılmış tarihî ibareler, atasözleri ve edebî metin levhaları."
+              }
+            ]
+          },
+          {
             "@type": "WebApplication",
             "@id": "https://rikapp.tr/#app",
             "name": "Rik'a Hat Atölyesi",
@@ -67,20 +157,27 @@
             "inLanguage": ["tr", "ar", "ota"],
             "description": "Türkçe (Osmanlıca İmlâ) ve Arapça metinleri HarfBuzz OpenType motoruyla Rik'a hattına dönüştüren, kamış kalem yazılış animasyonlu, geleneksel ebru kağıtlı ve tezhip çerçeveli vektörel hat levhası uygulaması.",
             "screenshot": "https://rikapp.tr/ornek-gorsel/besmele.webp",
+            "isPartOf": {
+              "@id": "https://rikapp.tr/#website"
+            },
+            "publisher": {
+              "@id": "https://rikapp.tr/#organization"
+            },
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "TRY"
             },
             "author": {
-              "@type": "Person",
-              "name": "Mustafa Genç",
-              "url": "https://mustafagenc.com"
+              "@id": "https://rikapp.tr/#person"
             }
           },
           {
             "@type": "FAQPage",
             "@id": "https://rikapp.tr/#faq",
+            "isPartOf": {
+              "@id": "https://rikapp.tr/#website"
+            },
             "mainEntity": [
               {
                 "@type": "Question",

@@ -12,6 +12,33 @@ export const GALLERY_PATH = '/ornekler'
 export const PRESET_IMAGE_PREFIX = '/ornek-gorsel'
 export const PAGE_SIZE = 9
 
+const SCHEMA_SOCIAL_PROFILES = [
+  'https://www.instagram.com/rikapp.tr',
+  'https://www.facebook.com/rikapp.tr/',
+  'https://pinterest.com/rikaapptr/',
+]
+
+const SCHEMA_ORGANIZATION = {
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: RIKA_BRAND_NAME,
+  url: `${SITE_URL}/`,
+  logo: {
+    '@type': 'ImageObject',
+    url: `${SITE_URL}/pwa-512x512.png`,
+    width: 512,
+    height: 512,
+  },
+  sameAs: SCHEMA_SOCIAL_PROFILES,
+}
+
+const SCHEMA_WEBSITE_REF = {
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  url: `${SITE_URL}/`,
+  name: RIKA_BRAND_NAME,
+}
+
 export interface CategoryMeta {
   name: PresetCategory
   slug: string
@@ -423,11 +450,8 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
         name: 'Mustafa Genç',
         url: 'https://mustafagenc.com',
       },
-      publisher: {
-        '@type': 'Organization',
-        name: "Rik'a Hat Atölyesi",
-        url: SITE_URL,
-      },
+      publisher: SCHEMA_ORGANIZATION,
+      isPartOf: SCHEMA_WEBSITE_REF,
     },
     {
       '@context': 'https://schema.org',
@@ -469,7 +493,6 @@ export function renderPresetDetailHtml(preset: SamplePreset, index: number): str
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1b1713" />
-  <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>${escapeHtml(preset.title)} — Rik&#39;a Hat Levhası ve Okunuşu | Rik&#39;a Hat Atölyesi</title>
   <meta name="description" content="${escapeHtml(clippedDesc)}" />
@@ -744,6 +767,9 @@ export function renderGalleryPageHtml(
     name: headingTitle,
     description,
     url: canonicalUrl,
+    inLanguage: 'tr-TR',
+    isPartOf: SCHEMA_WEBSITE_REF,
+    publisher: SCHEMA_ORGANIZATION,
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: pageItems.length,
