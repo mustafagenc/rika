@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest'
+import { PRESET_CATEGORIES, SAMPLE_PRESETS } from '../presets'
+import {
+  renderArdManifestJson,
+  renderNotFoundPageHtml,
+  renderPinterestFeedXml,
+  renderPresetDetailHtml,
+  renderRobotsTxt,
+  renderSitemapXml,
+  SITE_URL,
+} from '../seoGenerator'
+
+describe('Hazır örnek koleksiyonu bütünlüğü', () => {
+  it('tüm örneklerin benzersiz slug ve dolu alanlara sahip olduğunu doğrular', () => {
+    expect(SAMPLE_PRESETS.length).toBeGreaterThanOrEqual(100)
+    const ids = new Set<string>()
+
+    for (const preset of SAMPLE_PRESETS) {
+      expect(preset.id).toMatch(/^[a-z0-9-]+$/)
+      expect(ids.has(preset.id)).toBe(false)
+      ids.add(preset.id)
+      expect(preset.title.trim().length).toBeGreaterThan(0)
+      expect(preset.input.trim().length).toBeGreaterThan(0)
+      expect(preset.reading.trim().length).toBeGreaterThan(0)
+      expect(preset.note.trim().length).toBeGreaterThan(0)
+      expect(PRESET_CATEGORIES).toContain(preset.category)
+      expect(['auto', 'tr-to-ota', 'direct-arabic']).toContain(preset.mode)
+    }
+  })
+})
+
+describe('SEO ve statik çıktı üreticileri', () => {
+  it('sitemap.xml ve robots.txt beklenen URL ve kuralları içerir', () => {
+    const robots = renderRobotsTxt()
+    expect(robots).toContain('Allow: /')
+    expect(robots).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`)
+
+    const sitemap = renderSitemapXml()
+    expect(sitemap).toContain(`<loc>${SITE_URL}/</loc>`)
+    expect(sitemap).toContain(`<loc>${SITE_URL}/ornekler</loc>`)
+    for (const p of SAMPLE_PRESETS) {
+      expect(sitemap).toContain(`<loc>${SITE_URL}/ornek/${p.id}</loc>`)
+    }
+  })
+
+  it('ard.json geçerli Agent Readiness Discovery şeması döndürür', () => {
+    const ard = JSON.parse(renderArdManifestJson()) as {
+      specVersion: string
+      host: { identifier: string }
+      entries: Array<{ url: string; identifier: string }>
+    }
+    expect(ard.specVersion).toBe('0.91')
+    expect(ard.host.identifier).toBe('rikapp.tr')
+    expect(ard.entries.length).toBeGreaterThanOrEqual(1)
+    expect(ard.entries[0].url).toBe(`${SITE_URL}/`)
+  })
+
+  it('pinterest-feed.xml tüm örnekler için 2:3 -pin.webp öğeleri üretir', () => {
+    const xml = renderPinterestFeedXml()
+    expect(xml).toContain('xmlns:media="http://search.yahoo.com/mrss/"')
+    expect(xml).toContain(`${SITE_URL}/pinterest-feed.xml`)
+    const items = xml.match(/<item>/g) ?? []
+    expect(items).toHaveLength(SAMPLE_PRESETS.length)
+    expect(xml).toContain(`${SITE_URL}/ornek-gorsel/${SAMPLE_PRESETS[0].id}-pin.webp`)
+    expect(xml).toContain('width="1000" height="1500"')
+  })
+
+  it('404.html noindex, favicon ve ana sayfa sosyal medya ikonlarını içerir', () => {
+    const html = renderNotFoundPageHtml()
+    expect(html).toContain('noindex, nofollow')
+    expect(html).toContain('href="/favicon.ico"')
+    expect(html).toContain('https://www.instagram.com/rikapp.tr')
+    expect(html).toContain('https://www.facebook.com/rikapp.tr/')
+    expect(html).toContain('https://pinterest.com/rikaapptr/')
+  })
+
+  it('örnek detay sayfası geçerli JSON-LD grafı ve Pinterest paylaşım öznitelikleri içerir', () => {
+    const preset = SAMPLE_PRESETS[0]
+    const html = renderPresetDetailHtml(preset, 0)
+    const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    expect(match).not.toBeNull()
+
+    const parsed = JSON.parse(match![1]) as Array<{
+      '@type': string
+      isPartOf?: { '@id': string }
+      publisher?: { '@id': string; sameAs?: string[] }
+    }>
+    expect(parsed.map((n) => n['@type'])).toEqual(['VisualArtwork', 'BreadcrumbList', 'FAQPage'])
+    expect(parsed[0].isPartOf?.['@id']).toBe(`${SITE_URL}/#website`)
+    expect(parsed[0].publisher?.['@id']).toBe(`${SITE_URL}/#organization`)
+    expect(parsed[0].publisher?.sameAs).toContain('https://pinterest.com/rikaapptr/')
+
+    expect(html).toContain(`data-pin-media="${SITE_URL}/ornek-gorsel/${preset.id}-pin.webp"`)
+    expect(html).toContain('data-pin-description=')
+    expect(html).toContain('data-pin-copy=')
+  })
+})
