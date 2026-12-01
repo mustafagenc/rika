@@ -829,7 +829,7 @@ export function App() {
                 Rik&apos;a Hat Atölyesi
               </h1>
               <p className="text-xs text-[#9f917d] hidden sm:block truncate">
-                Türkçe (Osmanlıca İmlâ) &amp; Arapça Metinler İçin Vektörel Rik&apos;a Hattı
+                Osmanlıca &amp; Arapça Vektörel Hat Uygulaması
               </p>
             </div>
           </div>
@@ -958,8 +958,19 @@ export function App() {
               )}
             </div>
 
-            {/* Sağ: Birleşik İndir Dropdown */}
-            <div className="relative shrink-0">
+            {/* Sağ: Ayarları Sıfırla İkonu & Birleşik İndir Dropdown */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleResetAtelier}
+                title="Boyut, istif, kağıt, mürekkep ve cetvel ayarlarını varsayılana döndür"
+                aria-label="Ayarları Sıfırla"
+                className="h-9 w-9 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 text-[#a89a85] hover:text-[#f3dfb4] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-4 h-4 text-[#c69c53]" />
+              </button>
+
+              <div className="relative shrink-0">
               <button
                 type="button"
                 aria-haspopup="menu"
@@ -1068,6 +1079,7 @@ export function App() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           </div>
 
@@ -1192,26 +1204,6 @@ export function App() {
               {videoError}
             </p>
           )}
-
-          {/* Alt Bilgi & Ayarları Sıfırlama */}
-          <div className="rounded-xl bg-[#1a1612] border border-[#2a231c] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#958672]">
-            <span>
-              Osmanlıca özel harfler:{' '}
-              <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
-                پ • چ • ژ • گ • ڭ • ی
-              </span>
-            </span>
-
-            <button
-              type="button"
-              onClick={handleResetAtelier}
-              title="Boyut, istif, kağıt, mürekkep ve cetvel ayarlarını varsayılana döndür"
-              className="px-2.5 py-1 rounded-lg bg-[#241f19] hover:bg-[#2f2820] border border-[#382f26] hover:border-[#c69c53]/50 text-[#cbbba2] hover:text-[#f3dfb4] inline-flex items-center gap-1.5 cursor-pointer transition-colors ml-auto"
-            >
-              <RotateCcw className="w-3 h-3 text-[#c69c53]" />
-              <span>Ayarları Sıfırla</span>
-            </button>
-          </div>
         </section>
 
         {/* SAĞ PANEL: Metin Girişi, Harf Müdahalesi, İstif & Kağıt/Mürekkep Ayarları */}
@@ -1945,7 +1937,10 @@ export function App() {
       <footer className="border-t border-[#2a231c] bg-[#14110e]/80 py-4 px-4 sm:px-6">
         <div className="max-w-[1520px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8f806c]">
           <span className="text-center sm:text-left">
-            Rik&apos;a Hat Atölyesi — Osmanlıca &amp; Arapça Vektörel Hat Uygulaması
+            Osmanlıca özel harfler:{' '}
+            <span className="font-keyboard-arabic text-sm text-[#cbbba2]" dir="rtl">
+              پ • چ • ژ • گ • ڭ • ی
+            </span>
           </span>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px] text-[#7a6d5b]">
             <span>
