@@ -71,15 +71,26 @@ describe('ottomanEngine dönüşüm kuralları', () => {
     expect(convertTurkishWordToOttoman('mamma')).toBe(convertTurkishWordToOttoman('mama'))
   })
 
-  it('çok satırlı metinde satır yapısını ve noktalamayı korur', () => {
-    const out = convertToRikaScript('Gönül, nedir?', { mode: 'auto', removeHarakat: false })
-    expect(out).toContain('،')
-    expect(out).toContain('؟')
+  it('çok satırlı metinde satır yapısını korur', () => {
     const multi = convertToRikaScript('Birinci satır\nİkinci satır', {
       mode: 'tr-to-ota',
       removeHarakat: false,
     })
     expect(multi.split('\n')).toHaveLength(2)
+  })
+
+  it('noktalama işaretlerini Rik’a çıktısında göstermez, kelimeleri birleştirmez', () => {
+    const tr = (text: string) => convertToRikaScript(text, { mode: 'auto', removeHarakat: false })
+    expect(tr('Gönül, nedir?')).toBe(tr('Gönül nedir'))
+    expect(tr('“Gönül”... (nedir)!')).toBe(tr('Gönül nedir'))
+    expect(tr('Gönül,nedir')).toBe(tr('Gönül nedir'))
+    expect(tr('Gönül — nedir;\nGönül.')).toBe(tr('Gönül nedir\nGönül'))
+
+    const ar = (text: string) =>
+      convertToRikaScript(text, { mode: 'direct-arabic', removeHarakat: false })
+    expect(ar('بسم الله، الرحمن؟')).toBe('بسم الله الرحمن')
+    expect(ar('﴿بسم الله﴾')).toBe('﴿بسم الله﴾')
+    expect(ar('12.05.2026.')).toBe('١٢.٠٥.٢٠٢٦')
   })
 })
 
@@ -121,7 +132,7 @@ describe('explainOttomanConversion imlâ rehberi', () => {
     }
   })
 
-  it('114 hazır örneğin tamamını Latin harf bırakmadan Rik’a hattına dönüştürür', () => {
+  it('hazır örneklerin tamamını Latin harf bırakmadan Rik’a hattına dönüştürür', () => {
     for (const preset of SAMPLE_PRESETS) {
       const converted = convertToRikaScript(preset.input, {
         mode: preset.mode,

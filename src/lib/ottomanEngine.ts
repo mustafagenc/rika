@@ -577,8 +577,27 @@ export function convertTurkishWordToOttoman(rawWord: string): string {
 
 const PUNCTUATION_MAP: Record<string, string> = {
   ',': '،',
-  ';': '؛',
-  '?': '؟',
+}
+
+const PUNCTUATION_CLASS = '[.,;:!?¡¿…·•"\'’‘“”„«»‹›`()\\[\\]{}/\\\\،؛؟۔‐‑‒–—―-]'
+const PUNCTUATION_RUN_RE = new RegExp(
+  `[ \\t]*(?:(?:(?<![0-9٠-٩])${PUNCTUATION_CLASS}|${PUNCTUATION_CLASS}(?![0-9٠-٩]))[ \\t]*)+`,
+  'g'
+)
+
+/**
+ * Rik'a levhasında noktalama işareti gösterilmez; işaretin yerine tek boşluk kalır.
+ * Rakam arasındaki ayraçlar (12.05.2026, 5,6) ve âyet parantezleri (﴿ ﴾) korunur.
+ */
+export function stripPunctuation(text: string): string {
+  return text
+    .split('\n')
+    .map((line) =>
+      line.replace(PUNCTUATION_RUN_RE, (match, offset: number) =>
+        offset === 0 || offset + match.length === line.length ? '' : ' '
+      )
+    )
+    .join('\n')
 }
 
 const DIGIT_MAP: Record<string, string> = {
@@ -656,7 +675,7 @@ export function convertToRikaScript(input: string, options: ConvertOptions): str
 
   if (options.mode === 'direct-arabic') {
     const cleaned = options.removeHarakat ? stripHarakat(working) : working
-    return toEasternDigits(cleaned)
+    return toEasternDigits(stripPunctuation(cleaned))
   }
 
   // Satır satır işle (çok satırlı beyit ve metin düzenini koru)
@@ -694,7 +713,7 @@ export function convertToRikaScript(input: string, options: ConvertOptions): str
       .join('')
   )
 
-  return convertedLines.join('\n')
+  return stripPunctuation(convertedLines.join('\n'))
 }
 
 /**
