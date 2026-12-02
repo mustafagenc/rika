@@ -182,6 +182,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // Google Fonts için çevrimdışı çalışma önbelleği
+  // Buradaki fetch, sw.js yanıtındaki CSP'nin connect-src yönergesine tabidir (vercel.json)
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.open(RUNTIME_FONT_CACHE).then(async (cache) => {
@@ -191,7 +192,7 @@ self.addEventListener('fetch', (event) => {
             if (response && response.ok) cache.put(request, response.clone());
             return response;
           })
-          .catch(() => cached);
+          .catch(() => cached || Response.error());
         return cached || networkPromise;
       })
     );
