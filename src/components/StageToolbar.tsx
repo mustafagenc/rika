@@ -127,7 +127,7 @@ export function StageToolbar({
             aria-haspopup="menu"
             aria-expanded={openToolbarMenu === 'preset'}
             onClick={() => onToggleToolbarMenu('preset')}
-            title={activeCanvasPreset.subtitle}
+            data-tooltip={activeCanvasPreset.subtitle}
             className={`h-9 px-2.5 sm:px-3 rounded-xl border text-xs sm:text-sm inline-flex items-center gap-2 max-w-full cursor-pointer transition-colors ${
               openToolbarMenu === 'preset'
                 ? 'bg-[#2a231b] border-[#c69c53] text-[#f7e5bd]'
@@ -208,7 +208,7 @@ export function StageToolbar({
           <button
             type="button"
             onClick={onOpenDesignFile}
-            title="rikapp.tr ile indirilen PNG, SVG, PDF veya MP4 levhasından tasarımı geri yükle"
+            data-tooltip="rikapp.tr ile indirilen PNG, SVG, PDF veya MP4 levhasından tasarımı geri yükle"
             aria-label="Levha Dosyasından Tasarımı Aç"
             className="h-9 w-9 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 text-[#a89a85] hover:text-[#f3dfb4] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
@@ -218,7 +218,7 @@ export function StageToolbar({
           <button
             type="button"
             onClick={onResetAtelier}
-            title="Boyut, istif, kağıt, mürekkep ve cetvel ayarlarını varsayılana döndür"
+            data-tooltip="Boyut, istif, kağıt, mürekkep ve cetvel ayarlarını varsayılana döndür"
             aria-label="Ayarları Sıfırla"
             className="h-9 w-9 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 text-[#a89a85] hover:text-[#f3dfb4] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
@@ -232,7 +232,7 @@ export function StageToolbar({
               aria-expanded={openToolbarMenu === 'share'}
               onClick={() => onToggleToolbarMenu('share')}
               disabled={actionsDisabled}
-              title="Görsel, video veya düzenlenebilir tasarım bağlantısı paylaş"
+              data-tooltip="Görsel, video veya düzenlenebilir tasarım bağlantısı paylaş"
               aria-label="Paylaş"
               className="h-9 px-2.5 sm:px-3 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 disabled:opacity-50 text-[#ede2cf] hover:text-[#f7e5bd] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
@@ -337,7 +337,7 @@ export function StageToolbar({
               aria-expanded={openToolbarMenu === 'export'}
               disabled={actionsDisabled}
               onClick={() => onToggleToolbarMenu('export')}
-              title="Levhayı PNG, SVG, PDF veya MP4 Video olarak indir"
+              data-tooltip="Levhayı PNG, SVG, PDF veya MP4 Video olarak indir"
               className="h-9 px-3 sm:px-3.5 rounded-xl bg-[#c69c53] hover:bg-[#d4ab63] disabled:opacity-50 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shadow-sm"
             >
               {videoProgress !== null ? (

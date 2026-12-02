@@ -179,7 +179,7 @@ export function SourceTextCard({
             <button
               type="button"
               onClick={onOpenPresets}
-              title="Hazır Meşk & Levha Örnekleri Kütüphanesini Aç"
+              data-tooltip="Hazır Meşk & Levha Örnekleri Kütüphanesini Aç"
               className="h-8 px-3 rounded-lg bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/45 hover:border-[#c69c53] text-xs font-medium text-[#f3dfb4] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ml-auto"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#dab368]" />
@@ -216,7 +216,7 @@ export function SourceTextCard({
                       ? 'cursor-pointer text-[#d6c5ab]'
                       : 'cursor-not-allowed opacity-50'
                   }`}
-                  title={
+                  data-tooltip={
                     isArabicPresetReadingMode
                       ? 'Seçili Arapça örneğin Türkçe yazılışını / okunuşunu hat levhasının altına ekle'
                       : canShowTurkishSubtitle
@@ -273,7 +273,7 @@ export function SourceTextCard({
                       <button
                         key={preset.id}
                         type="button"
-                        title={preset.name}
+                        data-tooltip={preset.name}
                         aria-label={`Türkçe yazı rengi: ${preset.name}`}
                         onClick={() => onChangeTurkishSubtitleColor(preset.color)}
                         className={`w-6 h-6 rounded-full border transition-all cursor-pointer ${
@@ -287,7 +287,7 @@ export function SourceTextCard({
                   })}
 
                   <label
-                    title="Özel Türkçe yazı rengi seç"
+                    data-tooltip="Özel Türkçe yazı rengi seç"
                     className="inline-flex items-center gap-1 px-2 h-6 rounded-full bg-[#241f19] border border-[#3a3127] hover:border-[#c69c53]/70 text-[11px] text-[#cbbba2] cursor-pointer select-none"
                   >
                     <input
@@ -306,7 +306,7 @@ export function SourceTextCard({
                 className={`pt-2 border-t border-[#241f19] flex flex-wrap items-center justify-between gap-2 transition-opacity ${
                   turkishSubtitleSingleLine ? 'opacity-50' : ''
                 }`}
-                title={
+                data-tooltip={
                   turkishSubtitleSingleLine
                     ? 'Ekrana / tek satıra sığdır işaretliyken boyut otomatik ayarlanır'
                     : undefined
@@ -495,7 +495,7 @@ export function SourceTextCard({
                   <button
                     type="button"
                     onClick={onResetOverride}
-                    title="Otomatik imlâ dönüşümüne geri dön"
+                    data-tooltip="Otomatik imlâ dönüşümüne geri dön"
                     className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] cursor-pointer"
                   >
                     Otomatiğe Sıfırla
@@ -505,7 +505,7 @@ export function SourceTextCard({
                 <button
                   type="button"
                   onClick={onCopyOttoman}
-                  title="Dönüştürülen Osmanlıca/Arapça metni kopyala"
+                  data-tooltip="Dönüştürülen Osmanlıca/Arapça metni kopyala"
                   className="h-7 px-2.5 rounded-lg bg-[#28221c] border border-[#3d342a] text-xs text-[#d6c5ab] hover:border-[#c69c53] inline-flex items-center gap-1 cursor-pointer"
                 >
                   {copied ? (

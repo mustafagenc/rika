@@ -65,7 +65,7 @@ export function HistoryStrip({
                 type="button"
                 onClick={onSaveNow}
                 disabled={!shaperReady || !hasGlyphs}
-                title="Mevcut levhayı şimdi geçmişe kaydet"
+                data-tooltip="Mevcut levhayı şimdi geçmişe kaydet"
                 className="h-7 px-2 rounded-lg bg-[#241f19] hover:bg-[#302820] border border-[#382f26] hover:border-[#c69c53]/50 disabled:opacity-40 text-[11px] text-[#e5d8c3] inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Plus className="w-3 h-3 text-[#c69c53]" />
@@ -76,7 +76,7 @@ export function HistoryStrip({
                 <button
                   type="button"
                   onClick={onClearHistory}
-                  title="Tüm geçmişi temizle"
+                  data-tooltip="Tüm geçmişi temizle"
                   aria-label="Tüm geçmişi temizle"
                   className="h-7 px-2 rounded-lg bg-[#241f19] hover:bg-red-950/40 border border-[#382f26] hover:border-red-800/50 text-[11px] text-[#a89a85] hover:text-red-300 inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
@@ -117,7 +117,7 @@ export function HistoryStrip({
                   type="button"
                   onClick={() => onScrollStrip(-1)}
                   disabled={!historyScrollState.canScrollLeft}
-                  title="Önceki levhalar"
+                  data-tooltip="Önceki levhalar"
                   aria-label="Önceki levhalar"
                   className="w-7 self-stretch rounded-xl bg-[#241f19] hover:bg-[#302820] border border-[#382f26] hover:border-[#c69c53]/60 disabled:opacity-25 disabled:pointer-events-none text-[#e5d8c3] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                 >
@@ -148,7 +148,7 @@ export function HistoryStrip({
                       <button
                         type="button"
                         onClick={() => onRestoreItem(item)}
-                        title={`${item.title} (${timeStr}) — geri yüklemek için tıklayın`}
+                        data-tooltip={`${item.title} (${timeStr}) — geri yüklemek için tıklayın`}
                         className="w-full text-left cursor-pointer block"
                       >
                         <div className="h-14 w-full bg-[#100e0c] flex items-center justify-center overflow-hidden border-b border-[#262019]">
@@ -175,7 +175,7 @@ export function HistoryStrip({
                       <button
                         type="button"
                         onClick={() => onDeleteItem(item.id)}
-                        title="Bu levhayı geçmişten sil"
+                        data-tooltip="Bu levhayı geçmişten sil"
                         aria-label="Bu levhayı geçmişten sil"
                         className="absolute top-1 right-1 w-5 h-5 rounded-md bg-black/65 hover:bg-red-950/90 border border-white/10 text-[#d8cbb6] hover:text-red-200 flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer transition-opacity"
                       >
@@ -191,7 +191,7 @@ export function HistoryStrip({
                   type="button"
                   onClick={() => onScrollStrip(1)}
                   disabled={!historyScrollState.canScrollRight}
-                  title="Sonraki levhalar"
+                  data-tooltip="Sonraki levhalar"
                   aria-label="Sonraki levhalar"
                   className="w-7 self-stretch rounded-xl bg-[#241f19] hover:bg-[#302820] border border-[#382f26] hover:border-[#c69c53]/60 disabled:opacity-25 disabled:pointer-events-none text-[#e5d8c3] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                 >

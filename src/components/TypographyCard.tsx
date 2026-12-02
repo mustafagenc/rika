@@ -93,7 +93,7 @@ export function TypographyCard({
                   key={f.id}
                   type="button"
                   onClick={() => onChangeFontId(f.id)}
-                  title={f.subtitle}
+                  data-tooltip={f.subtitle}
                   className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
                     fontId === f.id
                       ? 'bg-[#c69c53] text-[#181310] font-semibold'

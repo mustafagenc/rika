@@ -176,7 +176,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 type="button"
                 onClick={() => setView('about')}
                 aria-label="Hakkında görünümüne dön"
-                title="Hakkında görünümüne dön"
+                data-tooltip="Hakkında görünümüne dön"
                 className="w-9 h-9 rounded-lg bg-[#2a241d] hover:bg-[#383027] border border-[#3e352b] flex items-center justify-center text-[#dfc288] cursor-pointer transition-colors shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -203,7 +203,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            title="Kapat (Esc)"
+            data-tooltip="Kapat (Esc)"
             className="w-8 h-8 rounded-lg bg-[#2a241d] hover:bg-[#383027] border border-[#3e352b] flex items-center justify-center text-[#cbbba2] cursor-pointer transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
@@ -243,7 +243,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         href={item.licenseUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title={`${item.name} — ${item.license} lisans metni`}
+                        data-tooltip={`${item.name} — ${item.license} lisans metni`}
                         className="shrink-0 px-2 py-0.5 rounded-md bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/40 text-[11px] font-medium text-[#ebd19b] transition-colors"
                       >
                         {item.license}
@@ -285,7 +285,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                       href={item.licenseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={`${item.name} — ${item.license} lisans metni`}
+                      data-tooltip={`${item.name} — ${item.license} lisans metni`}
                       className="shrink-0 px-2 py-0.5 rounded bg-[#2a231c] hover:bg-[#352c23] border border-[#3c3228] text-[10px] font-medium text-[#cbbba2] hover:text-[#ebd19b] transition-colors"
                     >
                       {item.license}
@@ -324,7 +324,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent('click_support_tea', { location: 'about_modal' })}
-                title="Geliştiriciye bir çay ısmarlayarak destek olun"
+                data-tooltip="Geliştiriciye bir çay ısmarlayarak destek olun"
                 className="inline-flex h-10 px-5 rounded-xl bg-[#c69c53]/15 hover:bg-[#c69c53]/25 border border-[#c69c53]/55 hover:border-[#c69c53] text-[#f5e3bc] font-medium text-sm items-center gap-2 transition-colors"
               >
                 <TeaGlassIcon className="w-4 h-4 text-[#dfa950] shrink-0" />

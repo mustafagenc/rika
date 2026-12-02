@@ -193,7 +193,7 @@ export function AppearanceCards({
                       <button
                         type="button"
                         onClick={() => onSelectPaper(p.id)}
-                        title={p.subtitle}
+                        data-tooltip={p.subtitle}
                         className="flex-1 min-w-0 px-2 py-1.5 text-left cursor-pointer flex items-center gap-2"
                       >
                         <PaperSwatch paper={p} />
@@ -202,7 +202,7 @@ export function AppearanceCards({
                       <button
                         type="button"
                         onClick={onRemoveCustomImage}
-                        title="Görseli kaldır"
+                        data-tooltip="Görseli kaldır"
                         aria-label="Görseli kaldır"
                         className="p-1 rounded-lg text-[#a89a85] hover:text-red-300 hover:bg-red-950/50 cursor-pointer transition-colors shrink-0"
                       >
@@ -223,7 +223,7 @@ export function AppearanceCards({
                     onFocus={() => {
                       if (p.textureUrl) void ensurePaperTextureLoaded(p.id)
                     }}
-                    title={p.subtitle}
+                    data-tooltip={p.subtitle}
                     className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                       isActive
                         ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
@@ -260,7 +260,7 @@ export function AppearanceCards({
                       key={c.id}
                       type="button"
                       onClick={() => onSelectPaperColor(c.color)}
-                      title={c.name}
+                      data-tooltip={c.name}
                       className={`h-7 px-2 rounded-lg border text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         paperColor.toLowerCase() === c.color.toLowerCase()
                           ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
@@ -276,7 +276,7 @@ export function AppearanceCards({
                   ))}
 
                   <label
-                    title="Özel arka plan rengi seç"
+                    data-tooltip="Özel arka plan rengi seç"
                     className="h-7 px-2 rounded-lg border border-[#383027] bg-[#25201a] text-[11px] text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
                   >
                     <input
@@ -318,7 +318,7 @@ export function AppearanceCards({
 
                 {paperStyle === 'ozel-gorsel' && customImageName && (
                   <div className="pt-1.5 border-t border-[#262019] flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-[#9e8e78] truncate" title={customImageName}>
+                    <span className="text-[#9e8e78] truncate" data-tooltip={customImageName}>
                       {customImageName} · cihazda işlenir
                     </span>
                     <button
@@ -380,7 +380,7 @@ export function AppearanceCards({
                   key={ink.id}
                   type="button"
                   onClick={() => onChangeInkColor(ink.color)}
-                  title={ink.name}
+                  data-tooltip={ink.name}
                   className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                     inkColor.toLowerCase() === ink.color.toLowerCase()
                       ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
@@ -396,7 +396,7 @@ export function AppearanceCards({
               ))}
 
               <label
-                title="Özel mürekkep rengi seç"
+                data-tooltip="Özel mürekkep rengi seç"
                 className="h-8 px-2.5 rounded-lg border border-[#383027] bg-[#25201a] text-xs text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
               >
                 <input
@@ -495,7 +495,7 @@ export function AppearanceCards({
                       key={fs.id}
                       type="button"
                       onClick={() => onSelectFrameStyle(fs.id)}
-                      title={fs.subtitle}
+                      data-tooltip={fs.subtitle}
                       className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                         active
                           ? 'bg-[#c69c53]/15 border-[#c69c53] text-[#f7e5bd]'
@@ -533,7 +533,7 @@ export function AppearanceCards({
                       key={fc.id}
                       type="button"
                       onClick={() => onSelectFrameColor(fc.color)}
-                      title={fc.name}
+                      data-tooltip={fc.name}
                       className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         active
                           ? 'border-[#c69c53] bg-[#c69c53]/15 text-[#f6e3ba]'
@@ -550,7 +550,7 @@ export function AppearanceCards({
                 })}
 
                 <label
-                  title="Özel cetvel rengi seç"
+                  data-tooltip="Özel cetvel rengi seç"
                   className="h-8 px-2.5 rounded-lg border border-[#383027] bg-[#25201a] text-xs text-[#cbbca6] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#c69c53]"
                 >
                   <input

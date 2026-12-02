@@ -20,7 +20,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             href="https://www.youtube.com/@rikapp-tr"
             target="_blank"
             rel="noopener noreferrer"
-            title="YouTube — @rikapp-tr"
+            data-tooltip="YouTube — @rikapp-tr"
             aria-label="YouTube"
             className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
           >
@@ -42,7 +42,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             href="https://www.instagram.com/rikapp.tr"
             target="_blank"
             rel="noopener noreferrer"
-            title="Instagram — @rikapp.tr"
+            data-tooltip="Instagram — @rikapp.tr"
             aria-label="Instagram"
             className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
           >
@@ -65,7 +65,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             href="https://www.facebook.com/rikapp.tr/"
             target="_blank"
             rel="noopener noreferrer"
-            title="Facebook — rikapp.tr"
+            data-tooltip="Facebook — rikapp.tr"
             aria-label="Facebook"
             className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
           >
@@ -86,7 +86,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             href="https://pinterest.com/rikaapptr/"
             target="_blank"
             rel="noopener noreferrer"
-            title="Pinterest — rikaapptr"
+            data-tooltip="Pinterest — rikaapptr"
             aria-label="Pinterest"
             className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
           >
@@ -109,7 +109,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             href="https://mustafagenc.com/iletisim"
             target="_blank"
             rel="noopener noreferrer"
-            title="İletişim"
+            data-tooltip="İletişim"
             aria-label="İletişim"
             className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
           >
@@ -133,7 +133,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
               href="/LICENSE.txt"
               target="_blank"
               rel="noopener noreferrer"
-              title="PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir"
+              data-tooltip="PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir"
               className="underline underline-offset-2 decoration-[#7a6d5b]/50 hover:text-[#cbbba2] transition-colors"
             >
               Lisans
@@ -142,7 +142,7 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             <button
               type="button"
               onClick={onOpenOpenSource}
-              title="Üçüncü taraf açık kaynak bileşenler ve lisanslar"
+              data-tooltip="Üçüncü taraf açık kaynak bileşenler ve lisanslar"
               className="inline p-0 bg-transparent border-0 underline underline-offset-2 decoration-[#7a6d5b]/50 hover:text-[#cbbba2] transition-colors cursor-pointer"
             >
               Açık Kaynak

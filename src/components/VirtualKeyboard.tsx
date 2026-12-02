@@ -112,7 +112,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBa
       <button
         key={k.char + k.hint}
         type="button"
-        title={k.hint}
+        data-tooltip={k.hint}
         onClick={() => onInsert(k.char)}
         className={`group relative touch-manipulation select-none ${
           isCompactGrid
@@ -250,7 +250,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBa
         <button
           type="button"
           onClick={() => onInsert('\u200C')}
-          title="Bitişmeyi Kesici (ZWNJ) — ör. güzel he (ه) sonrası eki ayırmak için"
+          data-tooltip="Bitişmeyi Kesici (ZWNJ) — ör. güzel he (ه) sonrası eki ayırmak için"
           className="h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg bg-[#26211c] border border-[#3a322a] hover:border-[#c69c53]/50 text-xs text-[#d6c9b4] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors touch-manipulation shrink-0"
         >
           <SplitSquareHorizontal className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
@@ -270,7 +270,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBa
         <button
           type="button"
           onClick={() => onInsert('\n')}
-          title="Yeni Satır"
+          data-tooltip="Yeni Satır"
           className="h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg bg-[#26211c] border border-[#3a322a] hover:bg-[#332c25] text-xs text-[#d6c9b4] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors touch-manipulation shrink-0"
         >
           <CornerDownLeft className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
@@ -280,7 +280,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({ onInsert, onBa
         <button
           type="button"
           onClick={onBackspace}
-          title="Sil"
+          data-tooltip="Sil"
           className="h-9 sm:h-8 px-3 rounded-lg bg-[#3a2220] border border-[#5c322e] hover:bg-[#4c2b28] text-xs text-[#f2c6c2] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors touch-manipulation shrink-0"
         >
           <Delete className="w-3.5 h-3.5 shrink-0" />

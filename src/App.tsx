@@ -72,6 +72,7 @@ import { SourceTextCard } from './components/SourceTextCard'
 import { TypographyCard } from './components/TypographyCard'
 import { AppearanceCards } from './components/AppearanceCards'
 import { AtelierFooter } from './components/AtelierFooter'
+import { TooltipLayer } from './components/TooltipLayer'
 import type { AboutModalView } from './components/AboutModal'
 import { getWordCountBucket, trackDebouncedEvent, trackEvent } from './lib/analytics'
 import type { AtelierWebMcpBridge } from './lib/webMcp'
@@ -1685,6 +1686,8 @@ export function App() {
           />
         </section>
       </main>
+
+      <TooltipLayer />
 
       <AtelierFooter
         onOpenOpenSource={() => {

@@ -163,7 +163,7 @@ export function PushNotificationsMenu() {
             return next
           })
         }}
-        title={
+        data-tooltip={
           status.subscribed
             ? status.frequency === 'daily'
               ? 'Bildirimler açık: Her gün (Günün Meşki)'

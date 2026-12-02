@@ -115,7 +115,7 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-lg bg-[#2a241d] hover:bg-[#383027] border border-[#3e352b] flex items-center justify-center text-[#cbbba2] cursor-pointer transition-colors"
-            title="Kapat (Esc)"
+            data-tooltip="Kapat (Esc)"
           >
             <X className="w-4 h-4" />
           </button>

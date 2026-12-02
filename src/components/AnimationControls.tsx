@@ -72,7 +72,7 @@ export function AnimationControls({
             type="button"
             onClick={onReplay}
             disabled={disabled}
-            title="Baştan kamış kalemle çiz"
+            data-tooltip="Baştan kamış kalemle çiz"
             className="h-9 px-3 rounded-xl bg-[#27221c] hover:bg-[#322b24] border border-[#3d342a] disabled:opacity-40 text-xs text-[#dfd2be] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
@@ -123,7 +123,7 @@ export function AnimationControls({
           <button
             type="button"
             onClick={onToggleGhostGuide}
-            title="Yazılırken altta soluk meşk kılavuz çizgisini göster"
+            data-tooltip="Yazılırken altta soluk meşk kılavuz çizgisini göster"
             className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer ${
               showGhostGuide
                 ? 'bg-[#c69c53]/15 border-[#c69c53]/50 text-[#ebd5a7]'
