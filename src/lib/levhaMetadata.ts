@@ -917,6 +917,7 @@ export interface PdfMetadataTarget {
     keywords?: string
     creator?: string
   }): unknown
+  addMetadata?(metadata: string, rawXml?: boolean): unknown
 }
 
 export function applyPdfMetadata(pdf: PdfMetadataTarget, meta: LevhaMetadataPayload): void {
@@ -933,6 +934,10 @@ export function applyPdfMetadata(pdf: PdfMetadataTarget, meta: LevhaMetadataPayl
     keywords: keywordItems.join(', '),
     creator: meta.software,
   })
+
+  if (typeof pdf.addMetadata === 'function') {
+    pdf.addMetadata(buildXmpPacketXml(meta), true)
+  }
 }
 
 // ============================================================================
