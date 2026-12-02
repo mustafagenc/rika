@@ -2,18 +2,18 @@
  * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
-import { VALID_PUSH_FREQUENCIES, type PushFrequency } from '../../src/lib/pushSchedule'
+import { VALID_PUSH_FREQUENCIES, type PushFrequency } from '../../src/lib/pushSchedule.js'
 import {
   consumeRateLimit,
   deletePushSubscription,
   isPushStorageConfigured,
   upsertPushSubscription,
-} from '../_lib/upstash'
+} from '../_lib/upstash.js'
 import {
   getPublicVapidKey,
   getVapidConfig,
   validatePushSubscriptionInput,
-} from '../_lib/vapid'
+} from '../_lib/vapid.js'
 
 const MAX_BODY_BYTES = 16_384
 

@@ -2,7 +2,7 @@
  * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
-import { SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets'
+import { SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets.js'
 
 export type PushFrequency = 'daily' | 'friday'
 

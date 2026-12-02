@@ -6,15 +6,15 @@
  * "Günün Meşki" ve Cuma günleri otomatik "Cuma Levhası" dağıtım uç noktası.
  */
 import crypto from 'node:crypto'
-import { buildScheduledPushPlan } from '../../src/lib/pushSchedule'
+import { buildScheduledPushPlan } from '../../src/lib/pushSchedule.js'
 import {
   acquireDailyDispatchLock,
   deleteSubscriptionsByIds,
   isPushStorageConfigured,
   releaseDailyDispatchLock,
   scanAllPushSubscriptions,
-} from '../_lib/upstash'
-import { dispatchWebPushNotifications, getVapidConfig } from '../_lib/vapid'
+} from '../_lib/upstash.js'
+import { dispatchWebPushNotifications, getVapidConfig } from '../_lib/vapid.js'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

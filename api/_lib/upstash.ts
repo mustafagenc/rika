@@ -8,7 +8,7 @@
  * IP adresi, tarayıcı parmak izi veya kişisel veri tutulmaz.
  */
 import crypto from 'node:crypto'
-import type { PushFrequency } from '../../src/lib/pushSchedule'
+import type { PushFrequency } from '../../src/lib/pushSchedule.js'
 
 const SUBSCRIPTIONS_HASH_KEY = 'rika:push:subs'
 const SENT_LOCK_PREFIX = 'rika:push:sent:'

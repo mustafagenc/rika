@@ -1,0 +1,17 @@
+{
+  // Vercel sunucusuz fonksiyonları Node ESM ("type": "module") olarak çalıştırır:
+  // göreli importlar '.js' uzantısı taşımalıdır. Bu kontrol, uzantısız importları
+  // canlıya çıkmadan derlemede yakalar (FUNCTION_INVOCATION_FAILED önlemi).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true
+  },
+  "include": ["api"]
+}

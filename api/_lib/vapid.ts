@@ -3,8 +3,8 @@
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
 import { sendNotification, setVapidDetails, WebPushError } from 'web-push'
-import type { PushNotificationPayload } from '../../src/lib/pushSchedule'
-import type { PushSubscriptionInput, StoredPushSubscription } from './upstash'
+import type { PushNotificationPayload } from '../../src/lib/pushSchedule.js'
+import type { PushSubscriptionInput, StoredPushSubscription } from './upstash.js'
 
 const DEFAULT_VAPID_SUBJECT = 'mailto:iletisim@mustafagenc.com'
 const BATCH_CONCURRENCY = 25

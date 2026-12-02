@@ -11,7 +11,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
+    "typecheck:api": "tsc -p tsconfig.api.json",
     "preview": "vite preview",
     "test": "vitest run",
     "generate:preset-images": "node scripts/generate-preset-images.mjs",
