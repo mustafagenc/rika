@@ -106,6 +106,10 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(page1).toContain(`rel="next" href="${SITE_URL}/ornekler/sayfa/2"`)
     expect(page1).not.toContain('rel="prev"')
     expect(page1).toContain('type="application/rss+xml"')
+    expect(page1.indexOf('Tüm hakları saklıdır')).toBeGreaterThan(-1)
+    expect(page1.indexOf('<div class="footer-socials">')).toBeGreaterThan(
+      page1.indexOf('Tüm hakları saklıdır')
+    )
 
     const page1LdMatch = page1.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
     expect(page1LdMatch).not.toBeNull()

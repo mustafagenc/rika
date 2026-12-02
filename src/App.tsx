@@ -165,6 +165,11 @@ export function App() {
   const [videoError, setVideoError] = useState<string | null>(null)
   const [openToolbarMenu, setOpenToolbarMenu] = useState<'preset' | 'share' | 'export' | null>(null)
   const [historyItems, setHistoryItems] = useState<LevhaHistoryItem[]>(loadLevhaHistory)
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true
+  )
   const [historyScrollState, setHistoryScrollState] = useState<{
     canScrollLeft: boolean
     canScrollRight: boolean
@@ -243,7 +248,7 @@ export function App() {
       observer?.disconnect()
       window.removeEventListener('resize', updateHistoryScrollState)
     }
-  }, [historyItems.length, updateHistoryScrollState])
+  }, [isHistoryOpen, historyItems.length, updateHistoryScrollState])
 
   // HarfBuzz WASM, Osmanlıca Rik'a fontlarını ve yalnızca aktif kağıt dokusunu yükle
   useEffect(() => {
@@ -1341,6 +1346,8 @@ export function App() {
           />
 
           <HistoryStrip
+            isOpen={isHistoryOpen}
+            onToggleOpen={() => setIsHistoryOpen((v) => !v)}
             historyItems={historyItems}
             currentSnapshotSignature={currentSnapshotSignature}
             shaperReady={shaperReady}

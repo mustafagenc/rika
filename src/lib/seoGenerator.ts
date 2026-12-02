@@ -339,7 +339,7 @@ function getBaseStyles(): string {
     }
     .footer-meta {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 8px;
@@ -536,8 +536,8 @@ function renderFooter(): string {
         Sorumluluk reddi: Otomatik Osmanlıca imlâ çevirisi, hat dizgisi ve hazır örnek meâllerinde sehven hata bulunabilir; dinî, resmî veya akademik kullanım öncesinde metinlerin doğruluğunu kontrol etmeniz önerilir.
       </p>
       <div class="footer-meta">
-        ${renderSocialLinks()}
         ${renderCopyrightLine()}
+        ${renderSocialLinks()}
       </div>
     </div>
   </footer>`

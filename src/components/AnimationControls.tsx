@@ -40,25 +40,32 @@ export function AnimationControls({
 
   return (
     <>
-      <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="rounded-2xl bg-[#1e1a15] border border-[#302820] px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="w-full sm:w-auto flex items-center gap-2">
           <button
             type="button"
             onClick={onTogglePlay}
             disabled={disabled}
-            className="h-9 px-4 rounded-xl bg-[#c69c53] hover:bg-[#d5ad64] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-9 px-4 rounded-xl bg-[#c69c53] hover:bg-[#d5ad64] disabled:opacity-40 text-[#181310] font-semibold text-xs sm:text-sm inline-grid place-items-center cursor-pointer transition-colors"
           >
-            {isAnimating ? (
-              <>
-                <Pause className="w-4 h-4" />
-                <span>Duraklat</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4 fill-current" />
-                <span>Kalemle Yazdır</span>
-              </>
-            )}
+            <span
+              aria-hidden={!isAnimating}
+              className={`[grid-area:1/1] inline-flex items-center justify-center gap-1.5 ${
+                isAnimating ? '' : 'invisible'
+              }`}
+            >
+              <Pause className="w-4 h-4 shrink-0" />
+              <span>Duraklat</span>
+            </span>
+            <span
+              aria-hidden={isAnimating}
+              className={`[grid-area:1/1] inline-flex items-center justify-center gap-1.5 ${
+                isAnimating ? 'invisible' : ''
+              }`}
+            >
+              <Play className="w-4 h-4 fill-current shrink-0" />
+              <span>Kalemle Yazdır</span>
+            </span>
           </button>
 
           <button
@@ -68,13 +75,13 @@ export function AnimationControls({
             title="Baştan kamış kalemle çiz"
             className="h-9 px-3 rounded-xl bg-[#27221c] hover:bg-[#322b24] border border-[#3d342a] disabled:opacity-40 text-xs text-[#dfd2be] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#c69c53]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#c69c53] shrink-0" />
             <span>Baştan</span>
           </button>
         </div>
 
         {/* Zaman Çubuğu (Scrubber) */}
-        <div className="flex-1 min-w-[160px] flex items-center gap-3">
+        <div className="flex-1 min-w-[140px] sm:min-w-[160px] flex items-center gap-3">
           <input
             type="range"
             min={0}
@@ -85,7 +92,7 @@ export function AnimationControls({
             onChange={(e) => onScrub(parseFloat(e.target.value))}
             className="w-full accent-[#c69c53] cursor-pointer"
           />
-          <span className="text-xs tabular-nums text-[#a89a85] w-10 text-right">
+          <span className="text-xs tabular-nums text-[#a89a85] w-10 text-right shrink-0">
             %{Math.round(animProgress * 100)}
           </span>
         </div>
