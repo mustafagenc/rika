@@ -27,6 +27,12 @@ const ONLY_IDS = (process.argv.find((a) => a.startsWith('--only='))?.slice('--on
   .split(',')
   .map((x) => x.trim())
   .filter(Boolean)
+if (ONLY_IDS.length && !WALLPAPERS_ONLY) {
+  console.error(
+    'HATA: --only yalnızca --wallpapers-only ile kullanılabilir (aksi halde tüm görseller yeniden üretilip ezilir).'
+  )
+  process.exit(1)
+}
 const OUT_DEBUG_DIR = path.join(ROOT_DIR, '.cache', 'preset-webp')
 
 // .env ve .env.local dosyalarını yükle
@@ -202,7 +208,7 @@ try {
     'Runtime.evaluate',
     {
       expression: `(async () => {
-        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }, { DEFAULT_ATELIER_STATE }, { sanitizeLevhaSnapshot }, { CANVAS_PRESETS }, { setCustomPaperColor }, wallpapers] = await Promise.all([
+        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText, CANVAS_PRESETS }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec, setCustomPaperColor }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }, { DEFAULT_ATELIER_STATE }, { sanitizeLevhaSnapshot }, wallpapers] = await Promise.all([
           import('/src/lib/presets.ts'),
           import('/src/lib/ottomanEngine.ts'),
           import('/src/lib/rikaShaper.ts'),
@@ -211,8 +217,6 @@ try {
           import('/src/lib/levhaMetadata.ts'),
           import('/src/lib/atelierState.ts'),
           import('/src/lib/shareLink.ts'),
-          import('/src/lib/rikaShaper.ts'),
-          import('/src/lib/paperTextures.ts'),
           import('/src/lib/wallpapers.ts'),
         ]);
         await Promise.all([initRikaShaper(), ensurePaperTextureLoaded('aharli'), document.fonts.ready]);
@@ -315,7 +319,15 @@ try {
         };
         const renderWallpaper = (p, theme) => {
           const spec = CANVAS_PRESETS.find((c) => c.id === 'phone-wallpaper');
-          const rikaText = convertToRikaScript(p.input, { mode: p.mode, removeHarakat: false });
+          const scale = 4 / 3;
+          const widthPx = Math.round(spec.fixedWidth * scale);
+          const heightPx = Math.round(spec.fixedHeight * scale);
+          const smallWidth = Math.round(spec.fixedWidth / 2);
+          const smallHeight = Math.round(spec.fixedHeight / 2);
+          const rikaText = convertToRikaScript(wallpapers.balanceWallpaperLines(p.input), {
+            mode: p.mode,
+            removeHarakat: false,
+          });
           const doc = shapeRikaText({
             text: rikaText,
             fontSize: Math.round(wallpapers.WALLPAPER_PEN_NIB_MM * 32 * spec.fontMultiplier),
@@ -323,7 +335,7 @@ try {
             wordSpacing: 0.15,
             fontId: 'aref-regular',
             align: 'center',
-            autoWrap: true,
+            autoWrap: false,
             maxLineWidth: spec.maxLineWidth,
             paddingX: spec.paddingX,
             paddingY: spec.paddingY,
@@ -343,7 +355,7 @@ try {
             frameColor: '#9a7432',
             inkColor: theme.inkColor,
             subtitleText: '',
-          }, 4 / 3);
+          }, scale);
           const snapshot = wallpapers.buildWallpaperSnapshot(p, theme);
           const meta = buildLevhaMetadata({
             sourceText: p.input,
@@ -355,18 +367,18 @@ try {
             showFrame: false,
             frameColor: '#9a7432',
             inkColor: theme.inkColor,
-            widthPx: 1440,
-            heightPx: 3120,
+            widthPx,
+            heightPx,
             snapshot,
             preset: p,
           });
           const large = injectWebpMetadata(canvasToWebpBytes(canvas, 0.90), meta);
           const smallCanvas = document.createElement('canvas');
-          smallCanvas.width = 540;
-          smallCanvas.height = 1170;
+          smallCanvas.width = smallWidth;
+          smallCanvas.height = smallHeight;
           const sctx = smallCanvas.getContext('2d');
           sctx.imageSmoothingQuality = 'high';
-          sctx.drawImage(canvas, 0, 0, 540, 1170);
+          sctx.drawImage(canvas, 0, 0, smallWidth, smallHeight);
           const small = canvasToWebpBytes(smallCanvas, 0.82);
           return {
             largeName: wallpapers.wallpaperFileName(p.id, theme.id),

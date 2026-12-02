@@ -131,7 +131,7 @@ export const CANVAS_PRESETS: CanvasPresetMeta[] = [
     maxLineWidth: 840,
     paddingX: 120,
     paddingY: 640,
-    fontMultiplier: 1.25,
+    fontMultiplier: 2,
     pngScale: 2,
     fileSlug: 'telefon-duvar-kagidi',
   },

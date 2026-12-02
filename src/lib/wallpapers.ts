@@ -13,7 +13,7 @@ import { SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './preset
 import { buildShareableDesignUrl, sanitizeLevhaSnapshot } from './shareLink'
 
 export const WALLPAPER_GALLERY_PATH = '/duvar-kagitlari'
-export const WALLPAPER_PEN_NIB_MM = 4
+export const WALLPAPER_PEN_NIB_MM = 5
 
 export type WallpaperThemeId = 'aharli' | 'siyah' | 'lacivert' | 'zumrut' | 'ebru-gece'
 
@@ -110,7 +110,16 @@ const IDS_BY_CATEGORY: [PresetCategory, string, string[]][] = [
   [
     'Ayet & Hadisler',
     'ayet-hadisler',
-    ['insirah', 'rad-28', 'bakara-153', 'ali-imran-139', 'ibrahim-7', 'zumer-53', 'talak-3', 'hadis-tebessum'],
+    [
+      'insirah',
+      'rad-28',
+      'bakara-153',
+      'ali-imran-139',
+      'ibrahim-7',
+      'zumer-53',
+      'talak-3',
+      'hadis-tebessum',
+    ],
   ],
   [
     'Tasavvuf & Divan',
@@ -178,11 +187,54 @@ export function getWallpaperPaths(): string[] {
   ]
 }
 
+/**
+ * Satır sonu yoksa metni 1-4 satıra en dengeli biçimde böler (en uzun satır en kısa olacak
+ * şekilde); satır sayısını, motorun sığdıracağı tahmini punto en yüksek olacak biçimde seçer.
+ * Satır sonu varsa yalnızca satırları kırpar ve boş olanları atar.
+ */
+export function balanceWallpaperLines(text: string): string {
+  if (/\n/.test(text)) {
+    return text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join('\n')
+  }
+  const words = text.split(/\s+/).filter(Boolean)
+  if (words.length <= 1) return words.join('')
+  const len = (from: number, to: number) => words.slice(from, to).join(' ').length
+  let best: { score: number; lines: string[] } | null = null
+  for (let lineCount = 1; lineCount <= Math.min(4, words.length); lineCount++) {
+    let part: { longest: number; cuts: number[] } | null = null
+    const walk = (start: number, remaining: number, cuts: number[], longest: number) => {
+      if (remaining === 1) {
+        const l = Math.max(longest, len(start, words.length))
+        if (!part || l < part.longest) part = { longest: l, cuts: [...cuts] }
+        return
+      }
+      for (let end = start + 1; end <= words.length - (remaining - 1); end++) {
+        walk(end, remaining - 1, [...cuts, end], Math.max(longest, len(start, end)))
+      }
+    }
+    walk(0, lineCount, [], 0)
+    const found = part as { longest: number; cuts: number[] } | null
+    if (!found) continue
+    const score = Math.min(840 / (found.longest * 0.3), 1060 / (lineCount * 1.72), 320)
+    if (!best || score > best.score) {
+      const bounds = [0, ...found.cuts, words.length]
+      const lines = bounds.slice(0, -1).map((b, i) => words.slice(b, bounds[i + 1]).join(' '))
+      best = { score, lines }
+    }
+  }
+  return (best as { lines: string[] } | null)?.lines.join('\n') ?? words.join(' ')
+}
+
 export function buildWallpaperSnapshot(preset: SamplePreset, theme: WallpaperTheme): LevhaSnapshot {
   return sanitizeLevhaSnapshot(
     {
       ...DEFAULT_ATELIER_STATE,
-      sourceText: preset.input,
+      sourceText: balanceWallpaperLines(preset.input),
+      autoWrap: false,
       manualOverrideText: null,
       langMode: preset.mode,
       canvasPreset: 'phone-wallpaper',
