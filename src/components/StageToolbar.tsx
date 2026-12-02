@@ -208,7 +208,7 @@ export function StageToolbar({
           <button
             type="button"
             onClick={onOpenDesignFile}
-            data-tooltip="rikapp.tr ile indirilen PNG, SVG, PDF veya MP4 levhasından tasarımı geri yükle"
+            data-tooltip="rikapp.tr ile indirilen PNG, SVG, PDF, MP4 veya WebP levhasından tasarımı geri yükle"
             aria-label="Levha Dosyasından Tasarımı Aç"
             className="h-9 w-9 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 text-[#a89a85] hover:text-[#f3dfb4] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >

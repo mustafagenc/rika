@@ -195,13 +195,15 @@ try {
     'Runtime.evaluate',
     {
       expression: `(async () => {
-        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }] = await Promise.all([
+        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }, { DEFAULT_ATELIER_STATE }, { sanitizeLevhaSnapshot }] = await Promise.all([
           import('/src/lib/presets.ts'),
           import('/src/lib/ottomanEngine.ts'),
           import('/src/lib/rikaShaper.ts'),
           import('/src/lib/paperTextures.ts'),
           import('/src/lib/exporter.ts'),
           import('/src/lib/levhaMetadata.ts'),
+          import('/src/lib/atelierState.ts'),
+          import('/src/lib/shareLink.ts'),
         ]);
         await Promise.all([initRikaShaper(), ensurePaperTextureLoaded('aharli'), document.fonts.ready]);
         if (document.fonts && document.fonts.load) {
@@ -255,6 +257,19 @@ try {
           const binary = atob(rawBase64);
           const rawBytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) rawBytes[i] = binary.charCodeAt(i);
+          const snapshot = sanitizeLevhaSnapshot({
+            sourceText: p.input,
+            langMode: p.mode,
+            showTurkishSubtitle: Boolean(subtitle),
+            turkishSubtitleColor: '#4a3a28',
+            turkishSubtitleSize: spec.subtitleSize,
+            canvasPreset: spec.canvasPreset,
+            paperStyle: 'aharli',
+            showFrame: true,
+            frameStyle: 'klasik',
+            frameColor: '#9a7432',
+            inkColor: '#181310',
+          }, DEFAULT_ATELIER_STATE);
           const meta = buildLevhaMetadata({
             sourceText: p.input,
             rikaText,
@@ -267,6 +282,7 @@ try {
             inkColor: '#181310',
             widthPx: spec.width,
             heightPx: spec.height,
+            snapshot,
             preset: p,
           });
           const enriched = injectWebpMetadata(rawBytes, meta);
@@ -290,6 +306,7 @@ try {
                   paddingX: 112,
                   paddingY: 94,
                   subtitleSize: 'small',
+                  canvasPreset: 'square-1x1',
                 });
             const wideBase64 =
               squareOnly || pinterestOnly
@@ -302,6 +319,7 @@ try {
                     paddingX: 112,
                     paddingY: 64,
                     subtitleSize: 'medium',
+                    canvasPreset: 'facebook-post',
                   });
             const pinBase64 = squareOnly
               ? null
@@ -313,6 +331,7 @@ try {
                   paddingX: 130,
                   paddingY: 170,
                   subtitleSize: 'medium',
+                  canvasPreset: 'pinterest-2x3',
                 });
             return {
               id: p.id,

@@ -955,7 +955,7 @@ export function App() {
         const snap = await extractDesignSnapshotFromFile(file, DEFAULT_ATELIER_STATE)
         if (!snap) {
           showShareFeedback(
-            'Bu dosyada gömülü rikapp.tr tasarım künyesi bulunamadı (PNG, SVG, PDF veya MP4 deneyin)'
+            'Bu dosyada gömülü rikapp.tr tasarım künyesi bulunamadı (PNG, SVG, PDF, MP4 veya WebP deneyin)'
           )
           return
         }

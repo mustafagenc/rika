@@ -123,7 +123,7 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
             Levha Dosyasından Tasarımı Geri Yükle
           </span>
           <span className="text-xs text-[#cbbba2]">
-            rikapp.tr ile indirdiğiniz PNG, SVG, PDF veya MP4 dosyasını buraya bırakın
+            rikapp.tr ile indirdiğiniz PNG, SVG, PDF, MP4 veya WebP dosyasını buraya bırakın
           </span>
         </div>
       )}
