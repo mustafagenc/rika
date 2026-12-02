@@ -13,7 +13,7 @@ import {
   Film,
   FolderOpen,
   Link2,
-  RotateCcw,
+  Settings,
   Share2,
   X,
 } from 'lucide-react'
@@ -47,7 +47,7 @@ interface StageToolbarProps {
   shareNotice: string | null
   readyVideoShare: ReadyVideoShare | null
   animSpeed: number
-  onResetAtelier: () => void
+  onOpenSettings: () => void
   onOpenDesignFile: () => void
   onShareImage: () => void
   onShareVideo: () => void
@@ -100,7 +100,7 @@ export function StageToolbar({
   shareNotice,
   readyVideoShare,
   animSpeed,
-  onResetAtelier,
+  onOpenSettings,
   onOpenDesignFile,
   onShareImage,
   onShareVideo,
@@ -203,7 +203,7 @@ export function StageToolbar({
           )}
         </div>
 
-        {/* Sağ: Dosyadan Aç, Ayarları Sıfırla, Paylaş & Birleşik İndir Dropdown */}
+        {/* Sağ: Dosyadan Aç, Ayarlar, Paylaş & Birleşik İndir Dropdown */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
@@ -217,12 +217,12 @@ export function StageToolbar({
 
           <button
             type="button"
-            onClick={onResetAtelier}
-            data-tooltip="Boyut, istif, kağıt, mürekkep ve cetvel ayarlarını varsayılana döndür"
-            aria-label="Ayarları Sıfırla"
+            onClick={onOpenSettings}
+            data-tooltip="Ayarlar: hatırlanacaklar, Son Levhalar ve sıfırlama"
+            aria-label="Ayarlar"
             className="h-9 w-9 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 text-[#a89a85] hover:text-[#f3dfb4] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
-            <RotateCcw className="w-4 h-4 text-[#c69c53]" />
+            <Settings className="w-4 h-4 text-[#c69c53]" />
           </button>
 
           <div className="relative shrink-0">

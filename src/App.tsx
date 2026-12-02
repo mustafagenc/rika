@@ -73,12 +73,21 @@ import { TypographyCard } from './components/TypographyCard'
 import { AppearanceCards } from './components/AppearanceCards'
 import { AtelierFooter } from './components/AtelierFooter'
 import { TooltipLayer } from './components/TooltipLayer'
+import {
+  filterPersistedPayload,
+  loadAtelierSettings,
+  saveAtelierSettings,
+  type AtelierSettings,
+} from './lib/atelierSettings'
 import type { AboutModalView } from './components/AboutModal'
 import { getWordCountBucket, trackDebouncedEvent, trackEvent } from './lib/analytics'
 import type { AtelierWebMcpBridge } from './lib/webMcp'
 
 const PresetsModal = lazy(() =>
   import('./components/PresetsModal').then((m) => ({ default: m.PresetsModal }))
+)
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
 )
 const AboutModal = lazy(() =>
   import('./components/AboutModal').then((m) => ({ default: m.AboutModal }))
@@ -100,6 +109,16 @@ export function App() {
   )
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false)
   const [aboutModalView, setAboutModalView] = useState<AboutModalView | null>(null)
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
+  const [atelierSettings, setAtelierSettings] = useState<AtelierSettings>(loadAtelierSettings)
+  const updateAtelierSettings = useCallback((next: AtelierSettings) => {
+    setAtelierSettings(next)
+    saveAtelierSettings(next)
+    trackEvent('change_settings', {
+      history_enabled: next.historyEnabled,
+      persisted_groups: Object.values(next.persistGroups).filter(Boolean).length,
+    })
+  }, [])
   const [langMode, setLangMode] = useState<InputLanguageMode>(
     urlPreset ? 'auto' : initialState.langMode
   )
@@ -322,11 +341,18 @@ export function App() {
         isFrameOpen,
         showKeyboard,
       }
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+      // Yalnızca Ayarlar'da "hatırla" işaretli grupları kaydet
+      const filtered = filterPersistedPayload(payload, atelierSettings.persistGroups)
+      if (filtered) {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered))
+      } else {
+        window.localStorage.removeItem(STORAGE_KEY)
+      }
     } catch {
       // Gizli sekme veya kota sınırında sessizce devam et
     }
   }, [
+    atelierSettings.persistGroups,
     sourceText,
     manualOverrideText,
     langMode,
@@ -585,6 +611,7 @@ export function App() {
 
   const recordCurrentToHistory = useCallback(
     (coalesceSameText = true) => {
+      if (!atelierSettings.historyEnabled) return
       if (!shaperReady || shapedDoc.glyphs.length === 0) return
       const thumbnail = createLevhaThumbnail({
         doc: shapedDoc,
@@ -606,6 +633,7 @@ export function App() {
       )
     },
     [
+      atelierSettings.historyEnabled,
       shaperReady,
       shapedDoc,
       paperStyle,
@@ -1328,7 +1356,10 @@ export function App() {
             shareNotice={shareNotice}
             readyVideoShare={readyVideoShare}
             animSpeed={animSpeed}
-            onResetAtelier={handleResetAtelier}
+            onOpenSettings={() => {
+              setIsSettingsOpen(true)
+              trackEvent('open_settings')
+            }}
             onOpenDesignFile={() => designFileInputRef.current?.click()}
             onShareImage={handleShareImage}
             onShareVideo={handleShareVideo}
@@ -1414,34 +1445,36 @@ export function App() {
             }
           />
 
-          <HistoryStrip
-            isOpen={isHistoryOpen}
-            onToggleOpen={() =>
-              setIsHistoryOpen((v) => {
-                const next = !v
-                trackEvent('toggle_panel', { panel: 'history', open: next })
-                return next
-              })
-            }
-            historyItems={historyItems}
-            currentSnapshotSignature={currentSnapshotSignature}
-            shaperReady={shaperReady}
-            hasGlyphs={shapedDoc.glyphs.length > 0}
-            historyStripRef={historyStripRef}
-            historyScrollState={historyScrollState}
-            onUpdateScrollState={updateHistoryScrollState}
-            onScrollStrip={scrollHistoryStrip}
-            onSaveNow={() => {
-              recordCurrentToHistory(false)
-              trackEvent('save_history_item')
-            }}
-            onClearHistory={() => setHistoryItems([])}
-            onRestoreItem={(item) => {
-              applySnapshot(item.snapshot)
-              trackEvent('restore_history_item', { paper: item.snapshot.paperStyle })
-            }}
-            onDeleteItem={(id) => setHistoryItems((prev) => prev.filter((it) => it.id !== id))}
-          />
+          {atelierSettings.historyEnabled && (
+            <HistoryStrip
+              isOpen={isHistoryOpen}
+              onToggleOpen={() =>
+                setIsHistoryOpen((v) => {
+                  const next = !v
+                  trackEvent('toggle_panel', { panel: 'history', open: next })
+                  return next
+                })
+              }
+              historyItems={historyItems}
+              currentSnapshotSignature={currentSnapshotSignature}
+              shaperReady={shaperReady}
+              hasGlyphs={shapedDoc.glyphs.length > 0}
+              historyStripRef={historyStripRef}
+              historyScrollState={historyScrollState}
+              onUpdateScrollState={updateHistoryScrollState}
+              onScrollStrip={scrollHistoryStrip}
+              onSaveNow={() => {
+                recordCurrentToHistory(false)
+                trackEvent('save_history_item')
+              }}
+              onClearHistory={() => setHistoryItems([])}
+              onRestoreItem={(item) => {
+                applySnapshot(item.snapshot)
+                trackEvent('restore_history_item', { paper: item.snapshot.paperStyle })
+              }}
+              onDeleteItem={(id) => setHistoryItems((prev) => prev.filter((it) => it.id !== id))}
+            />
+          )}
         </section>
 
         {/* SAĞ PANEL: Metin Girişi, Harf Müdahalesi, İstif & Kağıt/Mürekkep Ayarları */}
@@ -1703,6 +1736,18 @@ export function App() {
             activeInput={sourceText}
             onClose={() => setIsPresetsOpen(false)}
             onSelect={handleSelectPreset}
+          />
+        )}
+
+        {isSettingsOpen && (
+          <SettingsModal
+            settings={atelierSettings}
+            onChangeSettings={updateAtelierSettings}
+            onReset={() => {
+              handleResetAtelier()
+              setIsSettingsOpen(false)
+            }}
+            onClose={() => setIsSettingsOpen(false)}
           />
         )}
 
