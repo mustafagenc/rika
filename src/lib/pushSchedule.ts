@@ -132,7 +132,7 @@ export function getIstanbulDateInfo(now: Date = new Date()): IstanbulDateInfo {
 /**
  * Belirli bir gün için gönderilecek levhayı deterministik ve tekrarsız biçimde seçer:
  * - Cuma günleri: "Dualar & Salavatlar" ve "Ayet & Hadisler" seçkisinden
- * - Diğer günler: Tüm 114 hazır meşk ve levha koleksiyonundan
+ * - Diğer günler: Tüm hazır meşk ve levha koleksiyonundan
  */
 export function selectPresetForDate(now: Date = new Date()): {
   preset: SamplePreset

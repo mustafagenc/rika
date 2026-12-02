@@ -2,12 +2,15 @@
  * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
+import { RISALE_PRESETS } from './risalePresets.js'
+
 export type PresetCategory =
   | 'Dualar & Salavatlar'
   | 'Klasik Levhalar'
   | 'Ayet & Hadisler'
   | 'Tasavvuf & Divan'
   | 'Osmanlıca Edebi'
+  | 'Risale-i Nur'
 
 export const PRESET_CATEGORIES: PresetCategory[] = [
   'Dualar & Salavatlar',
@@ -15,6 +18,7 @@ export const PRESET_CATEGORIES: PresetCategory[] = [
   'Ayet & Hadisler',
   'Tasavvuf & Divan',
   'Osmanlıca Edebi',
+  'Risale-i Nur',
 ]
 
 export interface SamplePreset {
@@ -866,7 +870,7 @@ const RAW_SAMPLE_PRESETS: SamplePreset[] = [
     note: 'Yalnızca dış görünüşe değil, basiret ve kalp gözüyle bakmayı öğütleyen söz.',
   },
 
-  // Osmanlıca Edebi (22)
+  // Osmanlıca Edebi (21)
   {
     id: 'gonul-soz',
     category: 'Osmanlıca Edebi',
@@ -965,15 +969,6 @@ const RAW_SAMPLE_PRESETS: SamplePreset[] = [
     mode: 'tr-to-ota',
     reading: 'Vakit nakittir, kıymetini bil.',
     note: 'Zamanın değerini bilip boşa harcamamayı öğütleyen vecize.',
-  },
-  {
-    id: 'guzel-goren',
-    category: 'Osmanlıca Edebi',
-    title: 'Güzel Gören Güzel Düşünür',
-    input: 'Güzel gören güzel düşünür,\ngüzel düşünen hayatından lezzet alır.',
-    mode: 'tr-to-ota',
-    reading: 'Güzel gören güzel düşünür / Güzel düşünen hayatından lezzet alır.',
-    note: 'Olaylara güzel bakan kimse güzel düşünür ve hayatından tat alır.',
   },
   {
     id: 'gonul-ferman',
@@ -1327,7 +1322,6 @@ const PRESET_META_BY_ID: Record<string, { source: string; tags: string[] }> = {
   'usul-esastan': { source: 'Osmanlı Hukuk ve Âdâb Vecizesi', tags: ['usul', 'edep', 'hukuk'] },
   'kem-alat': { source: 'Klasik Osmanlı Zanaat Vecizesi', tags: ['ustalık', 'zanaat', 'mükemmellik'] },
   'vakit-nakittir': { source: 'Klasik Atasözü ve Özdeyiş', tags: ['vakit', 'zaman', 'çalışkanlık'] },
-  'guzel-goren': { source: 'Bediüzzaman Said Nursî / Klasik Tefekkür Vecizesi', tags: ['tefekkür', 'huzur', 'güzel bakış'] },
   'gonul-ferman': { source: 'Türk Atasözü', tags: ['gönül', 'sevgi', 'atasözü'] },
   'bir-el-iki-el': { source: 'Türk Atasözü', tags: ['birlik', 'dayanışma', 'atasözü'] },
   'damlaya-damlaya': { source: 'Türk Atasözü', tags: ['emek', 'istikrar', 'atasözü'] },
@@ -1346,6 +1340,7 @@ const DEFAULT_SOURCE_BY_CATEGORY: Record<PresetCategory, string> = {
   'Ayet & Hadisler': 'Kur’an-ı Kerîm ve Hadîs-i Şerîf Külliyatı',
   'Tasavvuf & Divan': 'Klasik Tasavvuf ve Divan Edebiyatı',
   'Osmanlıca Edebi': 'Osmanlı Türkçesi Özdeyiş ve Atasözleri',
+  'Risale-i Nur': 'Bediüzzaman Said Nursî, Risale-i Nur Külliyatı',
 }
 
 function enrichSamplePreset(preset: SamplePreset): SamplePreset {
@@ -1357,4 +1352,6 @@ function enrichSamplePreset(preset: SamplePreset): SamplePreset {
   }
 }
 
-export const SAMPLE_PRESETS: SamplePreset[] = RAW_SAMPLE_PRESETS.map(enrichSamplePreset)
+export const SAMPLE_PRESETS: SamplePreset[] = [...RAW_SAMPLE_PRESETS, ...RISALE_PRESETS].map(
+  enrichSamplePreset
+)

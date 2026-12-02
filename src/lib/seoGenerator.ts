@@ -84,6 +84,8 @@ const CATEGORY_EDITORIAL_INTROS: Record<PresetCategory, string> = {
     "Mevlânâ, Yunus Emre, Fuzûlî ve klasik Osmanlı tasavvuf geleneğinden süzülen hikmetli beyit ve sözlerin Osmanlıca imlâ ile Rik'a hattına dönüştürülmüş levha koleksiyonu. Seçtiğiniz sözü atölyede geleneksel ebru kağıtları ve tezhip çerçevelerle yeniden tasarlayabilirsiniz.",
   'Osmanlıca Edebi':
     "Türkçe atasözleri, özdeyişler ve edebî ibarelerin Osmanlı Türkçesi imlâ kurallarıyla Rik'a hattına uyarlanmış örnek levhaları. Her levha sayfasında Osmanlıca yazı, Türkçe okunuş ve açıklama bilgileri birlikte yer alır.",
+  'Risale-i Nur':
+    "Bediüzzaman Said Nursî'nin Risale-i Nur Külliyatı'ndan seçilmiş iman, ihlâs, uhuvvet, sabır ve tefekkür sözlerinin Osmanlıca imlâ ile Rik'a hattına dönüştürülmüş levha koleksiyonu. Her levha sayfasında Osmanlıca yazı, Türkçe okunuş, sade açıklama ve geçtiği eser birlikte yer alır.",
 }
 
 function escapeHtml(str: string): string {
@@ -1294,7 +1296,7 @@ export function renderPinterestFeedXml(): string {
   <title>${escapeXml("Rik'a Hat Atölyesi — Hazır Örnek Levhalar")}</title>
   <link>${SITE_URL}${GALLERY_PATH}</link>
   <atom:link href="${SITE_URL}/pinterest-feed.xml" rel="self" type="application/rss+xml" />
-  <description>${escapeXml("Osmanlıca imlâ ve Arapça Rik'a hattıyla hazırlanmış 114 seçkin hat levhası: dualar, salavatlar, ayetler, hadisler, tasavvuf ve edebî sözler.")}</description>
+  <description>${escapeXml(`Osmanlıca imlâ ve Arapça Rik'a hattıyla hazırlanmış ${SAMPLE_PRESETS.length} seçkin hat levhası: dualar, salavatlar, ayetler, hadisler, tasavvuf, edebî ve Risale-i Nur sözleri.`)}</description>
   <language>tr</language>
   <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>
   <image>
@@ -1420,7 +1422,7 @@ export function renderArdManifestJson(): string {
         url: `${SITE_URL}/llms-full.txt`,
         description: `${SAMPLE_PRESETS.length} hazır Rik'a hat levhasının Türkçe okunuş, Osmanlıca/Arapça metin, açıklama ve görsel bağlantılarını içeren tam Markdown kataloğu.`,
         representativeQueries: [
-          "114 Rik'a hat örneğinin tam listesi ve mealleri",
+          `${SAMPLE_PRESETS.length} Rik'a hat örneğinin tam listesi ve mealleri`,
           'Osmanlıca hat sözlerinin Türkçe okunuş kataloğu',
         ],
         trustManifest: {

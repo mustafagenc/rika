@@ -156,7 +156,7 @@ export function registerAtelierWebMcp(getBridge: () => AtelierWebMcpBridge): () 
     {
       name: 'search_calligraphy_presets',
       description:
-        "114 hazır hat levhası (dua, ayet, hadis, tasavvuf ve atasözü) içinde başlık, okunuş veya anlamıyla arama yapar.",
+        `${SAMPLE_PRESETS.length} hazır hat levhası (dua, ayet, hadis, tasavvuf, atasözü ve Risale-i Nur) içinde başlık, okunuş veya anlamıyla arama yapar.`,
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',

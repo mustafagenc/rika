@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { explainOttomanConversion } from '../ottomanEngine'
 import { PRESET_CATEGORIES, SAMPLE_PRESETS } from '../presets'
 import {
   CATEGORY_LIST,
@@ -32,6 +33,30 @@ describe('Hazır örnek koleksiyonu bütünlüğü', () => {
       expect(Array.isArray(preset.tags) && preset.tags.length > 0).toBe(true)
       expect(PRESET_CATEGORIES).toContain(preset.category)
       expect(['auto', 'tr-to-ota', 'direct-arabic']).toContain(preset.mode)
+    }
+  })
+})
+
+describe('Risale-i Nur kategorisi', () => {
+  const items = SAMPLE_PRESETS.filter((p) => p.category === 'Risale-i Nur')
+
+  it('114 sözü eser kaynağıyla ve tekrarsız içerir', () => {
+    expect(items).toHaveLength(114)
+    expect(new Set(SAMPLE_PRESETS.map((p) => p.input)).size).toBe(SAMPLE_PRESETS.length)
+    for (const p of items) {
+      expect(p.source).toMatch(/^Bediüzzaman Said Nursî, /)
+      expect(p.input).not.toMatch(/[âîûÂÎÛ()]/)
+    }
+    expect(CATEGORY_LIST.find((c) => c.slug === 'risale-i-nur')?.items).toHaveLength(114)
+  })
+
+  it('sözlükle yazılır; fonetik yedeğe düşmez', () => {
+    for (const p of items) {
+      const options = { mode: p.mode, removeHarakat: false }
+      const phonetic = explainOttomanConversion(p.input, options).filter(
+        (e) => e.method === 'phonetic' || e.method === 'apostrophe'
+      )
+      expect(phonetic.map((e) => e.source)).toEqual([])
     }
   })
 })

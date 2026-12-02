@@ -53,7 +53,7 @@ describe('pushSchedule (Günün Meşki & Cuma Levhası seçimi)', () => {
     expect(wednesdayPlan.targetFrequencies).toEqual(['daily'])
     expect(wednesdayPlan.payload.title.startsWith('Günün Meşki · ')).toBe(true)
 
-    // Coprime adım doğrulaması: Cuma olmayan indeks akışı tüm 114 eseri kapsar
+    // Coprime adım doğrulaması: Cuma olmayan indeks akışı tüm eserleri kapsar
     const nonFridayChecks = new Set<string>()
     const startMs = Date.parse('2026-01-01T06:30:00Z')
     for (let d = 0; d < SAMPLE_PRESETS.length * 2; d += 1) {
