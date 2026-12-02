@@ -1404,7 +1404,7 @@ export function renderArdManifestJson(): string {
         displayName: "Örnek Rik'a Hat Levhaları Galerisi",
         type: 'text/html',
         url: `${SITE_URL}${GALLERY_PATH}`,
-        description: `${SAMPLE_PRESETS.length} hazır Osmanlıca ve Arapça Rik'a hat levhası galerisi (dualar, ayetler, hadisler, tasavvuf ve edebî sözler).`,
+        description: `${SAMPLE_PRESETS.length} hazır Osmanlıca ve Arapça Rik'a hat levhası galerisi (dualar, salavatlar, ayetler, hadisler, tasavvuf, edebî ve Risale-i Nur sözleri).`,
         representativeQueries: [
           "Osmanlıca hazır hat levhaları örnekleri",
           "Arapça dua ve ayet Rik'a hat galerisi",
@@ -1420,7 +1420,7 @@ export function renderArdManifestJson(): string {
         displayName: "Rik'a Hat Atölyesi Tam Eser Kataloğu (LLMs Full)",
         type: 'text/markdown',
         url: `${SITE_URL}/llms-full.txt`,
-        description: `${SAMPLE_PRESETS.length} hazır Rik'a hat levhasının Türkçe okunuş, Osmanlıca/Arapça metin, açıklama ve görsel bağlantılarını içeren tam Markdown kataloğu.`,
+        description: `${SAMPLE_PRESETS.length} hazır Rik'a hat levhasının Türkçe okunuş, Osmanlıca/Arapça metin, açıklama, kaynak/müellif, konu etiketleri ve görsel bağlantılarını içeren tam Markdown kataloğu.`,
         representativeQueries: [
           `${SAMPLE_PRESETS.length} Rik'a hat örneğinin tam listesi ve mealleri`,
           'Osmanlıca hat sözlerinin Türkçe okunuş kataloğu',
@@ -1458,7 +1458,8 @@ export function renderLlmsTxt(): string {
 - Aref Ruqaa Ottoman tabanlı HarfBuzz OpenType Rik'a kaligrafisi ve harf müdahalesi klavyesi
 - 20 kağıt ve geleneksel ebru dokusu, 10 tezhip cetveli ve çerçeve stili, özelleştirilebilir mürekkep
 - Hat altına Türkçe okunuş/metin ekleme (renk, 3 kademe boyut ve tek satıra sığdırma)
-- Yüksek çözünürlüklü PNG, vektörel SVG, baskılık PDF ve kamış kalem yazılış animasyonlu MP4 dışa aktarım
+- Yüksek çözünürlüklü PNG (300 DPI), vektörel SVG, baskılık PDF ve kamış kalem yazılış animasyonlu MP4 dışa aktarım
+- Çıktılara XMP/IPTC ve rikapp.tr dijital eser künyesi gömme; indirilen PNG, SVG, PDF, MP4 ve WebP dosyalarından tasarımı geri yükleme
 
 ## Örnek Kategorileri
 ${categoryLinks}
@@ -1481,6 +1482,8 @@ export function renderLlmsFullTxt(): string {
         `- Türkçe Yazılışı / Okunuşu: ${p.reading}`,
         `- Osmanlıca / Arapça Metin: ${rika}`,
         `- Açıklama / Meâl: ${p.note}`,
+        ...(p.source ? [`- Kaynak / Müellif: ${p.source}`] : []),
+        ...(p.tags && p.tags.length > 0 ? [`- Etiketler: ${p.tags.join(', ')}`] : []),
       ].join('\n')
     })
     return `## ${cat.name} (${cat.items.length}) — ${SITE_URL}${getGalleryPagePath(cat.slug, 1)}\n\n${lines.join('\n\n')}`
@@ -1488,7 +1491,7 @@ export function renderLlmsFullTxt(): string {
 
   return `# Rik'a Hat Atölyesi — Tam Eser Kataloğu (${SAMPLE_PRESETS.length} Hazır Örnek)
 
-> ${SITE_URL} üzerinde yer alan tüm hazır Rik'a hat levhalarının Türkçe yazılış/okunuş, Osmanlıca/Arapça metin, açıklama ve görsel bağlantıları.
+> ${SITE_URL} üzerinde yer alan tüm hazır Rik'a hat levhalarının Türkçe yazılış/okunuş, Osmanlıca/Arapça metin, açıklama, kaynak/müellif, konu etiketleri ve görsel bağlantıları. Tüm levhalar rikapp.tr (Rik'a Hat Atölyesi) uygulamasında hazırlanmıştır.
 
 - Ana Sayfa: ${SITE_URL}/
 - Örnek Galerisi: ${SITE_URL}${GALLERY_PATH}

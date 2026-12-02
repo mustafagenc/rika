@@ -79,12 +79,13 @@ describe('SEO ve statik çıktı üreticileri', () => {
     const ard = JSON.parse(renderArdManifestJson()) as {
       specVersion: string
       host: { identifier: string }
-      entries: Array<{ url: string; identifier: string }>
+      entries: Array<{ url: string; identifier: string; description: string }>
     }
     expect(ard.specVersion).toBe('0.91')
     expect(ard.host.identifier).toBe('rikapp.tr')
     expect(ard.entries.length).toBeGreaterThanOrEqual(1)
     expect(ard.entries[0].url).toBe(`${SITE_URL}/`)
+    expect(ard.entries[1].description).toContain('Risale-i Nur')
   })
 
   it('pinterest-feed.xml tüm örnekler için 2:3 -pin.webp öğeleri üretir', () => {
@@ -177,12 +178,17 @@ describe('SEO ve statik çıktı üreticileri', () => {
     const llms = renderLlmsTxt()
     const llmsFull = renderLlmsFullTxt()
     expect(llms).toContain(`${SITE_URL}/ornekler`)
+    expect(llms).toContain('300 DPI')
+    expect(llms).toContain('XMP/IPTC')
+    expect(llmsFull).toContain('Kaynak / Müellif:')
+    expect(llmsFull).toContain('Etiketler:')
     for (const cat of CATEGORY_LIST) {
       expect(llms).toContain(`/ornekler/kategori/${cat.slug}`)
       expect(llmsFull).toContain(cat.name)
     }
     for (const p of SAMPLE_PRESETS) {
       expect(llmsFull).toContain(`${SITE_URL}/ornek/${p.id}`)
+      expect(llmsFull).toContain(`- Kaynak / Müellif: ${p.source}`)
     }
   })
 
