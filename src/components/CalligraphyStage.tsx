@@ -31,6 +31,7 @@ interface CalligraphyStageProps {
   isAnimating: boolean
   animProgress: number // 0..1
   showGhostGuide: boolean
+  onDropDesignFile?: (file: File) => void
 }
 
 export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
@@ -48,8 +49,10 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
   isAnimating,
   animProgress,
   showGhostGuide,
+  onDropDesignFile,
 }) => {
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const [isDragOver, setIsDragOver] = React.useState(false)
 
   const paintBackground = useCallback(() => {
     const canvas = bgCanvasRef.current
@@ -92,10 +95,38 @@ export const CalligraphyStage: React.FC<CalligraphyStageProps> = ({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-2xl shadow-2xl border border-[#3a3127] flex items-center justify-center ${
-        paperStyle === 'seffaf' ? 'checkerboard-bg' : 'bg-[#171310]'
-      }`}
+      onDragOver={(e) => {
+        if (!onDropDesignFile || !e.dataTransfer?.types?.includes('Files')) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+        if (!isDragOver) setIsDragOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDragOver(false)
+        }
+      }}
+      onDrop={(e) => {
+        if (!onDropDesignFile) return
+        e.preventDefault()
+        setIsDragOver(false)
+        const file = e.dataTransfer?.files?.[0]
+        if (file) onDropDesignFile(file)
+      }}
+      className={`relative w-full overflow-hidden rounded-2xl shadow-2xl border flex items-center justify-center transition-colors ${
+        isDragOver ? 'border-[#c69c53] ring-2 ring-[#c69c53]/40' : 'border-[#3a3127]'
+      } ${paperStyle === 'seffaf' ? 'checkerboard-bg' : 'bg-[#171310]'}`}
     >
+      {isDragOver && (
+        <div className="absolute inset-0 z-30 bg-[#161310]/80 backdrop-blur-xs flex flex-col items-center justify-center gap-1.5 text-center px-4 pointer-events-none">
+          <span className="text-sm font-semibold text-[#f7e5bd]">
+            Levha Dosyasından Tasarımı Geri Yükle
+          </span>
+          <span className="text-xs text-[#cbbba2]">
+            rikapp.tr ile indirdiğiniz PNG, SVG, PDF veya MP4 dosyasını buraya bırakın
+          </span>
+        </div>
+      )}
       <div
         className="relative mx-auto w-full"
         style={{

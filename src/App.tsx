@@ -44,6 +44,7 @@ import {
   renderPngBlob,
   triggerDownload,
 } from './lib/exporter'
+import { extractDesignSnapshotFromFile } from './lib/levhaMetadata'
 import { buildShareableDesignUrl, parseDesignFromLocation } from './lib/shareLink'
 import {
   buildHistoryTitle,
@@ -179,6 +180,7 @@ export function App() {
   const toolbarRef = useRef<HTMLDivElement | null>(null)
   const historyStripRef = useRef<HTMLDivElement | null>(null)
   const customImageInputRef = useRef<HTMLInputElement | null>(null)
+  const designFileInputRef = useRef<HTMLInputElement | null>(null)
   const otaTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const rafRef = useRef<number | null>(null)
   const lastFrameTimeRef = useRef<number | null>(null)
@@ -897,6 +899,10 @@ export function App() {
     subtitleColor: turkishSubtitleColor,
     subtitleSize: turkishSubtitleSize,
     subtitleSingleLine: turkishSubtitleSingleLine,
+    sourceText,
+    rikaText: finalRikaText,
+    snapshot: currentSnapshot,
+    preset: matchedPreset,
     filenameBase: buildLevhaFilenameBase({
       sourceText,
       fallbackText: finalRikaText,
@@ -913,6 +919,30 @@ export function App() {
       setShareNotice((prev) => (prev === message ? null : prev))
     }, 2600)
   }
+
+  const handleImportDesignFile = useCallback(
+    async (file: File) => {
+      try {
+        const snap = await extractDesignSnapshotFromFile(file, DEFAULT_ATELIER_STATE)
+        if (!snap) {
+          showShareFeedback(
+            'Bu dosyada gömülü rikapp.tr tasarım künyesi bulunamadı (PNG, SVG, PDF veya MP4 deneyin)'
+          )
+          return
+        }
+        applySnapshot(snap)
+        showShareFeedback('Levha tasarımı dosyadan geri yüklendi')
+        trackEvent('restore_design_from_file', {
+          paper: snap.paperStyle,
+          preset: snap.canvasPreset,
+        })
+      } catch (err) {
+        console.error(err)
+        showShareFeedback('Dosya okunamadı')
+      }
+    },
+    [applySnapshot]
+  )
 
   const handleExport = async (fmt: 'png' | 'svg' | 'pdf') => {
     if (shapedDoc.glyphs.length === 0) return
@@ -1262,6 +1292,18 @@ export function App() {
       <main className="flex-1 max-w-380 w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* SOL PANEL: Sabit (Sticky) Canlı Rik'a Levhası & Kamış Kalem Animasyonu */}
         <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-2.5">
+          <input
+            ref={designFileInputRef}
+            type="file"
+            accept=".png,.svg,.pdf,.mp4,.webp,image/png,image/svg+xml,application/pdf,video/mp4,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void handleImportDesignFile(file)
+            }}
+          />
+
           <StageToolbar
             toolbarRef={toolbarRef}
             openToolbarMenu={openToolbarMenu}
@@ -1286,6 +1328,7 @@ export function App() {
             readyVideoShare={readyVideoShare}
             animSpeed={animSpeed}
             onResetAtelier={handleResetAtelier}
+            onOpenDesignFile={() => designFileInputRef.current?.click()}
             onShareImage={handleShareImage}
             onShareVideo={handleShareVideo}
             onShareDesignLink={handleShareDesignLink}
@@ -1339,6 +1382,7 @@ export function App() {
               isAnimating={isAnimating}
               animProgress={animProgress}
               showGhostGuide={showGhostGuide}
+              onDropDesignFile={(file) => void handleImportDesignFile(file)}
             />
           )}
 

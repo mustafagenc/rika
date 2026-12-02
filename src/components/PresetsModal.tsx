@@ -60,6 +60,8 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
         p.input.toLowerCase().includes(q) ||
         p.reading.toLowerCase().includes(q) ||
         p.note.toLowerCase().includes(q) ||
+        (p.source && p.source.toLowerCase().includes(q)) ||
+        (p.tags && p.tags.some((t) => t.toLowerCase().includes(q))) ||
         p.rikaPreview.includes(q)
       )
     })
@@ -228,6 +230,11 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
                       <div className="text-xs text-[#9c8d78] leading-relaxed">
                         {preset.note}
                       </div>
+                      {preset.source && (
+                        <div className="text-[11px] text-[#b89b67]/90 leading-snug pt-0.5">
+                          Kaynak: {preset.source}
+                        </div>
+                      )}
                     </div>
                     {isSelected && (
                       <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-[#e5c27e] font-medium">

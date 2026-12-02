@@ -4,6 +4,7 @@
  */
 import { Download, FileImage, Info } from 'lucide-react'
 import { RikaBrand } from './RikaLogo'
+import { PushNotificationsMenu } from './PushNotificationsMenu'
 
 interface AtelierHeaderProps {
   hasInstallPrompt: boolean
@@ -46,6 +47,7 @@ export function AtelierHeader({
               <span className="hidden sm:inline">Uygulamayı Cihaza Yükle</span>
             </button>
           )}
+          <PushNotificationsMenu />
           <button
             type="button"
             onClick={onOpenAbout}

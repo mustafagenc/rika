@@ -6,6 +6,7 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
 import { getAnimationDurationSec, getPenFrame, getPenLiftOffset, getPenShadow } from './penMotion'
 import { drawTurkishSubtitleToCanvas, drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'
 import { triggerDownload, type ExportConfig } from './exporter'
+import { buildLevhaMetadata, injectMp4Metadata } from './levhaMetadata'
 
 export interface VideoExportOptions {
   /** Yazılış hızı çarpanı (0.5x, 1x, 2x) */
@@ -315,7 +316,24 @@ export async function renderMp4Blob(config: ExportConfig, options: VideoExportOp
   onProgress?.(1)
 
   const { buffer } = muxer.target
-  return new Blob([buffer], { type: 'video/mp4' })
+  const meta = buildLevhaMetadata({
+    sourceText: config.sourceText,
+    rikaText: config.rikaText,
+    subtitleText: config.subtitleText,
+    paperStyle: config.paperStyle,
+    paperColor: config.paperColor,
+    textureIntensity: config.textureIntensity,
+    showFrame: config.showFrame,
+    frameStyle: config.frameStyle,
+    frameColor: config.frameColor,
+    inkColor: config.inkColor,
+    widthPx: width,
+    heightPx: height,
+    snapshot: config.snapshot,
+    preset: config.preset,
+  })
+  const enrichedMp4 = injectMp4Metadata(new Uint8Array(buffer), meta)
+  return new Blob([enrichedMp4.buffer as ArrayBuffer], { type: 'video/mp4' })
 }
 
 /**

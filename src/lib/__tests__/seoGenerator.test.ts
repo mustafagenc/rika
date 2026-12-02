@@ -28,6 +28,8 @@ describe('Hazır örnek koleksiyonu bütünlüğü', () => {
       expect(preset.input.trim().length).toBeGreaterThan(0)
       expect(preset.reading.trim().length).toBeGreaterThan(0)
       expect(preset.note.trim().length).toBeGreaterThan(0)
+      expect(preset.source && preset.source.trim().length > 0).toBe(true)
+      expect(Array.isArray(preset.tags) && preset.tags.length > 0).toBe(true)
       expect(PRESET_CATEGORIES).toContain(preset.category)
       expect(['auto', 'tr-to-ota', 'direct-arabic']).toContain(preset.mode)
     }
@@ -88,6 +90,11 @@ describe('SEO ve statik çıktı üreticileri', () => {
 
     const parsed = JSON.parse(match![1]) as Array<{
       '@type': string
+      creditText?: string
+      copyrightNotice?: string
+      license?: string
+      citation?: string
+      image?: { '@type': string; creditText?: string; copyrightNotice?: string }
       isPartOf?: { '@id': string }
       publisher?: { '@id': string; sameAs?: string[] }
     }>
@@ -95,6 +102,13 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(parsed[0].isPartOf?.['@id']).toBe(`${SITE_URL}/#website`)
     expect(parsed[0].publisher?.['@id']).toBe(`${SITE_URL}/#organization`)
     expect(parsed[0].publisher?.sameAs).toContain('https://pinterest.com/rikaapptr/')
+    expect(parsed[0].creditText).toContain('rikapp.tr')
+    expect(parsed[0].copyrightNotice).toContain('rikapp.tr')
+    expect(parsed[0].copyrightNotice).toContain('hazırlanmıştır')
+    expect(parsed[0].license).toBe(`${SITE_URL}/LICENSE.txt`)
+    expect(parsed[0].citation).toBe(preset.source)
+    expect(parsed[0].image?.['@type']).toBe('ImageObject')
+    expect(parsed[0].image?.copyrightNotice).toContain('rikapp.tr')
 
     expect(html).toContain(`data-pin-media="${SITE_URL}/ornek-gorsel/${preset.id}-pin.webp"`)
     expect(html).toContain('data-pin-description=')

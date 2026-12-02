@@ -602,6 +602,22 @@ export function renderPresetDetailHtml(
     (p) => p.category === preset.category && p.id !== preset.id
   ).slice(0, 3)
 
+  const artworkCredit = "Rik'a Hat Atölyesi • rikapp.tr"
+  const artworkCopyright =
+    "rikapp.tr — Bu levha Rik'a Hat Atölyesi (https://rikapp.tr) uygulamasında hazırlanmıştır."
+  const artworkLicenseUrl = `${SITE_URL}/LICENSE.txt`
+  const keywordList = Array.from(
+    new Set([
+      preset.category,
+      ...(preset.tags ?? []),
+      ...(preset.source ? [preset.source] : []),
+      "Rik'a Hat",
+      isArabic ? 'Arapça Kaligrafi' : 'Osmanlıca',
+      'Hat Sanatı',
+      'rikapp.tr',
+    ])
+  )
+
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -614,14 +630,31 @@ export function renderPresetDetailHtml(
       text: rikaScript,
       artMedium: "Rik'a Hat (Osmanlıca / Arapça Vektörel Kaligrafi)",
       artform: 'Calligraphy',
+      artworkSurface: 'Aharlı Hat Kağıdı ve Klasik Tezhip Cetveli',
       inLanguage: isArabic ? ['ar', 'tr'] : ['ota', 'tr'],
-      image: imageUrl,
-      url: pageUrl,
-      creator: {
-        '@type': 'Person',
-        name: 'Mustafa Genç',
-        url: 'https://mustafagenc.com',
+      keywords: keywordList.join(', '),
+      ...(preset.source ? { citation: preset.source } : {}),
+      creditText: artworkCredit,
+      copyrightNotice: artworkCopyright,
+      license: artworkLicenseUrl,
+      acquireLicensePage: `${SITE_URL}/`,
+      image: {
+        '@type': 'ImageObject',
+        url: imageUrl,
+        contentUrl: imageUrl,
+        width: 1200,
+        height: 630,
+        encodingFormat: 'image/webp',
+        caption: `${preset.title} — ${preset.reading}`,
+        creditText: artworkCredit,
+        copyrightNotice: artworkCopyright,
+        license: artworkLicenseUrl,
+        acquireLicensePage: `${SITE_URL}/`,
+        creator: SCHEMA_ORGANIZATION,
       },
+      url: pageUrl,
+      creator: SCHEMA_ORGANIZATION,
+      copyrightHolder: SCHEMA_ORGANIZATION,
       publisher: SCHEMA_ORGANIZATION,
       isPartOf: SCHEMA_WEBSITE_REF,
     },
@@ -668,6 +701,9 @@ export function renderPresetDetailHtml(
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>${escapeHtml(preset.title)} — Rik&#39;a Hat Levhası ve Okunuşu | Rik&#39;a Hat Atölyesi</title>
   <meta name="description" content="${escapeHtml(clippedDesc)}" />
+  <meta name="keywords" content="${escapeHtml(keywordList.join(', '))}" />
+  <meta name="author" content="rikapp.tr" />
+  <meta name="copyright" content="${escapeHtml(artworkCopyright)}" />
   <link rel="canonical" href="${escapeHtml(pageUrl)}" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Rik'a Hat Atölyesi" />
@@ -853,6 +889,28 @@ ${renderAnalyticsHeadHtml(gaMeasurementId)}
       <div class="card">
         <h2 class="field-label">Açıklaması / Meâli</h2>
         <p class="field-value-note">${escapeHtml(preset.note)}</p>
+      </div>
+
+      <div class="card">
+        <h2 class="field-label">Kaynak &amp; Levha Künyesi</h2>
+        ${
+          preset.source
+            ? `<p style="margin:0 0 8px;font-size:0.95rem;color:#f3e6cf;font-weight:600;">${escapeHtml(preset.source)}</p>`
+            : ''
+        }
+        <p style="margin:0;font-size:0.8125rem;color:#a89982;line-height:1.55;">
+          Bu levha <strong>rikapp.tr</strong> (Rik&#39;a Hat Atölyesi) uygulamasında hazırlanmıştır.
+        </p>
+        ${
+          preset.tags && preset.tags.length > 0
+            ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">${preset.tags
+                .map(
+                  (tag) =>
+                    `<span style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:#161310;border:1px solid #302820;color:#cbbba2;">#${escapeHtml(tag)}</span>`
+                )
+                .join('')}</div>`
+            : ''
+        }
       </div>
     </section>
 
@@ -1278,6 +1336,8 @@ export function renderPinterestFeedXml(): string {
     <media:content url="${escapeXml(pinImageUrl)}" medium="image" type="image/webp" width="1000" height="1500">
       <media:title type="plain">${escapeXml(preset.title)}</media:title>
       <media:description type="plain">${escapeXml(desc)}</media:description>
+      <media:credit role="author">rikapp.tr</media:credit>
+      <media:copyright url="${SITE_URL}/LICENSE.txt">rikapp.tr — Bu levha Rik&#39;a Hat Atölyesi uygulamasında hazırlanmıştır.</media:copyright>
     </media:content>
   </item>`
   }).join('\n')

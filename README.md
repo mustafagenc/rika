@@ -44,6 +44,7 @@ Proje tamamen istemci taraflı (sunucusuz statik uygulama) çalışır. İçeris
 
 - **Vercel Speed Insights:** `@vercel/speed-insights` entegredir; Vercel proje panelinden *Speed Insights* özelliğini etkinleştirmeniz yeterlidir.
 - **Google Analytics 4:** Vercel ortam değişkenlerine (veya yerel `.env` dosyasına) `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX` tanımladığınızda üretim ortamında otomatik olarak devreye girer.
+- **Günün Meşki & Cuma Levhası Web Push Bildirimleri:** `pnpm generate:vapid` komutuyla VAPID anahtarlarını ve `CRON_SECRET` değerini üretip Upstash Redis REST bilgileriyle (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) birlikte Vercel ortam değişkenlerine eklediğinizde, her sabah `06:30 UTC` (Türkiye saatiyle `09:30`) Cron görevi abonelere seçtikleri sıklığa (*Her gün* veya *Yalnızca Cuma*) göre günün levhasını görseliyle birlikte iletir.
 
 ## Geliştirici & Lisans
 

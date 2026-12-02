@@ -23,3 +23,4 @@ Aşağıdaki paketlerin lisansları `node_modules/<paket>/` altındaki lisans do
 - `mp4-muxer` (MIT) — <https://github.com/Vanilagy/mp4-muxer>
 - `lucide-react` (ISC) — <https://lucide.dev/license>
 - `@vercel/speed-insights` (Apache-2.0) — <https://github.com/vercel/speed-insights>
+- `web-push` (MPL-2.0) — <https://github.com/web-push-libs/web-push>

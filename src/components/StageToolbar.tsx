@@ -11,6 +11,7 @@ import {
   FileText,
   FileType2,
   Film,
+  FolderOpen,
   Link2,
   RotateCcw,
   Share2,
@@ -47,6 +48,7 @@ interface StageToolbarProps {
   readyVideoShare: ReadyVideoShare | null
   animSpeed: number
   onResetAtelier: () => void
+  onOpenDesignFile: () => void
   onShareImage: () => void
   onShareVideo: () => void
   onShareDesignLink: () => void
@@ -99,6 +101,7 @@ export function StageToolbar({
   readyVideoShare,
   animSpeed,
   onResetAtelier,
+  onOpenDesignFile,
   onShareImage,
   onShareVideo,
   onShareDesignLink,
@@ -200,8 +203,18 @@ export function StageToolbar({
           )}
         </div>
 
-        {/* Sağ: Ayarları Sıfırla, Paylaş & Birleşik İndir Dropdown */}
+        {/* Sağ: Dosyadan Aç, Ayarları Sıfırla, Paylaş & Birleşik İndir Dropdown */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenDesignFile}
+            title="rikapp.tr ile indirilen PNG, SVG, PDF veya MP4 levhasından tasarımı geri yükle"
+            aria-label="Levha Dosyasından Tasarımı Aç"
+            className="h-9 w-9 rounded-xl bg-[#161310] hover:bg-[#2a231b] border border-[#2d261f] hover:border-[#c69c53]/50 text-[#a89a85] hover:text-[#f3dfb4] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          >
+            <FolderOpen className="w-4 h-4 text-[#c69c53]" />
+          </button>
+
           <button
             type="button"
             onClick={onResetAtelier}
@@ -292,6 +305,24 @@ export function StageToolbar({
                     <span className="block text-xs font-semibold">Tasarım Bağlantısını Kopyala</span>
                     <span className="block text-[11px] text-[#a89a85] leading-snug mt-0.5">
                       Metin, kâğıt, çerçeve ve mürekkep ayarlarını linkle gönder
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onCloseToolbarMenu()
+                    onOpenDesignFile()
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#262019] text-[#ede2cf] flex items-start gap-2.5 cursor-pointer transition-colors"
+                >
+                  <FolderOpen className="w-4 h-4 text-[#c69c53] mt-0.5 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold">Dosyadan Tasarımı Aç</span>
+                    <span className="block text-[11px] text-[#9b8d79] leading-snug mt-0.5">
+                      İndirilen PNG, SVG, PDF veya MP4’ten ayarları geri yükle
                     </span>
                   </span>
                 </button>

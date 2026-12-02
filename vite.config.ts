@@ -4,7 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import type { ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import * as pushSubscribeApi from './api/push/subscribe'
+import * as dailyMeskCronApi from './api/cron/daily-mesk'
 import { SAMPLE_PRESETS } from './src/lib/presets'
 import {
   CATEGORY_LIST,
@@ -24,6 +26,69 @@ import {
  * Üretim derlemesinde (dist/) tüm statik varlıkları, WASM motorunu ve Rik'a fontlarını
  * önbelleğe alan sıfır bağımlılıklı çevrimdışı PWA Service Worker üreticisi.
  */
+const SW_PUSH_HANDLERS_SNIPPET = `
+self.addEventListener('push', (event) => {
+  let data = {};
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch {
+      data = { body: event.data.text() };
+    }
+  }
+
+  const title = data.title || "Rik'a Hat Atölyesi · Günün Meşki";
+  const options = {
+    body: data.body || "Günün seçkin Rik'a levhasını incelemek için dokunun.",
+    icon: data.icon || '/pwa-192x192.png',
+    badge: data.badge || '/favicon-96x96.png',
+    tag: data.tag || 'rika-mesk',
+    renotify: false,
+    data: {
+      url: data.url || '/',
+      detailUrl: data.detailUrl || '/ornekler',
+    },
+  };
+
+  if (data.image) {
+    options.image = data.image;
+  }
+  if (Array.isArray(data.actions) && data.actions.length > 0) {
+    options.actions = data.actions;
+  }
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const notifData = event.notification.data || {};
+  const rawTarget =
+    event.action === 'detail' && notifData.detailUrl
+      ? notifData.detailUrl
+      : notifData.url || '/';
+  const targetUrl = new URL(rawTarget, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then(async (windowClients) => {
+        for (const client of windowClients) {
+          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+            if ('navigate' in client) {
+              await client.navigate(targetUrl).catch(() => {});
+            }
+            return client.focus();
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+      })
+  );
+});
+`
+
 function rikaPwaPlugin(): Plugin {
   let outDir = 'dist'
 
@@ -31,6 +96,25 @@ function rikaPwaPlugin(): Plugin {
     name: 'rika-pwa-sw',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir)
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url || '/').split('?')[0]
+        if (pathname === '/sw.js') {
+          const devSw = [
+            "self.addEventListener('install', () => self.skipWaiting());",
+            "self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));",
+            SW_PUSH_HANDLERS_SNIPPET,
+          ].join('\n')
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.setHeader('Service-Worker-Allowed', '/')
+          res.end(devSw)
+          return
+        }
+        next()
+      })
     },
     closeBundle() {
       if (!fs.existsSync(outDir)) return
@@ -115,7 +199,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/_vercel/')) return;
+  if (url.pathname.startsWith('/_vercel/') || url.pathname.startsWith('/api/')) return;
 
   // Sayfa gezinmelerinde önce ağ, çevrimdışıysa önbellekteki index.html
   if (request.mode === 'navigate') {
@@ -142,7 +226,7 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-`
+${SW_PUSH_HANDLERS_SNIPPET}`
       fs.writeFileSync(path.join(outDir, 'sw.js'), swSource, 'utf8')
     },
   }
@@ -326,7 +410,90 @@ function rikaSeoPlugin(): Plugin {
   }
 }
 
+async function readIncomingBody(req: IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  }
+  return Buffer.concat(chunks)
+}
+
+function createLocalApiMiddleware(): Connect.NextHandleFunction {
+  return async (req, res, next) => {
+    const rawUrl = req.url || '/'
+    const pathname = rawUrl.split('?')[0].replace(/\/+$/, '') || '/'
+    if (pathname !== '/api/push/subscribe' && pathname !== '/api/cron/daily-mesk') {
+      next()
+      return
+    }
+
+    const method = (req.method || 'GET').toUpperCase()
+    const host = req.headers.host || 'localhost:5173'
+    const fullUrl = `http://${host}${rawUrl}`
+
+    const headers = new Headers()
+    for (const [k, v] of Object.entries(req.headers)) {
+      if (Array.isArray(v)) {
+        for (const item of v) headers.append(k, item)
+      } else if (typeof v === 'string') {
+        headers.set(k, v)
+      }
+    }
+
+    const hasBody = method !== 'GET' && method !== 'HEAD'
+    const bodyBuf = hasBody ? await readIncomingBody(req) : undefined
+    const webReq = new Request(fullUrl, {
+      method,
+      headers,
+      body: bodyBuf && bodyBuf.length > 0 ? new Uint8Array(bodyBuf) : undefined,
+    })
+
+    let webRes: Response | null = null
+    if (pathname === '/api/push/subscribe') {
+      if (method === 'GET') webRes = await pushSubscribeApi.GET()
+      else if (method === 'POST') webRes = await pushSubscribeApi.POST(webReq)
+      else if (method === 'DELETE') webRes = await pushSubscribeApi.DELETE(webReq)
+    } else if (pathname === '/api/cron/daily-mesk' && method === 'GET') {
+      webRes = await dailyMeskCronApi.GET(webReq)
+    }
+
+    if (!webRes) {
+      res.statusCode = 405
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ ok: false, error: 'Method Not Allowed' }))
+      return
+    }
+
+    res.statusCode = webRes.status
+    webRes.headers.forEach((value, key) => {
+      res.setHeader(key, value)
+    })
+    const outBuf = Buffer.from(await webRes.arrayBuffer())
+    res.end(outBuf)
+  }
+}
+
+function rikaLocalApiPlugin(): Plugin {
+  return {
+    name: 'rika-local-api',
+    configResolved(config) {
+      const allEnv = loadEnv(config.mode, config.root, '')
+      for (const [key, val] of Object.entries(allEnv)) {
+        if (process.env[key] === undefined) {
+          process.env[key] = val
+        }
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use(createLocalApiMiddleware())
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(createLocalApiMiddleware())
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), rikaPwaPlugin(), rikaSeoPlugin()],
+  plugins: [react(), tailwindcss(), rikaLocalApiPlugin(), rikaPwaPlugin(), rikaSeoPlugin()],
   assetsInclude: ['**/*.wasm'],
 })

@@ -85,6 +85,13 @@ const OTHER_LIBRARIES: OpenSourceItem[] = [
     licenseUrl: 'https://github.com/vercel/speed-insights/blob/main/LICENSE',
     projectUrl: 'https://github.com/vercel/speed-insights',
   },
+  {
+    name: 'web-push',
+    description: 'İsteğe bağlı Günün Meşki & Cuma Levhası VAPID Web Push şifrelemesi',
+    license: 'MPL-2.0',
+    licenseUrl: 'https://github.com/web-push-libs/web-push/blob/master/LICENSE',
+    projectUrl: 'https://github.com/web-push-libs/web-push',
+  },
 ]
 
 function TeaGlassIcon({ className = 'w-4 h-4' }: { className?: string }) {

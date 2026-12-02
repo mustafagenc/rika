@@ -3,7 +3,16 @@
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
 import type { ShapedDocument } from './rikaShaper'
-import { SAMPLE_PRESETS } from './presets'
+import { SAMPLE_PRESETS, type SamplePreset } from './presets'
+import type { LevhaSnapshot } from './history'
+import {
+  applyPdfMetadata,
+  buildLevhaMetadata,
+  buildSvgMetadataXml,
+  DEFAULT_EXPORT_DPI,
+  injectPngBlobMetadata,
+  RIKA_APP_URL,
+} from './levhaMetadata'
 import {
   type FrameStyleId,
   type PaperStyleId,
@@ -17,7 +26,12 @@ import {
 } from './paperTextures'
 
 function escapeXml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
 }
 
 const SLUG_CHAR_MAP: Record<string, string> = {
@@ -146,6 +160,7 @@ export function buildLevhaFilenameBase(options: {
 export interface ExportConfig {
   doc: ShapedDocument
   paperStyle: PaperStyleId
+  paperColor?: string
   textureIntensity?: number
   showFrame: boolean
   frameStyle?: FrameStyleId
@@ -156,6 +171,30 @@ export interface ExportConfig {
   subtitleSize?: TurkishSubtitleSize
   subtitleSingleLine?: boolean
   filenameBase?: string
+  sourceText?: string
+  rikaText?: string
+  snapshot?: LevhaSnapshot
+  preset?: SamplePreset | null
+}
+
+function resolveExportMetadata(config: ExportConfig, widthPx: number, heightPx: number) {
+  return buildLevhaMetadata({
+    sourceText: config.sourceText,
+    rikaText: config.rikaText,
+    subtitleText: config.subtitleText,
+    paperStyle: config.paperStyle,
+    paperColor: config.paperColor,
+    textureIntensity: config.textureIntensity,
+    showFrame: config.showFrame,
+    frameStyle: config.frameStyle,
+    frameColor: config.frameColor,
+    inkColor: config.inkColor,
+    widthPx,
+    heightPx,
+    dpi: DEFAULT_EXPORT_DPI,
+    snapshot: config.snapshot,
+    preset: config.preset,
+  })
 }
 
 export function triggerDownload(blobOrUrl: Blob | string, filename: string): void {
@@ -257,9 +296,13 @@ export async function renderPngBlob(config: ExportConfig, scaleMultiplier = 3): 
   await ensurePaperTextureLoaded(config.paperStyle)
   const canvas = renderCompleteCanvas(config, scaleMultiplier)
 
-  return new Promise((resolve) => {
+  const rawBlob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/png')
   })
+  if (!rawBlob) return null
+
+  const meta = resolveExportMetadata(config, canvas.width, canvas.height)
+  return injectPngBlobMetadata(rawBlob, meta)
 }
 
 export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Promise<void> {
@@ -335,9 +378,13 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
   )
   const escapedWm = escapeXml(wm.text)
 
+  const meta = resolveExportMetadata(config, doc.width, doc.height)
+  const metadataXml = buildSvgMetadataXml(meta)
+  const designAttr = meta.designUrl ? ` data-rika-design-url="${escapeXml(meta.designUrl)}"` : ''
+
   const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}" shape-rendering="geometricPrecision">
-  <title>Rik'a Hat Levhası</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.width} ${doc.height}" width="${doc.width}" height="${doc.height}" shape-rendering="geometricPrecision" role="img" data-rika-generator="${RIKA_APP_URL}"${designAttr}>
+${metadataXml}
 ${bgElement}  <g fill="${inkColor}">
 ${pathsXml}
   </g>
@@ -368,6 +415,9 @@ export async function exportAsPdf(config: ExportConfig): Promise<void> {
     unit: 'mm',
     format: [pdfW, pdfH],
   })
+
+  const meta = resolveExportMetadata(config, canvas.width, canvas.height)
+  applyPdfMetadata(pdf, meta)
 
   if (paperStyle === 'seffaf') {
     pdf.setFillColor(255, 255, 255)

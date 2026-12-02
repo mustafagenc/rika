@@ -195,12 +195,13 @@ try {
     'Runtime.evaluate',
     {
       expression: `(async () => {
-        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }] = await Promise.all([
+        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }] = await Promise.all([
           import('/src/lib/presets.ts'),
           import('/src/lib/ottomanEngine.ts'),
           import('/src/lib/rikaShaper.ts'),
           import('/src/lib/paperTextures.ts'),
           import('/src/lib/exporter.ts'),
+          import('/src/lib/levhaMetadata.ts'),
         ]);
         await Promise.all([initRikaShaper(), ensurePaperTextureLoaded('aharli'), document.fonts.ready]);
         if (document.fonts && document.fonts.load) {
@@ -250,7 +251,28 @@ try {
             subtitleSize: spec.subtitleSize,
             subtitleSingleLine: false,
           }, 1);
-          return canvas.toDataURL('image/webp', 0.90).split(',')[1];
+          const rawBase64 = canvas.toDataURL('image/webp', 0.90).split(',')[1];
+          const binary = atob(rawBase64);
+          const rawBytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) rawBytes[i] = binary.charCodeAt(i);
+          const meta = buildLevhaMetadata({
+            sourceText: p.input,
+            rikaText,
+            subtitleText: subtitle,
+            langMode: p.mode,
+            paperStyle: 'aharli',
+            showFrame: true,
+            frameStyle: 'klasik',
+            frameColor: '#9a7432',
+            inkColor: '#181310',
+            widthPx: spec.width,
+            heightPx: spec.height,
+            preset: p,
+          });
+          const enriched = injectWebpMetadata(rawBytes, meta);
+          let outBin = '';
+          for (let i = 0; i < enriched.length; i++) outBin += String.fromCharCode(enriched[i]);
+          return btoa(outBin);
         };
 
         window.__RIKA_GEN__ = {

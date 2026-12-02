@@ -25,9 +25,11 @@ export interface SamplePreset {
   mode: 'tr-to-ota' | 'direct-arabic'
   reading: string
   note: string
+  source?: string
+  tags?: string[]
 }
 
-export const SAMPLE_PRESETS: SamplePreset[] = [
+const RAW_SAMPLE_PRESETS: SamplePreset[] = [
   // Dualar & Salavatlar (22)
   {
     id: 'salavat-uzun',
@@ -1064,3 +1066,295 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     note: 'Bayram günleri için geleneksel tebrik ve iyi dilek levhası.',
   },
 ]
+
+const PRESET_META_BY_ID: Record<string, { source: string; tags: string[] }> = {
+  'salavat-uzun': { source: 'Salavât-ı Şerîfe Geleneği', tags: ['salavat', 'dua', 'hz. muhammed'] },
+  besmele: {
+    source: "Kur'an-ı Kerîm — Fâtiha Sûresi 1. Âyet",
+    tags: ['besmele', 'bismillah', 'başlangıç', 'bereket'],
+  },
+  'rabbi-yessir': {
+    source: 'Klasik Osmanlı Mektep ve Hat Meşk Duası',
+    tags: ['kolaylık', 'başlangıç duası', 'ilim', 'meşk'],
+  },
+  'kelime-i-tevhid': { source: 'İslâm İnanç Esası (Kelime-i Tevhîd)', tags: ['tevhid', 'iman', 'zikir'] },
+  hasbunallah: {
+    source: "Kur'an-ı Kerîm — Âl-i İmrân Sûresi 173. Âyet",
+    tags: ['tevekkül', 'teslimiyet', 'güven'],
+  },
+  'la-havle': {
+    source: 'Buhârî, Megâzî 38 • Müslim, Zikir 44',
+    tags: ['zikir', 'tevekkül', 'kudret'],
+  },
+  'rabbena-atina': {
+    source: "Kur'an-ı Kerîm — Bakara Sûresi 201. Âyet",
+    tags: ['rabbena', 'iyilik', 'dua'],
+  },
+  hamdele: {
+    source: "Kur'an-ı Kerîm — Fâtiha Sûresi 2. Âyet",
+    tags: ['hamd', 'şükür', 'elhamdülillah'],
+  },
+  estagfirullah: { source: 'İstiğfâr ve Tevbe Zikri', tags: ['istiğfar', 'tevbe', 'bağışlanma'] },
+  'subhanallah-bihamdihi': {
+    source: 'Buhârî, Daavât 65 • Müslim, Zikir 31',
+    tags: ['tesbih', 'zikir', 'hamd'],
+  },
+  'rabbi-zidni': {
+    source: "Kur'an-ı Kerîm — Tâhâ Sûresi 114. Âyet",
+    tags: ['ilim', 'öğrenme', 'hikmet'],
+  },
+  'rabbi-evzini': {
+    source: "Kur'an-ı Kerîm — Neml Sûresi 19. Âyet",
+    tags: ['şükür', 'anne baba duası', 'nimet'],
+  },
+  'salat-ummiyye': { source: 'Salât-ı Ümmiyye Geleneği', tags: ['salavat', 'dua', 'hz. muhammed'] },
+  'allahumme-barik': { source: 'Mâsûr Bereket Duası', tags: ['bereket', 'hane duası', 'rızık'] },
+  'ya-hayyu-ya-kayyum': {
+    source: 'Tirmizî, Daavât 91 (Esmaü’l-Hüsnâ Niyazı)',
+    tags: ['esmaül hüsna', 'rahmet', 'niyaz'],
+  },
+  'allahumme-efina': { source: 'Tirmizî, Daavât 76', tags: ['af', 'afiyet', 'sıhhat'] },
+  'allahumme-ehsin': { source: 'Ahmed b. Hanbel, Müsned', tags: ['hüsn-i akıbet', 'hayır', 'dua'] },
+  'la-ilahe-illa-ente': {
+    source: "Kur'an-ı Kerîm — Enbiyâ Sûresi 87. Âyet",
+    tags: ['hz. yunus duası', 'ferahlık', 'tesbih'],
+  },
+  'rabbena-la-tuzig': {
+    source: "Kur'an-ı Kerîm — Âl-i İmrân Sûresi 8. Âyet",
+    tags: ['hidayet', 'sebat', 'rahmet'],
+  },
+  'rabbi-ishrah': {
+    source: "Kur'an-ı Kerîm — Tâhâ Sûresi 25–26. Âyetler",
+    tags: ['inşirah', 'hz. musa duası', 'kolaylık'],
+  },
+  'allahumme-einni': {
+    source: 'Ebû Dâvûd, Vitir 26 • Nesâî, Sehv 60',
+    tags: ['zikir', 'şükür', 'ibadet'],
+  },
+  'nikah-bereket-duasi': {
+    source: 'Ebû Dâvûd, Nikâh 38 • Tirmizî, Nikâh 7',
+    tags: ['nikah', 'evlilik', 'davetiye', 'bereket'],
+  },
+  'bu-da-gecer': {
+    source: 'Klasik Osmanlı Tekke ve Hat Levhası Geleneği',
+    tags: ['sabır', 'teselli', 'fânilik', 'duvar tablosu'],
+  },
+  'edeb-ya-hu': {
+    source: 'Klasik Osmanlı Dergâh ve Hat Levhası Geleneği',
+    tags: ['edep', 'tasavvuf', 'ahlak', 'duvar tablosu'],
+  },
+  'hos-gor-ya-hu': {
+    source: 'Klasik Tasavvuf ve Hat Levhası Geleneği',
+    tags: ['hoşgörü', 'müsamaha', 'tasavvuf'],
+  },
+  hic: {
+    source: 'Klasik Osmanlı Hat ve Tasavvuf Geleneği',
+    tags: ['hiç', 'tevazu', 'tasavvuf', 'minimal levha'],
+  },
+  tevekkeltu: { source: 'Klasik İslâm Hat Levhası İbaresi', tags: ['tevekkül', 'teslimiyet', 'güven'] },
+  'masallah-kan': {
+    source: 'Ebû Dâvûd, Edeb 101',
+    tags: ['maşallah', 'bereket', 'hane levhası'],
+  },
+  'sabir-sukur': { source: 'Klasik Osmanlı Vecizesi', tags: ['sabır', 'şükür', 'saadet'] },
+  masallah: { source: "Kur'an-ı Kerîm — Kehf Sûresi 39. Âyet İbaresi", tags: ['maşallah', 'bereket', 'ev hediyesi'] },
+  'masallah-tebarekallah': {
+    source: 'Klasik İslâm Hat Levhası İbaresi',
+    tags: ['maşallah', 'tebarekallah', 'bereket', 'hane levhası'],
+  },
+  'subhanallah-levha': { source: 'Tesbîh-i Şerîf', tags: ['sübhanallah', 'tesbih', 'zikir'] },
+  'elhamdulillah-levha': { source: 'Hamd ve Şükür Levhası', tags: ['elhamdülillah', 'şükür', 'hamd'] },
+  'allahu-ekber': { source: 'Tekbîr-i Şerîf', tags: ['tekbir', 'allahü ekber', 'zikir'] },
+  'bismillah-kisa': { source: 'Besmele-i Şerîfe (Kısa İstif)', tags: ['bismillah', 'başlangıç', 'bereket'] },
+  'ya-malikel-mulk': {
+    source: "Kur'an-ı Kerîm — Âl-i İmrân Sûresi 26. Âyet İbaresi",
+    tags: ['mülk', 'esmaül hüsna', 'iş yeri levhası'],
+  },
+  'el-mulku-lillah': {
+    source: "Kur'an-ı Kerîm — Mü'min Sûresi 16. Âyet İbaresi",
+    tags: ['el-mülkü lillah', 'mimari kitabe', 'klasik levha'],
+  },
+  'huvel-baki': {
+    source: 'Klasik Osmanlı Kitâbe ve Hat Geleneği',
+    tags: ['hüvel baki', 'beka', 'klasik levha'],
+  },
+  'allah-celle-celaluhu': { source: 'Lafzatullah Klasik Levha', tags: ['lafzatullah', 'allah', 'klasik levha'] },
+  'muhammed-resulullah': { source: 'İsm-i Nebî Klasik Levha', tags: ['hz. muhammed', 'ism-i nebi', 'klasik levha'] },
+  'haza-min-fadli-rabbi': {
+    source: "Kur'an-ı Kerîm — Neml Sûresi 40. Âyet",
+    tags: ['şükür', 'nimet', 'ev ve iş yeri levhası'],
+  },
+  've-ma-tevfiki': {
+    source: "Kur'an-ı Kerîm — Hûd Sûresi 88. Âyet",
+    tags: ['tevfik', 'başarı', 'tevekkül'],
+  },
+  'el-kanaatu-kenzun': {
+    source: 'Beyhakî, Zühd (Klasik Hikmetli Söz)',
+    tags: ['kanaat', 'hazine', 'iktisat'],
+  },
+  'es-sabru-miftah': {
+    source: 'Klasik İslâm Hikmet Geleneği',
+    tags: ['sabır', 'ferahlık', 'kurtuluş'],
+  },
+  'el-edebu-hayrun': { source: 'Klasik İslâm Ahlâk Vecizesi', tags: ['edep', 'ahlak', 'miras'] },
+  'hayrun-nas': {
+    source: "Taberânî, el-Mu'cemü'l-Evsat",
+    tags: ['iyilik', 'faydalı insan', 'hadis'],
+  },
+  insirah: {
+    source: "Kur'an-ı Kerîm — İnşirâh Sûresi 5–6. Âyetler",
+    tags: ['inşirah', 'kolaylık', 'ümit', 'ferahlık'],
+  },
+  'rad-28': {
+    source: "Kur'an-ı Kerîm — Ra'd Sûresi 28. Âyet",
+    tags: ['kalp huzuru', 'zikir', 'huzur'],
+  },
+  'bakara-153': {
+    source: "Kur'an-ı Kerîm — Bakara Sûresi 153. Âyet",
+    tags: ['sabır', 'ayet', 'teselli'],
+  },
+  'hadis-niyet': {
+    source: "Buhârî, Bed'ü'l-Vahy 1 • Müslim, İmâre 155",
+    tags: ['niyet', 'ihlas', 'hadis-i şerif'],
+  },
+  'hadis-kolaylastirin': {
+    source: 'Buhârî, İlim 11 • Müslim, Cihâd 6',
+    tags: ['kolaylık', 'müjde', 'hadis-i şerif'],
+  },
+  'hadis-guzel-soz': {
+    source: 'Buhârî, Edeb 34 • Müslim, Zekât 56',
+    tags: ['güzel söz', 'sadaka', 'nezaket'],
+  },
+  'el-ilm-nur': { source: 'Klasik İlim Hikmeti', tags: ['ilim', 'nur', 'eğitim'] },
+  'fatiha-5': {
+    source: "Kur'an-ı Kerîm — Fâtiha Sûresi 5. Âyet",
+    tags: ['fatiha', 'kulluk', 'istiâne'],
+  },
+  'bakara-286': {
+    source: "Kur'an-ı Kerîm — Bakara Sûresi 286. Âyet",
+    tags: ['amenerrasulü', 'rahmet', 'kolaylık'],
+  },
+  'ali-imran-139': {
+    source: "Kur'an-ı Kerîm — Âl-i İmrân Sûresi 139. Âyet",
+    tags: ['ümit', 'cesaret', 'teselli'],
+  },
+  'ali-imran-159': {
+    source: "Kur'an-ı Kerîm — Âl-i İmrân Sûresi 159. Âyet",
+    tags: ['tevekkül', 'azim', 'kararlılık'],
+  },
+  'enfal-46': {
+    source: "Kur'an-ı Kerîm — Enfâl Sûresi 46. Âyet",
+    tags: ['sabır', 'sebat', 'ayet'],
+  },
+  'hud-56': {
+    source: "Kur'an-ı Kerîm — Hûd Sûresi 56. Âyet",
+    tags: ['tevekkül', 'teslimiyet', 'ayet'],
+  },
+  'ibrahim-7': {
+    source: "Kur'an-ı Kerîm — İbrâhîm Sûresi 7. Âyet",
+    tags: ['şükür', 'bereket', 'nimet'],
+  },
+  'nahl-90': {
+    source: "Kur'an-ı Kerîm — Nahl Sûresi 90. Âyet",
+    tags: ['adalet', 'ihsan', 'iyilik'],
+  },
+  'isra-80': {
+    source: "Kur'an-ı Kerîm — İsrâ Sûresi 80. Âyet",
+    tags: ['doğruluk', 'sıdk', 'dua'],
+  },
+  'ankebut-69': {
+    source: "Kur'an-ı Kerîm — Ankebût Sûresi 69. Âyet",
+    tags: ['gayret', 'ihsan', 'hidayet'],
+  },
+  'zumer-53': {
+    source: "Kur'an-ı Kerîm — Zümer Sûresi 53. Âyet",
+    tags: ['ümit', 'rahmet', 'bağışlanma'],
+  },
+  'hadid-4': {
+    source: "Kur'an-ı Kerîm — Hadîd Sûresi 4. Âyet",
+    tags: ['yakınlık', 'huzur', 'murakabe'],
+  },
+  'talak-3': {
+    source: "Kur'an-ı Kerîm — Talâk Sûresi 3. Âyet",
+    tags: ['tevekkül', 'rızık', 'teslimiyet'],
+  },
+  'kalem-4': {
+    source: "Kur'an-ı Kerîm — Kalem Sûresi 4. Âyet",
+    tags: ['güzel ahlak', 'hz. muhammed', 'ayet'],
+  },
+  'hadis-merhamet': {
+    source: 'Buhârî, Tevhîd 2 • Müslim, Fezâil 66',
+    tags: ['merhamet', 'şefkat', 'hadis-i şerif'],
+  },
+  'hadis-tebessum': {
+    source: 'Tirmizî, Birr 36',
+    tags: ['tebessüm', 'sadaka', 'güler yüz'],
+  },
+  'hadis-haya': {
+    source: 'Buhârî, Îmân 16 • Müslim, Îmân 59',
+    tags: ['haya', 'edep', 'iman'],
+  },
+  'yunus-ilim': { source: 'Yûnus Emre', tags: ['yunus emre', 'ilim', 'irfan', 'kendini bilmek'] },
+  'yunus-sevelim': { source: 'Yûnus Emre', tags: ['yunus emre', 'sevgi', 'muhabbet'] },
+  'fuzuli-ask': { source: 'Fuzûlî', tags: ['fuzuli', 'divan şiiri', 'aşk', 'beyit'] },
+  'seyh-galib': { source: 'Şeyh Gâlib (Hüsn ü Aşk)', tags: ['şeyh galib', 'insan', 'divan şiiri'] },
+  'baki-hos-sada': { source: 'Bâkî', tags: ['baki', 'hoş sada', 'divan şiiri', 'eser'] },
+  'mevlana-gel': { source: 'Mevlânâ Celâleddîn-i Rûmî (İsnat Edilen Rubâî)', tags: ['mevlana', 'ümit', 'hoşgörü'] },
+  'yunus-yaratilan': { source: 'Yûnus Emre', tags: ['yunus emre', 'hoşgörü', 'yaratılan'] },
+  'yunus-gonul': { source: 'Yûnus Emre', tags: ['yunus emre', 'gönül', 'incitmemek'] },
+  'yunus-ask-gelince': { source: 'Yûnus Emre', tags: ['yunus emre', 'ilahi aşk', 'tasavvuf'] },
+  'yunus-benden-iceri': { source: 'Yûnus Emre', tags: ['yunus emre', 'hakikat', 'iç alem'] },
+  'yunus-soz-ola': { source: 'Yûnus Emre', tags: ['yunus emre', 'sözün gücü', 'hikmet'] },
+  'mevlana-kalp-deniz': { source: 'Mevlânâ Celâleddîn-i Rûmî (Mesnevî)', tags: ['mevlana', 'kalp', 'söz'] },
+  'mevlana-yeni-seyler': { source: 'Mevlânâ Celâleddîn-i Rûmî (Dîvân-ı Kebîr)', tags: ['mevlana', 'yenilik', 'umut'] },
+  'mevlana-umit': { source: 'Mevlânâ Celâleddîn-i Rûmî', tags: ['mevlana', 'ümit', 'güneş'] },
+  'mevlana-hamdim': { source: 'Mevlânâ Celâleddîn-i Rûmî', tags: ['mevlana', 'kemal', 'tasavvuf'] },
+  'nabi-edeb': { source: 'Nâbî', tags: ['nabi', 'edep', 'divan şiiri', 'ahlak'] },
+  'haci-bektas-incitme': { source: 'Hacı Bektaş-ı Velî', tags: ['hacı bektaş-ı veli', 'hoşgörü', 'incitmemek'] },
+  'haci-bektas-arayan': { source: 'Hacı Bektaş-ı Velî', tags: ['hacı bektaş-ı veli', 'irfan', 'öz'] },
+  'nesimi-iki-cihan': { source: 'Seyyid Nesîmî', tags: ['nesimi', 'insan', 'tasavvuf', 'divan şiiri'] },
+  'gonul-kirmak': { source: 'Klasik Tasavvuf İrfânı', tags: ['gönül', 'incitmemek', 'tasavvuf'] },
+  'fuzuli-canan': { source: 'Fuzûlî', tags: ['fuzuli', 'vefa', 'divan şiiri'] },
+  'edeb-ya-allah': { source: 'Klasik Tasavvuf Sözü', tags: ['gönül gözü', 'irfan', 'tasavvuf'] },
+  'gonul-soz': { source: 'Neşet Ertaş / Anadolu İrfan Geleneği', tags: ['gönül', 'dostluk', 'selam'] },
+  'istanbul-hat': { source: 'Hüsn-i Hat Tarihi Vecizesi', tags: ['istanbul', 'hat sanatı', 'kültür'] },
+  'hayirli-gunler': { source: 'Geleneksel Osmanlı Tebrik İbaresi', tags: ['tebrik', 'bereket', 'iyi dilek'] },
+  'dostluk-vefa': { source: 'Klasik Ahlâk ve Edebiyat Sözü', tags: ['dostluk', 'vefa', 'hediye levha'] },
+  'sabir-meyvesi': { source: 'Türk Atasözü', tags: ['sabır', 'atasözü', 'azim'] },
+  'iyilik-denize-at': { source: 'Türk Atasözü', tags: ['iyilik', 'ihlas', 'atasözü'] },
+  'tatli-dil': { source: 'Türk Atasözü', tags: ['tatlı dil', 'nezaket', 'atasözü'] },
+  'marifet-iltifat': { source: 'Klasik Osmanlı Vecizesi', tags: ['marifet', 'sanat', 'takdir'] },
+  'usul-esastan': { source: 'Osmanlı Hukuk ve Âdâb Vecizesi', tags: ['usul', 'edep', 'hukuk'] },
+  'kem-alat': { source: 'Klasik Osmanlı Zanaat Vecizesi', tags: ['ustalık', 'zanaat', 'mükemmellik'] },
+  'vakit-nakittir': { source: 'Klasik Atasözü ve Özdeyiş', tags: ['vakit', 'zaman', 'çalışkanlık'] },
+  'guzel-goren': { source: 'Bediüzzaman Said Nursî / Klasik Tefekkür Vecizesi', tags: ['tefekkür', 'huzur', 'güzel bakış'] },
+  'gonul-ferman': { source: 'Türk Atasözü', tags: ['gönül', 'sevgi', 'atasözü'] },
+  'bir-el-iki-el': { source: 'Türk Atasözü', tags: ['birlik', 'dayanışma', 'atasözü'] },
+  'damlaya-damlaya': { source: 'Türk Atasözü', tags: ['emek', 'istikrar', 'atasözü'] },
+  'akil-yasta-degil': { source: 'Türk Atasözü', tags: ['akıl', 'hikmet', 'atasözü'] },
+  'sadik-dost-kitap': { source: 'Klasik İlim ve Kitap Özdeyişi', tags: ['kitap', 'okuma', 'kütüphane levhası'] },
+  'sukut-ikrardan': { source: 'Mecelle-i Ahkâm-ı Adliyye, Madde 67', tags: ['sükut', 'mecelle', 'hikmet'] },
+  'kalem-kilic': { source: 'Klasik İlim ve Edebiyat Özdeyişi', tags: ['kalem', 'yazı', 'ilim'] },
+  'dua-ferah': { source: 'Geleneksel Hâne ve Gönül Duası', tags: ['ferahlık', 'dua', 'huzur'] },
+  'ramazan-tebrik': { source: 'Geleneksel Osmanlı Ramazan Tebriği', tags: ['ramazan', 'tebrik', 'bereket'] },
+  'bayram-tebrik': { source: 'Geleneksel Osmanlı Bayram Tebriği', tags: ['bayram', 'tebrik', 'hane duası'] },
+}
+
+const DEFAULT_SOURCE_BY_CATEGORY: Record<PresetCategory, string> = {
+  'Dualar & Salavatlar': 'Geleneksel İslâm Dua Külliyatı',
+  'Klasik Levhalar': 'Klasik Osmanlı Hat Geleneği',
+  'Ayet & Hadisler': 'Kur’an-ı Kerîm ve Hadîs-i Şerîf Külliyatı',
+  'Tasavvuf & Divan': 'Klasik Tasavvuf ve Divan Edebiyatı',
+  'Osmanlıca Edebi': 'Osmanlı Türkçesi Özdeyiş ve Atasözleri',
+}
+
+function enrichSamplePreset(preset: SamplePreset): SamplePreset {
+  const extra = PRESET_META_BY_ID[preset.id]
+  return {
+    ...preset,
+    source: preset.source ?? extra?.source ?? DEFAULT_SOURCE_BY_CATEGORY[preset.category],
+    tags: preset.tags ?? extra?.tags ?? [preset.category.toLowerCase()],
+  }
+}
+
+export const SAMPLE_PRESETS: SamplePreset[] = RAW_SAMPLE_PRESETS.map(enrichSamplePreset)
