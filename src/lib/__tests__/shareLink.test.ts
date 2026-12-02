@@ -115,4 +115,17 @@ describe('shareLink tasarım URL kodlama ve çözme', () => {
     expect(sanitized.paperStyle).toBe(DEFAULT_ATELIER_STATE.paperStyle)
     expect(sanitized.fontId).toBe(DEFAULT_ATELIER_STATE.fontId)
   })
+
+  it('whatsapp-post ve whatsapp-status boyut seçeneklerini #tasarim= içinde kayıpsız taşır', () => {
+    for (const presetId of ['whatsapp-post', 'whatsapp-status'] as const) {
+      const snap = sanitizeLevhaSnapshot({ canvasPreset: presetId }, DEFAULT_ATELIER_STATE)
+      expect(snap.canvasPreset).toBe(presetId)
+      const url = new URL(buildShareableDesignUrl(snap, DEFAULT_ATELIER_STATE, 'https://rikapp.tr/'))
+      const decoded = parseDesignFromLocation(
+        { hash: url.hash, search: url.search },
+        DEFAULT_ATELIER_STATE
+      )
+      expect(decoded?.canvasPreset).toBe(presetId)
+    }
+  })
 })

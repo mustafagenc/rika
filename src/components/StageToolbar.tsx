@@ -63,9 +63,12 @@ function getPresetShapeClass(id: CanvasPresetId): string {
   switch (id) {
     case 'square-1x1':
       return 'w-3 h-3'
+    case 'whatsapp-post':
+      return 'w-3.5 h-2.5'
     case 'post-4x5':
     case 'pinterest-2x3':
       return 'w-2.5 h-3.5'
+    case 'whatsapp-status':
     case 'reels-9x16':
     case 'youtube-shorts':
       return 'w-2 h-3.5'

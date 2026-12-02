@@ -11,6 +11,8 @@ export type RikaFontId = 'aref-regular' | 'aref-bold'
 export type TextAlignOption = 'center' | 'right' | 'left' | 'justify'
 export type CanvasPresetId =
   | 'auto'
+  | 'whatsapp-post'
+  | 'whatsapp-status'
   | 'square-1x1'
   | 'post-4x5'
   | 'reels-9x16'
@@ -51,6 +53,38 @@ export const CANVAS_PRESETS: CanvasPresetMeta[] = [
     fontMultiplier: 1,
     pngScale: 3,
     fileSlug: 'klasik',
+  },
+  {
+    id: 'whatsapp-post',
+    name: 'WhatsApp Mesaj',
+    shortRatio: '4:3',
+    subtitle: 'WhatsApp sohbet ve grup balonunda kırpılmadan tam görünen levha kartı (1200×900)',
+    fixedWidth: 1200,
+    fixedHeight: 900,
+    minWidth: 1200,
+    minHeight: 900,
+    maxLineWidth: 920,
+    paddingX: 140,
+    paddingY: 125,
+    fontMultiplier: 1.2,
+    pngScale: 2,
+    fileSlug: 'whatsapp-mesaj',
+  },
+  {
+    id: 'whatsapp-status',
+    name: 'WhatsApp Durum',
+    shortRatio: '9:16',
+    subtitle: 'WhatsApp Durum üst profil ve alt yanıt alanına taşmayan güvenli levha (1080×1920)',
+    fixedWidth: 1080,
+    fixedHeight: 1920,
+    minWidth: 1080,
+    minHeight: 1920,
+    maxLineWidth: 760,
+    paddingX: 160,
+    paddingY: 265,
+    fontMultiplier: 1.22,
+    pngScale: 2,
+    fileSlug: 'whatsapp-durum',
   },
   {
     id: 'square-1x1',
