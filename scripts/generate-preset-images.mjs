@@ -5,6 +5,8 @@
  *   pnpm generate:preset-images
  *   node scripts/generate-preset-images.mjs --skip-upload      # Sadece yerel doğrulama için
  *   node scripts/generate-preset-images.mjs --pinterest-only   # Yalnızca 2:3 Pinterest Pin (-pin.webp) üret/yükle
+ *   node scripts/generate-preset-images.mjs --wallpapers-only  # Yalnızca telefon duvar kâğıtlarını (-duvar-kagidi-*.webp) üret/yükle
+ *   node scripts/generate-preset-images.mjs --wallpapers-only --only=hic,besmele  # Duvar kâğıtlarını verilen levha kimlikleriyle sınırla
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
@@ -20,6 +22,11 @@ const BASE_URL = `http://127.0.0.1:${VITE_PORT}/`
 const SKIP_UPLOAD = process.argv.includes('--skip-upload')
 const SQUARE_ONLY = process.argv.includes('--square-only')
 const PINTEREST_ONLY = process.argv.includes('--pinterest-only')
+const WALLPAPERS_ONLY = process.argv.includes('--wallpapers-only')
+const ONLY_IDS = (process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length) ?? '')
+  .split(',')
+  .map((x) => x.trim())
+  .filter(Boolean)
 const OUT_DEBUG_DIR = path.join(ROOT_DIR, '.cache', 'preset-webp')
 
 // .env ve .env.local dosyalarını yükle
@@ -195,7 +202,7 @@ try {
     'Runtime.evaluate',
     {
       expression: `(async () => {
-        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }, { DEFAULT_ATELIER_STATE }, { sanitizeLevhaSnapshot }] = await Promise.all([
+        const [{ SAMPLE_PRESETS }, { convertToRikaScript }, { initRikaShaper, shapeRikaText }, { ensurePaperTextureLoaded, getTurkishSubtitleSpec }, { renderCompleteCanvas }, { buildLevhaMetadata, injectWebpMetadata }, { DEFAULT_ATELIER_STATE }, { sanitizeLevhaSnapshot }, { CANVAS_PRESETS }, { setCustomPaperColor }, wallpapers] = await Promise.all([
           import('/src/lib/presets.ts'),
           import('/src/lib/ottomanEngine.ts'),
           import('/src/lib/rikaShaper.ts'),
@@ -204,8 +211,12 @@ try {
           import('/src/lib/levhaMetadata.ts'),
           import('/src/lib/atelierState.ts'),
           import('/src/lib/shareLink.ts'),
+          import('/src/lib/rikaShaper.ts'),
+          import('/src/lib/paperTextures.ts'),
+          import('/src/lib/wallpapers.ts'),
         ]);
         await Promise.all([initRikaShaper(), ensurePaperTextureLoaded('aharli'), document.fonts.ready]);
+        await Promise.all(wallpapers.WALLPAPER_THEMES.map((t) => ensurePaperTextureLoaded(t.paperStyle)));
         if (document.fonts && document.fonts.load) {
           await Promise.all([
             document.fonts.load('italic 500 24px "Cormorant Garamond"'),
@@ -291,8 +302,90 @@ try {
           return btoa(outBin);
         };
 
+        const canvasToWebpBytes = (canvas, quality) => {
+          const raw = atob(canvas.toDataURL('image/webp', quality).split(',')[1]);
+          const bytes = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+          return bytes;
+        };
+        const bytesToBase64 = (bytes) => {
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin);
+        };
+        const renderWallpaper = (p, theme) => {
+          const spec = CANVAS_PRESETS.find((c) => c.id === 'phone-wallpaper');
+          const rikaText = convertToRikaScript(p.input, { mode: p.mode, removeHarakat: false });
+          const doc = shapeRikaText({
+            text: rikaText,
+            fontSize: Math.round(wallpapers.WALLPAPER_PEN_NIB_MM * 32 * spec.fontMultiplier),
+            lineHeight: 1.72,
+            wordSpacing: 0.15,
+            fontId: 'aref-regular',
+            align: 'center',
+            autoWrap: true,
+            maxLineWidth: spec.maxLineWidth,
+            paddingX: spec.paddingX,
+            paddingY: spec.paddingY,
+            bottomReserve: 0,
+            minWidth: spec.minWidth,
+            minHeight: spec.minHeight,
+            fixedWidth: spec.fixedWidth,
+            fixedHeight: spec.fixedHeight,
+          });
+          if (theme.paperStyle === 'duz-renk') setCustomPaperColor(theme.paperColor);
+          const canvas = renderCompleteCanvas({
+            doc,
+            paperStyle: theme.paperStyle,
+            paperColor: theme.paperColor,
+            textureIntensity: 1,
+            showFrame: false,
+            frameColor: '#9a7432',
+            inkColor: theme.inkColor,
+            subtitleText: '',
+          }, 4 / 3);
+          const snapshot = wallpapers.buildWallpaperSnapshot(p, theme);
+          const meta = buildLevhaMetadata({
+            sourceText: p.input,
+            rikaText,
+            subtitleText: '',
+            langMode: p.mode,
+            paperStyle: theme.paperStyle,
+            paperColor: theme.paperColor,
+            showFrame: false,
+            frameColor: '#9a7432',
+            inkColor: theme.inkColor,
+            widthPx: 1440,
+            heightPx: 3120,
+            snapshot,
+            preset: p,
+          });
+          const large = injectWebpMetadata(canvasToWebpBytes(canvas, 0.90), meta);
+          const smallCanvas = document.createElement('canvas');
+          smallCanvas.width = 540;
+          smallCanvas.height = 1170;
+          const sctx = smallCanvas.getContext('2d');
+          sctx.imageSmoothingQuality = 'high';
+          sctx.drawImage(canvas, 0, 0, 540, 1170);
+          const small = canvasToWebpBytes(smallCanvas, 0.82);
+          return {
+            largeName: wallpapers.wallpaperFileName(p.id, theme.id),
+            smallName: wallpapers.wallpaperFileName(p.id, theme.id, true),
+            largeBase64: bytesToBase64(large),
+            smallBase64: bytesToBase64(small),
+          };
+        };
+
         window.__RIKA_GEN__ = {
           presets: SAMPLE_PRESETS,
+          wallpaperIds: wallpapers.WALLPAPER_PRESETS.map((p) => p.id),
+          wallpaperThemeCount: wallpapers.WALLPAPER_THEMES.length,
+          renderWallpaperOne(presetId, themeIdx) {
+            const p = wallpapers.WALLPAPER_PRESETS.find((x) => x.id === presetId);
+            const theme = wallpapers.WALLPAPER_THEMES[themeIdx];
+            if (!p || !theme) return null;
+            return renderWallpaper(p, theme);
+          },
           renderOne(idx, squareOnly, pinterestOnly) {
             const p = SAMPLE_PRESETS[idx];
             if (!p) return null;
@@ -355,43 +448,90 @@ try {
     throw new Error('Preset listesi başlatılamadı: ' + JSON.stringify(countRes))
   }
 
-  console.log(`3/4 Toplam ${total} örnek için WebP levhalar üretiliyor...`)
   await fs.mkdir(OUT_DEBUG_DIR, { recursive: true })
 
   const uploadJobs = []
-  for (let i = 0; i < total; i++) {
-    const res = await cdp.send(
+  if (WALLPAPERS_ONLY) {
+    const infoRes = await cdp.send(
       'Runtime.evaluate',
       {
-        expression: `window.__RIKA_GEN__.renderOne(${i}, ${JSON.stringify(SQUARE_ONLY)}, ${JSON.stringify(PINTEREST_ONLY)})`,
+        expression: `({ ids: window.__RIKA_GEN__.wallpaperIds, themes: window.__RIKA_GEN__.wallpaperThemeCount })`,
         returnByValue: true,
       },
       sessionId
     )
-    const item = res?.result?.value
-    if (!item?.id || (!item?.squareBase64 && !item?.pinBase64)) {
-      throw new Error(`Görsel üretilemedi (index=${i})`)
+    const info = infoRes?.result?.value
+    if (!info?.ids?.length) throw new Error('Duvar kâğıdı listesi alınamadı')
+    const unknown = ONLY_IDS.filter((id) => !info.ids.includes(id))
+    if (unknown.length) throw new Error(`Duvar kâğıdı seçkisinde olmayan kimlik: ${unknown.join(', ')}`)
+    const ids = ONLY_IDS.length ? info.ids.filter((id) => ONLY_IDS.includes(id)) : info.ids
+    console.log(`3/4 ${ids.length} levha x ${info.themes} tema için duvar kâğıdı WebP üretiliyor...`)
+    for (const id of ids) {
+      for (let t = 0; t < info.themes; t++) {
+        const res = await cdp.send(
+          'Runtime.evaluate',
+          {
+            expression: `window.__RIKA_GEN__.renderWallpaperOne(${JSON.stringify(id)}, ${t})`,
+            returnByValue: true,
+          },
+          sessionId
+        )
+        const item = res?.result?.value
+        if (!item?.largeBase64 || !item?.smallBase64) {
+          throw new Error(
+            `Duvar kâğıdı üretilemedi (${id}, tema=${t}): ${JSON.stringify(res?.exceptionDetails ?? res)}`
+          )
+        }
+        for (const [fileName, b64] of [
+          [item.largeName, item.largeBase64],
+          [item.smallName, item.smallBase64],
+        ]) {
+          const buffer = Buffer.from(b64, 'base64')
+          await fs.writeFile(path.join(OUT_DEBUG_DIR, fileName), buffer)
+          uploadJobs.push({ fileName, buffer })
+        }
+      }
+      console.log(`   Üretildi: ${id}`)
     }
-    if (item.squareBase64) {
-      const squareBuf = Buffer.from(item.squareBase64, 'base64')
-      await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-kare.webp`), squareBuf)
-      uploadJobs.push({ fileName: `${item.id}-kare.webp`, buffer: squareBuf })
-    }
+  } else {
+    console.log(`3/4 Toplam ${total} örnek için WebP levhalar üretiliyor...`)
+    for (let i = 0; i < total; i++) {
+      const res = await cdp.send(
+        'Runtime.evaluate',
+        {
+          expression: `window.__RIKA_GEN__.renderOne(${i}, ${JSON.stringify(SQUARE_ONLY)}, ${JSON.stringify(PINTEREST_ONLY)})`,
+          returnByValue: true,
+        },
+        sessionId
+      )
+      const item = res?.result?.value
+      if (!item?.id || (!item?.squareBase64 && !item?.pinBase64)) {
+        throw new Error(`Görsel üretilemedi (index=${i})`)
+      }
+      if (item.squareBase64) {
+        const squareBuf = Buffer.from(item.squareBase64, 'base64')
+        await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-kare.webp`), squareBuf)
+        uploadJobs.push({
+          fileName: `${item.id}-kare.webp`,
+          buffer: squareBuf,
+        })
+      }
 
-    if (item.wideBase64) {
-      const wideBuf = Buffer.from(item.wideBase64, 'base64')
-      await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}.webp`), wideBuf)
-      uploadJobs.push({ fileName: `${item.id}.webp`, buffer: wideBuf })
-    }
+      if (item.wideBase64) {
+        const wideBuf = Buffer.from(item.wideBase64, 'base64')
+        await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}.webp`), wideBuf)
+        uploadJobs.push({ fileName: `${item.id}.webp`, buffer: wideBuf })
+      }
 
-    if (item.pinBase64) {
-      const pinBuf = Buffer.from(item.pinBase64, 'base64')
-      await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-pin.webp`), pinBuf)
-      uploadJobs.push({ fileName: `${item.id}-pin.webp`, buffer: pinBuf })
-    }
+      if (item.pinBase64) {
+        const pinBuf = Buffer.from(item.pinBase64, 'base64')
+        await fs.writeFile(path.join(OUT_DEBUG_DIR, `${item.id}-pin.webp`), pinBuf)
+        uploadJobs.push({ fileName: `${item.id}-pin.webp`, buffer: pinBuf })
+      }
 
-    if ((i + 1) % 25 === 0 || i + 1 === total) {
-      console.log(`   Üretildi: ${i + 1}/${total}`)
+      if ((i + 1) % 25 === 0 || i + 1 === total) {
+        console.log(`   Üretildi: ${i + 1}/${total}`)
+      }
     }
   }
 
