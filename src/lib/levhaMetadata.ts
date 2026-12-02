@@ -995,7 +995,12 @@ export function extractDesignSnapshotFromBytes(
 
   // Metin tabanlı (SVG, PDF Info, XMP, MP4 ilst) alanlarda `#tasarim=...` bağlantısını tara
   const textSample = new TextDecoder('latin1').decode(bytes)
-  const match = textSample.match(DESIGN_TOKEN_REGEX)
+  let match = textSample.match(DESIGN_TOKEN_REGEX)
+  if (!match?.[1]) {
+    // jsPDF, Latin-1 dışı karakter (ör. Arapça) içeren Info alanlarını UTF-16BE yazar;
+    // ASCII bağlantının her karakterinden önce gelen NUL baytlarını atarak yeniden tara
+    match = textSample.replace(/\u0000/g, '').match(DESIGN_TOKEN_REGEX)
+  }
   if (!match?.[1]) return null
 
   return parseDesignFromLocation({ hash: `#tasarim=${match[1]}`, search: '' }, defaults)
