@@ -11,6 +11,7 @@ import {
   selectPresetForDate,
 } from '../pushSchedule'
 import { SAMPLE_PRESETS } from '../presets'
+import { detectPushSupport } from '../pushNotifications'
 import { validatePushSubscriptionInput } from '../../../api/_lib/vapid'
 import * as subscribeApi from '../../../api/push/subscribe'
 import * as dailyCronApi from '../../../api/cron/daily-mesk'
@@ -419,5 +420,40 @@ describe('Push API & Cron uç noktaları (Upstash Redis taklidiyle)', () => {
     expect(secondData.skipped).toBeUndefined()
 
     errorSpy.mockRestore()
+  })
+})
+
+describe('detectPushSupport (tarayıcı desteği)', () => {
+  function stubBrowser(nav: object, win: object = {}, standaloneMode = false) {
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: standaloneMode }),
+      navigator: nav,
+      ...win,
+    })
+    vi.stubGlobal('navigator', nav)
+    vi.stubGlobal('document', { ontouchend: null })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('iOS 26 Safari sekmesinde (webkitAudioContext yok) Ana Ekrana Ekle yönergesini seçer', () => {
+    stubBrowser({ serviceWorker: {}, maxTouchPoints: 5, standalone: false })
+    expect(detectPushSupport()).toBe('ios-needs-install')
+  })
+
+  it('Ana Ekrandan açılmış iOS uygulamasında Push API varsa hazır sayar', () => {
+    stubBrowser(
+      { serviceWorker: {}, maxTouchPoints: 5, standalone: true },
+      { PushManager: class {}, Notification: class {} },
+      true
+    )
+    expect(detectPushSupport()).toBe('ready')
+  })
+
+  it('Push API olmayan Android tarayıcısına iPhone yönergesi göstermez', () => {
+    stubBrowser({ serviceWorker: {}, maxTouchPoints: 5 })
+    expect(detectPushSupport()).toBe('unsupported')
   })
 })

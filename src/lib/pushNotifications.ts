@@ -77,12 +77,13 @@ export function detectPushSupport(): PushSupportState {
     return 'ready'
   }
 
-  // iOS / iPadOS Safari'de PushManager yalnızca Ana Ekrana Eklenmiş (standalone) PWA'da açılır
+  // iOS / iPadOS'ta PushManager yalnızca Ana Ekrana Eklenmiş (standalone) PWA'da açılır.
+  // `navigator.standalone` yalnızca iOS / iPadOS WebKit'inde bulunur; `webkitAudioContext`
+  // iOS 26'da kaldırıldığı için ayırt edici olarak kullanılamaz.
   const isTouchAppleLike =
-    'ontouchend' in document &&
+    'standalone' in navigator &&
     navigator.maxTouchPoints > 0 &&
-    !isStandaloneDisplayMode() &&
-    'webkitAudioContext' in window
+    !isStandaloneDisplayMode()
 
   if (isTouchAppleLike) {
     return 'ios-needs-install'
