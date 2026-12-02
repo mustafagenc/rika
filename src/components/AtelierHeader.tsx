@@ -2,7 +2,7 @@
  * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
  * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
  */
-import { Download, FileImage, Info } from 'lucide-react'
+import { Download, FileImage, Info, Smartphone } from 'lucide-react'
 import { RikaBrand } from './RikaLogo'
 import { PushNotificationsMenu } from './PushNotificationsMenu'
 
@@ -34,6 +34,15 @@ export function AtelierHeader({
           >
             <FileImage className="w-4 h-4 text-[#c69c53] shrink-0" />
             <span>Örnekler</span>
+          </a>
+          <a
+            href="/duvar-kagitlari"
+            aria-label="Duvar Kâğıtları"
+            data-tooltip="Telefon duvar kâğıtlarını aç"
+            className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] hover:border-[#c69c53]/50 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Smartphone className="w-4 h-4 text-[#c69c53] shrink-0" />
+            <span className="hidden sm:inline">Duvar Kâğıtları</span>
           </a>
           {hasInstallPrompt && (
             <button

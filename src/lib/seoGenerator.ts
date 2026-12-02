@@ -6,6 +6,15 @@ import path from 'node:path'
 import { renderRikaLogoSvg, RIKA_BRAND_NAME, RIKA_BRAND_TAGLINE } from './brandLogo'
 import { convertToRikaScript } from './ottomanEngine'
 import { PRESET_CATEGORIES, SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets'
+import {
+  getWallpaperPaths,
+  isWallpaperPreset,
+  WALLPAPER_GALLERY_PATH,
+  WALLPAPER_PRESETS,
+  WALLPAPER_THEMES,
+  wallpaperDetailPath,
+  wallpaperFileName,
+} from './wallpapers'
 
 export const SITE_URL = 'https://rikapp.tr'
 export const GALLERY_PATH = '/ornekler'
@@ -33,14 +42,14 @@ const SCHEMA_ORGANIZATION = {
   sameAs: SCHEMA_SOCIAL_PROFILES,
 }
 
-const SCHEMA_WEBSITE_REF = {
+export const SCHEMA_WEBSITE_REF = {
   '@type': 'WebSite',
   '@id': `${SITE_URL}/#website`,
   url: `${SITE_URL}/`,
   name: RIKA_BRAND_NAME,
 }
 
-const FAVICON_HEAD_LINKS = [
+export const FAVICON_HEAD_LINKS = [
   '  <link rel="icon" href="/favicon.ico" sizes="48x48" />',
   '  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />',
   '  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />',
@@ -88,7 +97,7 @@ const CATEGORY_EDITORIAL_INTROS: Record<PresetCategory, string> = {
     "Bediüzzaman Said Nursî'nin Risale-i Nur Külliyatı'ndan seçilmiş iman, ihlâs, uhuvvet, sabır ve tefekkür sözlerinin Osmanlıca imlâ ile Rik'a hattına dönüştürülmüş levha koleksiyonu. Her levha sayfasında Osmanlıca yazı, Türkçe okunuş, sade açıklama ve geçtiği eser birlikte yer alır.",
 }
 
-function escapeHtml(str: string): string {
+export function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -135,7 +144,7 @@ export function getGalleryPagePath(categorySlug: string | null, page: number): s
   return page <= 1 ? base : `${base}/sayfa/${page}`
 }
 
-function getBaseStyles(): string {
+export function getBaseStyles(): string {
   return `
     @font-face {
       font-family: 'RikaOttoman';
@@ -468,7 +477,7 @@ function getBaseStyles(): string {
   `
 }
 
-function renderTopbar(includeGalleryButton = true, maxWidth1520 = false): string {
+export function renderTopbar(includeGalleryButton = true, maxWidth1520 = false): string {
   const innerStyle = maxWidth1520 ? ' style="max-width:1520px;"' : ''
   return `
   <header class="topbar">
@@ -482,6 +491,7 @@ function renderTopbar(includeGalleryButton = true, maxWidth1520 = false): string
       </a>
       <nav class="nav-actions" aria-label="Üst Menü">
         ${includeGalleryButton ? `<a class="btn" href="${GALLERY_PATH}">Örnekler</a>` : ''}
+        <a class="btn" href="${WALLPAPER_GALLERY_PATH}">Duvar Kâğıtları</a>
         <a class="btn btn-primary" href="/">Atölyeyi Aç</a>
       </nav>
     </div>
@@ -547,7 +557,7 @@ function renderHomeStyleFooter(): string {
   </footer>`
 }
 
-function renderFooter(): string {
+export function renderFooter(): string {
   return `
   <footer class="footer">
     <div class="footer-inner">
@@ -915,6 +925,7 @@ ${renderAnalyticsHeadHtml(gaMeasurementId)}
       <a class="btn btn-primary" href="/?ornek=${escapeHtml(preset.id)}" data-track-cta="open_preset_in_atelier">Bu Örneği Atölyede Düzenle</a>
       <a class="btn" href="${escapeHtml(imageRelUrl)}" download="${escapeHtml(preset.id)}.webp" data-track-cta="download_preset_webp">Levha Görselini İndir (.webp)</a>
       <a class="btn" href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)} Kategorisi</a>
+      ${isWallpaperPreset(preset.id) ? `<a class="btn" href="${escapeHtml(wallpaperDetailPath(preset.id))}">Telefon Duvar Kâğıdı</a>` : ''}
     </div>
 
     <div class="share-strip" aria-label="Sosyal Medyada Paylaş">
@@ -1358,6 +1369,26 @@ export function renderSitemapXml(): string {
   </url>`)
   }
 
+  const wallpaperDetailPaths = new Set(WALLPAPER_PRESETS.map((p) => wallpaperDetailPath(p.id)))
+  for (const wpPath of getWallpaperPaths()) {
+    const preset = WALLPAPER_PRESETS.find((p) => wallpaperDetailPath(p.id) === wpPath)
+    const images = preset
+      ? WALLPAPER_THEMES.map(
+          (t) => `
+    <image:image>
+      <image:loc>${escapeXml(`${SITE_URL}${PRESET_IMAGE_PREFIX}/${wallpaperFileName(preset.id, t.id)}`)}</image:loc>
+      <image:title>${escapeXml(`${preset.title} — Telefon Duvar Kâğıdı (${t.name})`)}</image:title>
+    </image:image>`
+        ).join('')
+      : ''
+    urls.push(`  <url>
+    <loc>${escapeXml(`${SITE_URL}${wpPath}`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>${wpPath === WALLPAPER_GALLERY_PATH ? '0.8' : wallpaperDetailPaths.has(wpPath) ? '0.6' : '0.7'}</priority>${images}
+  </url>`)
+  }
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -1450,6 +1481,7 @@ export function renderLlmsTxt(): string {
 
 - Ana Uygulama: ${SITE_URL}/
 - Örnek Levha Galerisi (${SAMPLE_PRESETS.length} eser): ${SITE_URL}${GALLERY_PATH}
+- Hat Yazılı Telefon Duvar Kâğıtları (${WALLPAPER_PRESETS.length} levha, ${WALLPAPER_PRESETS.length * WALLPAPER_THEMES.length} görsel): ${SITE_URL}${WALLPAPER_GALLERY_PATH}
 - Tam Katalog (LLM Full): ${SITE_URL}/llms-full.txt
 - Site Haritası: ${SITE_URL}/sitemap.xml
 
@@ -1501,7 +1533,7 @@ ${sections}
 `
 }
 
-function writeHtmlRoute(outDir: string, routePath: string, html: string): void {
+export function writeHtmlRoute(outDir: string, routePath: string, html: string): void {
   const relPath = routePath.replace(/^\/+/, '').replace(/\/+$/, '') || 'index'
   const filePath = path.join(outDir, `${relPath}.html`)
   fs.mkdirSync(path.dirname(filePath), { recursive: true })
