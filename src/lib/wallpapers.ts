@@ -1,0 +1,202 @@
+/**
+ * Rik'a Hat Atölyesi — © 2026 Mustafa Genç (https://mustafagenc.com)
+ * PolyForm Noncommercial 1.0.0 — ticari kullanım ve satış yazılı izne tabidir. Bkz. LICENSE
+ *
+ * Telefon duvar kâğıdı seçkisi ve temaları. Görsel üretici (tarayıcı), seoGenerator ve
+ * onun üzerinden vite.config.ts (Node) içe aktarır; bu yüzden üst düzeyde DOM erişimi
+ * yoktur ve seoGenerator'a bağımlı değildir (bağımlılık tek yönlüdür).
+ */
+import { DEFAULT_ATELIER_STATE } from './atelierState'
+import type { LevhaSnapshot } from './history'
+import type { PaperStyleId } from './paperTextures'
+import { SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets'
+import { buildShareableDesignUrl, sanitizeLevhaSnapshot } from './shareLink'
+
+export const WALLPAPER_GALLERY_PATH = '/duvar-kagitlari'
+export const WALLPAPER_PEN_NIB_MM = 4
+
+export type WallpaperThemeId = 'aharli' | 'siyah' | 'lacivert' | 'zumrut' | 'ebru-gece'
+
+export interface WallpaperTheme {
+  id: WallpaperThemeId
+  name: string
+  paperStyle: PaperStyleId
+  paperColor?: string
+  inkColor: string
+  intro: string
+}
+
+export const WALLPAPER_THEMES: WallpaperTheme[] = [
+  {
+    id: 'aharli',
+    name: 'Aharlı',
+    paperStyle: 'aharli',
+    inkColor: '#181310',
+    intro:
+      "Aharlı kâğıdın sıcak fildişi zemini üzerine is mürekkebiyle yazılmış Rik'a hat duvar kâğıtları. Açık temayı sevenler için sade, klasik bir kilit ekranı.",
+  },
+  {
+    id: 'siyah',
+    name: 'Siyah & Altın',
+    paperStyle: 'duz-renk',
+    paperColor: '#161310',
+    inkColor: '#d4af53',
+    intro:
+      "Mat siyah zemin üzerine altın mürekkeple yazılmış Rik'a hat duvar kâğıtları. Koyu temalı telefonlarda saat ve bildirimler rahat okunur.",
+  },
+  {
+    id: 'lacivert',
+    name: 'Gece Lâciverdi',
+    paperStyle: 'duz-renk',
+    paperColor: '#131d2e',
+    inkColor: '#d4af53',
+    intro:
+      "Gece lâciverdi zemin üzerine altın mürekkepli Rik'a hat duvar kâğıtları. Siyaha göre daha yumuşak, gece kullanımına uygun koyu bir zemin.",
+  },
+  {
+    id: 'zumrut',
+    name: 'Zümrüt & Zer',
+    paperStyle: 'zumrut-zer',
+    inkColor: '#e7c675',
+    intro:
+      "Dergâh zümrüdü zemine altın serpme dokusuyla hazırlanmış Rik'a hat duvar kâğıtları. Dua, âyet ve zikir levhalarına yakışan derin yeşil.",
+  },
+  {
+    id: 'ebru-gece',
+    name: 'Lâcivert Ebru',
+    paperStyle: 'ebru-gece',
+    inkColor: '#e5c16c',
+    intro:
+      "Lâcivert battal ebru ve altın varak serpmeli zemin üzerine yazılmış Rik'a hat duvar kâğıtları. Geleneksel ebru dokusunu ekrana taşır.",
+  },
+]
+
+const IDS_BY_CATEGORY: [PresetCategory, string, string[]][] = [
+  [
+    'Dualar & Salavatlar',
+    'dualar-salavatlar',
+    [
+      'besmele',
+      'rabbi-yessir',
+      'kelime-i-tevhid',
+      'hasbunallah',
+      'estagfirullah',
+      'rabbi-zidni',
+      'ya-hayyu-ya-kayyum',
+      'rabbi-ishrah',
+      'allahumme-barik',
+    ],
+  ],
+  [
+    'Klasik Levhalar',
+    'klasik-levhalar',
+    [
+      'bu-da-gecer',
+      'edeb-ya-hu',
+      'hos-gor-ya-hu',
+      'hic',
+      'tevekkeltu',
+      'masallah',
+      'subhanallah-levha',
+      'elhamdulillah-levha',
+      'allahu-ekber',
+      'huvel-baki',
+      'allah-celle-celaluhu',
+      'muhammed-resulullah',
+      'haza-min-fadli-rabbi',
+      'es-sabru-miftah',
+    ],
+  ],
+  [
+    'Ayet & Hadisler',
+    'ayet-hadisler',
+    ['insirah', 'rad-28', 'bakara-153', 'ali-imran-139', 'ibrahim-7', 'zumer-53', 'talak-3', 'hadis-tebessum'],
+  ],
+  [
+    'Tasavvuf & Divan',
+    'tasavvuf-divan',
+    ['mevlana-gel', 'mevlana-hamdim', 'haci-bektas-incitme', 'yunus-yaratilan'],
+  ],
+  ['Osmanlıca Edebi', 'osmanlica-edebi', ['gonul-ferman', 'vakit-nakittir', 'sadik-dost-kitap']],
+  ['Risale-i Nur', 'risale-i-nur', ['risale-kalp-ayna', 'risale-kul-olan']],
+]
+
+export const WALLPAPER_IDS: string[] = IDS_BY_CATEGORY.flatMap(([, , ids]) => ids)
+
+const PRESET_BY_ID = new Map(SAMPLE_PRESETS.map((p) => [p.id, p]))
+
+export const WALLPAPER_PRESETS: SamplePreset[] = WALLPAPER_IDS.flatMap((id) => {
+  const preset = PRESET_BY_ID.get(id)
+  return preset ? [preset] : []
+})
+
+export interface WallpaperTopic {
+  slug: string
+  name: PresetCategory
+  items: SamplePreset[]
+}
+
+/** Yalnızca en az 4 levhalı konular koleksiyon sayfası alır. */
+export const WALLPAPER_TOPICS: WallpaperTopic[] = IDS_BY_CATEGORY.map(([name, slug, ids]) => ({
+  slug,
+  name,
+  items: ids.flatMap((id) => {
+    const preset = PRESET_BY_ID.get(id)
+    return preset ? [preset] : []
+  }),
+})).filter((t) => t.items.length >= 4)
+
+const WALLPAPER_ID_SET = new Set(WALLPAPER_IDS)
+
+export function isWallpaperPreset(id: string): boolean {
+  return WALLPAPER_ID_SET.has(id)
+}
+
+export function wallpaperFileName(id: string, theme: WallpaperThemeId, small = false): string {
+  return `${id}-duvar-kagidi-${theme}${small ? '-kucuk' : ''}.webp`
+}
+
+export function wallpaperDetailPath(id: string): string {
+  return `/duvar-kagidi/${id}`
+}
+
+export function wallpaperThemePath(theme: WallpaperThemeId): string {
+  return `${WALLPAPER_GALLERY_PATH}/renk/${theme}`
+}
+
+export function wallpaperTopicPath(slug: string): string {
+  return `${WALLPAPER_GALLERY_PATH}/tema/${slug}`
+}
+
+/** Galeri, 5 renk, 4 konu ve 40 levha sayfası: 50 yol, galeri ilk. */
+export function getWallpaperPaths(): string[] {
+  return [
+    WALLPAPER_GALLERY_PATH,
+    ...WALLPAPER_THEMES.map((t) => wallpaperThemePath(t.id)),
+    ...WALLPAPER_TOPICS.map((t) => wallpaperTopicPath(t.slug)),
+    ...WALLPAPER_IDS.map(wallpaperDetailPath),
+  ]
+}
+
+export function buildWallpaperSnapshot(preset: SamplePreset, theme: WallpaperTheme): LevhaSnapshot {
+  return sanitizeLevhaSnapshot(
+    {
+      ...DEFAULT_ATELIER_STATE,
+      sourceText: preset.input,
+      manualOverrideText: null,
+      langMode: preset.mode,
+      canvasPreset: 'phone-wallpaper',
+      paperStyle: theme.paperStyle,
+      ...(theme.paperColor ? { paperColor: theme.paperColor } : {}),
+      inkColor: theme.inkColor,
+      showFrame: false,
+      showTurkishSubtitle: false,
+      penNibMm: WALLPAPER_PEN_NIB_MM,
+    },
+    DEFAULT_ATELIER_STATE
+  )
+}
+
+export function buildWallpaperEditUrl(preset: SamplePreset, theme: WallpaperTheme): string {
+  return buildShareableDesignUrl(buildWallpaperSnapshot(preset, theme), DEFAULT_ATELIER_STATE, '/')
+}
