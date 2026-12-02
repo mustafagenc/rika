@@ -21,7 +21,7 @@ Türkçe (Latin veya Osmanlıca) ve Arapça metinleri **Rik'a (Ruq'ah / رقعة
 
 ## Kurulum ve Çalıştırma
 
-Gereksinimler: **Node.js 20+** ve **pnpm**
+Gereksinimler: **Node.js 22.12+** (`.nvmrc` ile `nvm use`) ve **pnpm**
 
 ```bash
 # Bağımlılıkları yükle
