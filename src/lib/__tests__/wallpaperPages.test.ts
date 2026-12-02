@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_PRESETS } from '../presets'
 import { WALLPAPER_PRESETS } from '../wallpapers'
-import { renderLlmsTxt, renderPresetDetailHtml, renderSitemapXml, SITE_URL } from '../seoGenerator'
+import {
+  clipMetaDescription,
+  renderLlmsTxt,
+  renderPresetDetailHtml,
+  renderSitemapXml,
+  SITE_URL,
+} from '../seoGenerator'
 import {
   buildWallpaperEditUrl,
   getWallpaperPaths,
@@ -76,5 +82,71 @@ describe('telefon duvar kâğıdı sayfaları', () => {
     expect(page.name).toBe(`${preset.title} Telefon Duvar Kâğıdı`)
     expect(page.description).toContain(preset.note)
     expect(page.image[0].description).toBe(`${preset.reading} — ${preset.note}`)
+  })
+  it('galeri kartları temaları sırayla kullanır, konu sayfası siyah kalır', () => {
+    const themesOf = (html: string) =>
+      [...html.matchAll(/class="wp-card"[\s\S]*?src="[^"]*-duvar-kagidi-([a-z-]+)-kucuk\.webp"/g)].map((m) => m[1])
+    const ids = WALLPAPER_THEMES.map((t) => t.id)
+    const gallery = renderWallpaperRoute('/duvar-kagitlari')!
+    expect(themesOf(gallery)).toEqual(WALLPAPER_PRESETS.map((_, i) => ids[i % 5]))
+    expect(new Set(themesOf(renderWallpaperRoute('/duvar-kagitlari/renk/siyah')!))).toEqual(new Set(['siyah']))
+    expect(new Set(themesOf(renderWallpaperRoute('/duvar-kagitlari/tema/ayet-hadisler')!))).toEqual(new Set(['siyah']))
+  })
+  it('galerinin kendi tanıtımı vardır', () => {
+    const intro = renderWallpaperRoute('/duvar-kagitlari')!.match(/<p class="wp-intro">([\s\S]*?)<\/p>/)![1]
+    for (const part of ['40 levha', 'beş renk', '1440×3120', 'WebP', 'kişisel kullanım', 'atölyede']) expect(intro).toContain(part)
+    expect(intro.match(/\.(\s|$)/g)!.length).toBeGreaterThanOrEqual(2)
+    expect(intro.match(/\.(\s|$)/g)!.length).toBeLessThanOrEqual(3)
+  })
+  it('levha sayfalarının açıklaması ortak kuralla 165 karaktere kırpılır', () => {
+    expect(clipMetaDescription('a'.repeat(165))).toBe('a'.repeat(165))
+    expect(clipMetaDescription('a'.repeat(166))).toBe(`${'a'.repeat(162)}...`)
+    const unescape = (t: string) =>
+      t.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    for (const p of WALLPAPER_PRESETS) {
+      const html = renderWallpaperRoute(`/duvar-kagidi/${p.id}`)!
+      const meta = (attr: string) => unescape(html.match(new RegExp(`<meta ${attr} content="([^"]*)"`))![1])
+      const desc = meta('name="description"')
+      expect(desc.length, p.id).toBeLessThanOrEqual(165)
+      expect(meta('property="og:description"')).toBe(desc)
+      expect(meta('name="twitter:description"')).toBe(desc)
+    }
+  })
+  it('sosyal görsel küçük dosyadır; ölçü, alt ve twitter alanları yazılır', () => {
+    for (const p of getWallpaperPaths()) {
+      const html = renderWallpaperRoute(p)!
+      const og = html.match(/<meta property="og:image" content="([^"]*)" \/>/)![1]
+      expect(og, p).toMatch(/-duvar-kagidi-[a-z-]+-kucuk\.webp$/)
+      expect(html).toContain('<meta property="og:image:width" content="540" />')
+      expect(html).toContain('<meta property="og:image:height" content="1170" />')
+      expect(html).toMatch(/<meta property="og:image:alt" content="[^"]+" \/>/)
+      expect(html).toMatch(/<meta name="twitter:title" content="[^"]+" \/>/)
+      expect(html).toMatch(/<meta name="twitter:description" content="[^"]+" \/>/)
+      expect(html).toContain(`<meta name="twitter:image" content="${og}" />`)
+    }
+  })
+  it('tekrarlanan bağlantılar tema ve levha adını taşır', () => {
+    const html = renderWallpaperRoute('/duvar-kagidi/besmele')!
+    const title = WALLPAPER_PRESETS.find((p) => p.id === 'besmele')!.title
+    for (const t of WALLPAPER_THEMES) {
+      const label = `${title} — ${t.name}`.replace(/&/g, '&amp;')
+      expect(html).toContain(`aria-label="İndir (.webp): ${label}"`)
+      expect(html).toContain(`aria-label="Atölyede düzenle: ${label}"`)
+    }
+  })
+  it('renk ve konu bağlantıları nav içindedir, etkin olan işaretlenir', () => {
+    for (const p of getWallpaperPaths().filter((x) => x.startsWith('/duvar-kagitlari'))) {
+      const html = renderWallpaperRoute(p)!
+      expect(html).toContain('<nav class="wp-pills" aria-label="Renkler ve konular">')
+      const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map((m) => m[0])
+      expect(current, p).toHaveLength(1)
+      expect(current[0]).toContain(`href="${p}"`)
+    }
+  })
+  it('ilk beş kart hemen, kalanı tembel yüklenir', () => {
+    for (const p of ['/duvar-kagitlari', '/duvar-kagitlari/renk/siyah', '/duvar-kagitlari/tema/ayet-hadisler']) {
+      const imgs = [...renderWallpaperRoute(p)!.matchAll(/class="wp-card"[^>]*>\s*(<img [^>]*>)/g)].map((m) => m[1])
+      expect(imgs.map((x) => x.includes('loading="lazy"'))).toEqual(imgs.map((_, i) => i >= 5))
+    }
   })
 })

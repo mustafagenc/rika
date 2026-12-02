@@ -592,6 +592,11 @@ function buildPinDescription(preset: SamplePreset): string {
     .join('\n\n')
 }
 
+/** Meta açıklamasını 165 karaktere kırpar. */
+export function clipMetaDescription(description: string): string {
+  return description.length > 165 ? `${description.slice(0, 162)}...` : description
+}
+
 export function renderPresetDetailHtml(
   preset: SamplePreset,
   index: number,
@@ -608,8 +613,7 @@ export function renderPresetDetailHtml(
   const categoryPath = getGalleryPagePath(categorySlug, 1)
 
   const metaDescription = `${preset.title} — Türkçe yazılışı: "${preset.reading}". ${preset.note} Rik'a hattıyla yazılmış yüksek çözünürlüklü hat levhası, Arapça/Osmanlıca metni ve açıklaması.`
-  const clippedDesc =
-    metaDescription.length > 165 ? `${metaDescription.slice(0, 162)}...` : metaDescription
+  const clippedDesc = clipMetaDescription(metaDescription)
 
   const prevPreset = SAMPLE_PRESETS[(index - 1 + SAMPLE_PRESETS.length) % SAMPLE_PRESETS.length]
   const nextPreset = SAMPLE_PRESETS[(index + 1) % SAMPLE_PRESETS.length]

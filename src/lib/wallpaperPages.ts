@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import type { SamplePreset } from './presets'
 import {
+  clipMetaDescription,
   escapeHtml,
   FAVICON_HEAD_LINKS,
   getBaseStyles,
@@ -39,16 +40,25 @@ const ARTWORK_CREDIT = "Rik'a Hat Atölyesi • rikapp.tr"
 const ARTWORK_COPYRIGHT =
   "rikapp.tr — Bu görsel Rik'a Hat Atölyesi (https://rikapp.tr) uygulamasında hazırlanmıştır."
 const LICENSE_URL = `${SITE_URL}/LICENSE.txt`
-const PREVIEW_THEME = WALLPAPER_THEMES[1] // siyah: galeri ve konu kartlarında kullanılır
+const PREVIEW_THEME = WALLPAPER_THEMES[1] // siyah: konu kartlarında ve levha önizlemesinde kullanılır
+
+/** Galeri kartları temaları sırayla gösterir; böylece siyah renk sayfasından ayrılır. */
+const galleryCardTheme = (index: number) => WALLPAPER_THEMES[index % WALLPAPER_THEMES.length]
+const EAGER_CARD_COUNT = 5 // geniş ekranda ilk satır
 
 const imageSrc = (id: string, theme: WallpaperTheme, small: boolean) =>
   `${PRESET_IMAGE_PREFIX}/${wallpaperFileName(id, theme.id, small)}`
+
+const wallpaperImageAlt = (preset: SamplePreset, theme: WallpaperTheme) =>
+  `${preset.title} telefon duvar kâğıdı — ${theme.name}`
 
 interface PageSpec {
   path: string
   title: string
   description: string
+  metaDescription?: string
   ogImage: string
+  ogImageAlt: string
   jsonLd: object[]
   body: string
   scripts?: string
@@ -60,6 +70,7 @@ const WALLPAPER_STYLES = `
     .crumb { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8125rem; color: #9e8e78; margin-bottom: 10px; }
     .crumb a { text-decoration: none; }
     .crumb a:hover { color: #e9c983; }
+    .wp-intro { margin: 0; color: #b8a78f; max-width: 760px; }
     .wp-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .wp-pill-active { background: #c69c53; color: #181310; border-color: #c69c53; }
     .wp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 24px 0 8px; }
@@ -115,12 +126,12 @@ function renderCrumb(items: { name: string; path?: string }[]): string {
     .join('')}</nav>`
 }
 
-function renderCards(presets: SamplePreset[], theme: WallpaperTheme): string {
+function renderCards(presets: SamplePreset[], themeAt: (index: number) => WallpaperTheme): string {
   return `<div class="wp-grid">${presets
     .map(
-      (p) => `
+      (p, i) => `
       <a class="wp-card" href="${escapeHtml(wallpaperDetailPath(p.id))}">
-        <img loading="lazy" src="${escapeHtml(imageSrc(p.id, theme, true))}" alt="${escapeHtml(`${p.title} telefon duvar kâğıdı — ${theme.name}`)}" width="540" height="1170" />
+        <img${i < EAGER_CARD_COUNT ? '' : ' loading="lazy"'} src="${escapeHtml(imageSrc(p.id, themeAt(i), true))}" alt="${escapeHtml(wallpaperImageAlt(p, themeAt(i)))}" width="540" height="1170" />
         <span class="wp-card-title">${escapeHtml(p.title)}</span>
       </a>`
     )
@@ -130,12 +141,12 @@ function renderCards(presets: SamplePreset[], theme: WallpaperTheme): string {
 
 function renderNavPills(active: string | null): string {
   const pill = (href: string, label: string) =>
-    `<a class="btn${href === active ? ' wp-pill-active' : ''}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`
-  return `<div class="wp-pills" aria-label="Renkler ve konular">
+    `<a class="btn${href === active ? ' wp-pill-active' : ''}"${href === active ? ' aria-current="page"' : ''} href="${escapeHtml(href)}">${escapeHtml(label)}</a>`
+  return `<nav class="wp-pills" aria-label="Renkler ve konular">
       ${pill(WALLPAPER_GALLERY_PATH, `Tümü (${WALLPAPER_PRESETS.length})`)}
       ${WALLPAPER_THEMES.map((t) => pill(wallpaperThemePath(t.id), t.name)).join('')}
       ${WALLPAPER_TOPICS.map((t) => pill(wallpaperTopicPath(t.slug), `${t.name} (${t.items.length})`)).join('')}
-    </div>`
+    </nav>`
 }
 
 function collectionLd(spec: { path: string; title: string; description: string }, items: SamplePreset[]): object {
@@ -167,16 +178,18 @@ function collectionSpec(opts: {
   path: string
   title: string
   description: string
+  intro?: string
   items: SamplePreset[]
-  theme: WallpaperTheme
+  themeAt: (index: number) => WallpaperTheme
   crumbs: { name: string; path: string }[]
 }): PageSpec {
-  const { path, title, description, items, theme, crumbs } = opts
+  const { path, title, description, intro = description, items, themeAt, crumbs } = opts
   return {
     path,
     title,
     description,
-    ogImage: `${SITE_URL}${imageSrc(items[0].id, theme, false)}`,
+    ogImage: `${SITE_URL}${imageSrc(items[0].id, themeAt(0), true)}`,
+    ogImageAlt: wallpaperImageAlt(items[0], themeAt(0)),
     jsonLd: [
       collectionLd({ path, title, description }, items),
       breadcrumb([{ name: 'Ana Sayfa', path: '/' }, ...crumbs]),
@@ -186,10 +199,10 @@ function collectionSpec(opts: {
       ${renderCrumb([{ name: 'Ana Sayfa', path: '/' }, ...crumbs])}
       <span class="pill">${items.length} Levha · Telefon Duvar Kâğıdı</span>
       <h1>${escapeHtml(title)}</h1>
-      <p style="margin:0;color:#b8a78f;max-width:760px;">${escapeHtml(description)}</p>
+      <p class="wp-intro">${escapeHtml(intro)}</p>
       ${renderNavPills(path)}
     </section>
-    ${renderCards(items, theme)}`,
+    ${renderCards(items, themeAt)}`,
   }
 }
 
@@ -198,8 +211,9 @@ function gallerySpec(): PageSpec {
     path: WALLPAPER_GALLERY_PATH,
     title: 'Hat Yazılı Telefon Duvar Kâğıtları',
     description: `Rik'a hattıyla yazılmış ${WALLPAPER_PRESETS.length} levha, beş renkte: ücretsiz, 1440×3120 telefon duvar kâğıtları. Dua, âyet, hadis ve tasavvuf sözlerini kilit ekranınıza taşıyın ya da atölyede kendinize göre düzenleyin.`,
+    intro: `Bu galeride Rik'a hattıyla yazılmış ${WALLPAPER_PRESETS.length} levha, beş renk seçeneğiyle telefon duvar kâğıdı olarak yer alır. Görseller 1440×3120 WebP biçimindedir ve kişisel kullanım için ücretsiz indirilir. Her birini atölyede açıp kendinize göre düzenleyebilirsiniz.`,
     items: WALLPAPER_PRESETS,
-    theme: PREVIEW_THEME,
+    themeAt: galleryCardTheme,
     crumbs: [{ name: 'Duvar Kâğıtları', path: WALLPAPER_GALLERY_PATH }],
   })
 }
@@ -210,7 +224,7 @@ function themeSpec(theme: WallpaperTheme): PageSpec {
     title: `${theme.name} Hat Telefon Duvar Kâğıtları`,
     description: theme.intro,
     items: WALLPAPER_PRESETS,
-    theme,
+    themeAt: () => theme,
     crumbs: [
       { name: 'Duvar Kâğıtları', path: WALLPAPER_GALLERY_PATH },
       { name: theme.name, path: wallpaperThemePath(theme.id) },
@@ -224,7 +238,7 @@ function topicSpec(topic: (typeof WALLPAPER_TOPICS)[number]): PageSpec {
     title: `${topic.name} Telefon Duvar Kâğıtları`,
     description: `${topic.name} konusundan ${topic.items.length} Rik'a hat levhası, beş renkte 1440×3120 telefon duvar kâğıdı olarak. Her levhanın sayfasında okunuşu, anlamı ve indirme bağlantıları yer alır.`,
     items: topic.items,
-    theme: PREVIEW_THEME,
+    themeAt: () => PREVIEW_THEME,
     crumbs: [
       { name: 'Duvar Kâğıtları', path: WALLPAPER_GALLERY_PATH },
       { name: topic.name, path: wallpaperTopicPath(topic.slug) },
@@ -264,10 +278,10 @@ function detailSpec(preset: SamplePreset): PageSpec {
     const file = imageSrc(preset.id, t, false)
     return `
         <div class="wp-theme">
-          <img loading="lazy" src="${escapeHtml(imageSrc(preset.id, t, true))}" alt="${escapeHtml(`${preset.title} telefon duvar kâğıdı — ${t.name}`)}" width="540" height="1170" />
+          <img loading="lazy" src="${escapeHtml(imageSrc(preset.id, t, true))}" alt="${escapeHtml(wallpaperImageAlt(preset, t))}" width="540" height="1170" />
           <h3>${escapeHtml(t.name)}</h3>
-          <a class="btn btn-primary" href="${escapeHtml(file)}" download data-track-cta="download_wallpaper">İndir (.webp)</a>
-          <a class="btn" href="${escapeHtml(buildWallpaperEditUrl(preset, t))}">Atölyede düzenle</a>
+          <a class="btn btn-primary" href="${escapeHtml(file)}" download data-track-cta="download_wallpaper" aria-label="${escapeHtml(`İndir (.webp): ${preset.title} — ${t.name}`)}">İndir (.webp)</a>
+          <a class="btn" href="${escapeHtml(buildWallpaperEditUrl(preset, t))}" aria-label="${escapeHtml(`Atölyede düzenle: ${preset.title} — ${t.name}`)}">Atölyede düzenle</a>
         </div>`
   }).join('')
 
@@ -275,7 +289,9 @@ function detailSpec(preset: SamplePreset): PageSpec {
     path,
     title,
     description,
-    ogImage: `${SITE_URL}${imageSrc(preset.id, PREVIEW_THEME, false)}`,
+    metaDescription: clipMetaDescription(description),
+    ogImage: `${SITE_URL}${imageSrc(preset.id, PREVIEW_THEME, true)}`,
+    ogImageAlt: wallpaperImageAlt(preset, PREVIEW_THEME),
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -328,6 +344,7 @@ function detailSpec(preset: SamplePreset): PageSpec {
 
 function renderPage(spec: PageSpec, gaMeasurementId?: string): string {
   const canonicalUrl = `${SITE_URL}${spec.path}`
+  const metaDescription = spec.metaDescription ?? spec.description
   const fullTitle = `${spec.title} | ${BRAND_SUFFIX}`
   return `<!doctype html>
 <html lang="tr">
@@ -337,16 +354,22 @@ function renderPage(spec: PageSpec, gaMeasurementId?: string): string {
   <meta name="theme-color" content="#1b1713" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>${escapeHtml(fullTitle)}</title>
-  <meta name="description" content="${escapeHtml(spec.description)}" />
+  <meta name="description" content="${escapeHtml(metaDescription)}" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Rik'a Hat Atölyesi" />
   <meta property="og:locale" content="tr_TR" />
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
   <meta property="og:title" content="${escapeHtml(spec.title)}" />
-  <meta property="og:description" content="${escapeHtml(spec.description)}" />
+  <meta property="og:description" content="${escapeHtml(metaDescription)}" />
   <meta property="og:image" content="${escapeHtml(spec.ogImage)}" />
+  <meta property="og:image:width" content="540" />
+  <meta property="og:image:height" content="1170" />
+  <meta property="og:image:alt" content="${escapeHtml(spec.ogImageAlt)}" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(spec.title)}" />
+  <meta name="twitter:description" content="${escapeHtml(metaDescription)}" />
+  <meta name="twitter:image" content="${escapeHtml(spec.ogImage)}" />
 ${FAVICON_HEAD_LINKS}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
