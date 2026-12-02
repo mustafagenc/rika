@@ -182,7 +182,14 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(withGa4).toContain(
       '<script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=G-TEST123456"></script>'
     )
-    expect(withGa4).toContain('gtag(\'config\',"G-TEST123456",{anonymize_ip:true})')
+    expect(withGa4).toContain('<script src="/js/analytics-init.js" data-tag-id="G-TEST123456"></script>')
+    expect(withGa4).toContain('<script defer src="/js/ornek-sayfa.js" data-preset-id=')
+    // CSP: statik sayfalarda çalıştırılabilir satır içi betik kalmamalı (yalnızca JSON-LD veri blokları)
+    const pages = [withGa4, renderGalleryPageHtml(null, 1, 'G-TEST123456'), renderNotFoundPageHtml('GTM-ABC999')]
+    for (const html of pages) {
+      expect(html).not.toMatch(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/)
+      expect(html).not.toMatch(/\son[a-z]+="/)
+    }
     expect(withGa4).toContain('data-track-cta="open_preset_in_atelier"')
 
     const galleryWithGa4 = renderGalleryPageHtml(null, 1, 'G-TEST123456')

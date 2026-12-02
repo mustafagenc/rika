@@ -12,6 +12,15 @@ import { initGoogleAnalytics } from './lib/analytics.ts'
 
 initGoogleAnalytics()
 
+// Google Fonts'u engellemeden yükle (CSP gereği satır içi onload yerine burada etkinleştirilir)
+document.querySelectorAll<HTMLLinkElement>('link[data-async-style]').forEach((link) => {
+  const activate = () => {
+    link.media = 'all'
+  }
+  if (link.sheet) activate()
+  else link.addEventListener('load', activate, { once: true })
+})
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((err) => {

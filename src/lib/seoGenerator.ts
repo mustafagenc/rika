@@ -55,18 +55,13 @@ export function renderAnalyticsHeadHtml(gaMeasurementId?: string): string {
   if (!tagId || !VALID_GA_TAG_RE.test(tagId)) return ''
 
   const encodedId = encodeURIComponent(tagId)
-  const jsonId = JSON.stringify(tagId)
-
-  if (tagId.toUpperCase().startsWith('GTM-')) {
-    return [
-      `  <script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});window.gtag=function(){window.dataLayer.push(arguments);};</script>`,
-      `  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtm.js?id=${encodedId}"></script>`,
-    ].join('\n')
-  }
+  // CSP (script-src 'self') gereği başlatıcı satır içi değil, ayrı dosya olarak yüklenir
+  const initScript = `  <script src="/js/analytics-init.js" data-tag-id="${tagId}"></script>`
+  const loaderPath = tagId.toUpperCase().startsWith('GTM-') ? 'gtm.js' : 'gtag/js'
 
   return [
-    `  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=${encodedId}"></script>`,
-    `  <script>window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',${jsonId},{anonymize_ip:true});</script>`,
+    initScript,
+    `  <script async fetchpriority="low" src="https://www.googletagmanager.com/${loaderPath}?id=${encodedId}"></script>`,
   ].join('\n')
 }
 
@@ -986,56 +981,7 @@ ${renderAnalyticsHeadHtml(gaMeasurementId)}
     </section>
   </main>
   ${renderFooter()}
-  <script>
-    (function(){
-      var presetId=${JSON.stringify(preset.id)};
-      var presetCat=${JSON.stringify(preset.category)};
-      function sendGa(ev,extra){
-        try{
-          if(typeof window.gtag==='function'){
-            window.gtag('event',ev,Object.assign({preset_id:presetId,category:presetCat},extra||{}));
-          }
-        }catch(e){}
-      }
-      document.querySelectorAll('[data-track-cta]').forEach(function(el){
-        el.addEventListener('click',function(){
-          var ev=el.getAttribute('data-track-cta');
-          if(ev)sendGa(ev);
-        });
-      });
-      document.querySelectorAll('[data-track-share]').forEach(function(el){
-        el.addEventListener('click',function(){
-          var m=el.getAttribute('data-track-share');
-          if(m)sendGa('share_preset_page',{method:m});
-        });
-      });
-      var btn=document.querySelector('[data-copy-url]');
-      if(btn){
-        btn.addEventListener('click',function(){
-          var url=btn.getAttribute('data-copy-url');
-          if(!url||!navigator.clipboard||!navigator.clipboard.writeText)return;
-          var orig=btn.textContent;
-          navigator.clipboard.writeText(url).then(function(){
-            btn.textContent='Kopyalandı ✓';
-            setTimeout(function(){btn.textContent=orig;},1800);
-          });
-        });
-      }
-      var pinBtn=document.querySelector('[data-pin-copy]');
-      var pinHint=document.getElementById('pin-copy-hint');
-      if(pinBtn){
-        pinBtn.addEventListener('click',function(){
-          var desc=pinBtn.getAttribute('data-pin-copy');
-          if(!desc||!navigator.clipboard||!navigator.clipboard.writeText)return;
-          navigator.clipboard.writeText(desc).then(function(){
-            if(!pinHint)return;
-            pinHint.style.display='block';
-            setTimeout(function(){pinHint.style.display='none';},4500);
-          }).catch(function(){});
-        });
-      }
-    })();
-  </script>
+  <script defer src="/js/ornek-sayfa.js" data-preset-id="${escapeHtml(preset.id)}" data-preset-category="${escapeHtml(preset.category)}"></script>
 </body>
 </html>
 `
