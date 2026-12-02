@@ -21,6 +21,7 @@ import {
   renderRobotsTxt,
   renderSitemapXml,
 } from './src/lib/seoGenerator'
+import { generateWallpaperDistAssets, renderWallpaperRoute } from './src/lib/wallpaperPages'
 
 /**
  * Üretim derlemesinde (dist/) tüm statik varlıkları, WASM motorunu ve Rik'a fontlarını
@@ -132,6 +133,7 @@ function rikaPwaPlugin(): Plugin {
             if (
               rel.startsWith('/ornek/') ||
               rel.startsWith('/ornekler/') ||
+              rel.startsWith('/duvar-kagi') ||
               rel === '/ornekler.html' ||
               rel === '/404.html' ||
               rel === '/pinterest-feed.xml' ||
@@ -201,6 +203,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/_vercel/') || url.pathname.startsWith('/api/')) return;
+  if (url.pathname.includes('-duvar-kagidi-')) return;
 
   // Sayfa gezinmelerinde önce ağ, çevrimdışıysa önbellekteki index.html
   if (request.mode === 'navigate') {
@@ -277,7 +280,11 @@ async function servePresetImage(
   }
 }
 
-function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Connect.NextHandleFunction {
+function createSeoMiddleware(
+  rootDir: string,
+  includeHtmlRoutes: boolean,
+  gaMeasurementId?: string
+): Connect.NextHandleFunction {
   return async (req, res, next) => {
     const rawUrl = req.url || '/'
     const pathname = rawUrl.split('?')[0].replace(/\/+$/, '') || '/'
@@ -327,6 +334,18 @@ function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Conne
         res.end(renderPresetDetailHtml(SAMPLE_PRESETS[idx], idx))
         return
       }
+    }
+
+    if (pathname.startsWith('/duvar-kagi')) {
+      const html = renderWallpaperRoute(pathname, gaMeasurementId)
+      if (html !== null) {
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.end(html)
+        return
+      }
+      next()
+      return
     }
 
     if (pathname === '/sitemap.xml') {
@@ -399,14 +418,15 @@ function rikaSeoPlugin(): Plugin {
       }
     },
     configureServer(server) {
-      server.middlewares.use(createSeoMiddleware(rootDir, true))
+      server.middlewares.use(createSeoMiddleware(rootDir, true, gaMeasurementId))
     },
     configurePreviewServer(server) {
-      server.middlewares.use(createSeoMiddleware(rootDir, true))
+      server.middlewares.use(createSeoMiddleware(rootDir, true, gaMeasurementId))
     },
     closeBundle() {
       if (!fs.existsSync(outDir)) return
       generateSeoDistAssets(outDir, { gaMeasurementId })
+      generateWallpaperDistAssets(outDir, { gaMeasurementId })
     },
   }
 }
