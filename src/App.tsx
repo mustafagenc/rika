@@ -1242,7 +1242,7 @@ export function App() {
       />
 
       {/* Ana Çalışma Alanı */}
-      <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <main className="flex-1 max-w-380 w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* SOL PANEL: Sabit (Sticky) Canlı Rik'a Levhası & Kamış Kalem Animasyonu */}
         <section className="lg:col-span-7 lg:sticky lg:top-22 space-y-2.5">
           <StageToolbar

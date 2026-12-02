@@ -13,9 +13,31 @@ interface AtelierFooterProps {
  */
 export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
   return (
-    <footer className="max-w-[1520px] w-full mx-auto px-4 sm:px-6 pb-5">
+    <footer className="max-w-380 w-full mx-auto px-4 sm:px-6 pb-5">
       <div className="border-t border-[#2a231c] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#a69781]">
         <div className="flex items-center gap-1.5">
+          <a
+            href="https://www.youtube.com/@rikapp-tr"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="YouTube — @rikapp-tr"
+            aria-label="YouTube"
+            className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-3.5 h-3.5"
+              aria-hidden="true"
+            >
+              <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+              <path d="m10 15 5-3-5-3z" />
+            </svg>
+          </a>
           <a
             href="https://www.instagram.com/rikapp.tr"
             target="_blank"

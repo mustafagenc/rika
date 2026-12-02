@@ -14,6 +14,7 @@ export type CanvasPresetId =
   | 'square-1x1'
   | 'post-4x5'
   | 'reels-9x16'
+  | 'youtube-shorts'
   | 'pinterest-2x3'
   | 'facebook-post'
   | 'facebook-cover'
@@ -98,6 +99,22 @@ export const CANVAS_PRESETS: CanvasPresetMeta[] = [
     fontMultiplier: 1.25,
     pngScale: 2,
     fileSlug: '9x16-reels',
+  },
+  {
+    id: 'youtube-shorts',
+    name: 'YouTube Shorts',
+    shortRatio: '9:16',
+    subtitle: 'YouTube Shorts dikey video için güvenli kenar boşluklu levha (1080×1920)',
+    fixedWidth: 1080,
+    fixedHeight: 1920,
+    minWidth: 1080,
+    minHeight: 1920,
+    maxLineWidth: 740,
+    paddingX: 170,
+    paddingY: 280,
+    fontMultiplier: 1.2,
+    pngScale: 2,
+    fileSlug: 'youtube-shorts',
   },
   {
     id: 'pinterest-2x3',

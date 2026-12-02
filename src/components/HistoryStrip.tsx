@@ -109,7 +109,7 @@ export function HistoryStrip({
               return (
                 <div
                   key={item.id}
-                  className={`group relative w-[144px] shrink-0 rounded-xl border transition-all overflow-hidden ${
+                  className={`group relative w-36 shrink-0 rounded-xl border transition-all overflow-hidden ${
                     isActive
                       ? 'border-[#c69c53] bg-[#c69c53]/12'
                       : 'border-[#322a22] bg-[#14110e] hover:border-[#57493a]'

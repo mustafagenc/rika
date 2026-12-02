@@ -21,7 +21,7 @@ export function AtelierHeader({
 }: AtelierHeaderProps) {
   return (
     <header className="border-b border-[#2e2720] bg-[#1b1713]/90 backdrop-blur-md sticky top-0 z-30">
-      <div className="max-w-[1520px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-380 mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <RikaBrand asHeading />
 
         {/* Örnekler, Yükleme & Destek Butonları */}

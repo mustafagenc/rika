@@ -65,6 +65,7 @@ function getPresetShapeClass(id: CanvasPresetId): string {
     case 'pinterest-2x3':
       return 'w-2.5 h-3.5'
     case 'reels-9x16':
+    case 'youtube-shorts':
       return 'w-2 h-3.5'
     case 'facebook-cover':
       return 'w-4 h-2'
@@ -131,7 +132,7 @@ export function StageToolbar({
             }`}
           >
             <span
-              className={`inline-block rounded-[2px] border border-[#c69c53] shrink-0 ${getPresetShapeClass(activeCanvasPreset.id)}`}
+              className={`inline-block rounded-xs border border-[#c69c53] shrink-0 ${getPresetShapeClass(activeCanvasPreset.id)}`}
             />
             <span className="font-medium truncate">{activeCanvasPreset.name}</span>
             <span className="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded-md bg-[#262019] text-[#d6be8e] font-medium shrink-0">
@@ -173,7 +174,7 @@ export function StageToolbar({
                   >
                     <span className="mt-1 w-4 flex items-center justify-center shrink-0">
                       <span
-                        className={`inline-block rounded-[2px] border ${
+                        className={`inline-block rounded-xs border ${
                           active ? 'border-[#e6c37a]' : 'border-[#a89a85]'
                         } ${getPresetShapeClass(preset.id)}`}
                       />
