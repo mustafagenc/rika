@@ -4,6 +4,7 @@
  */
 import { VALID_PUSH_FREQUENCIES, type PushFrequency } from '../../src/lib/pushSchedule'
 import {
+  consumeRateLimit,
   deletePushSubscription,
   isPushStorageConfigured,
   upsertPushSubscription,
@@ -16,14 +17,42 @@ import {
 
 const MAX_BODY_BYTES = 16_384
 
-function jsonResponse(body: unknown, status = 200): Response {
+/** Aynı istemci (IP) için POST + DELETE toplamında dakikada en fazla 10 istek */
+export const RATE_LIMIT_MAX_REQUESTS = 10
+export const RATE_LIMIT_WINDOW_SECONDS = 60
+
+function jsonResponse(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     },
   })
+}
+
+/** Vercel, istemci IP'sini `x-real-ip` ve `x-forwarded-for` (ilk değer) başlıklarında iletir */
+function getClientIdentifier(request: Request): string {
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  if (realIp) return realIp
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  return forwarded || 'unknown'
+}
+
+/** Hız sınırı aşıldıysa 429 yanıtı, aksi halde `null` döndürür */
+async function enforceRateLimit(request: Request): Promise<Response | null> {
+  const result = await consumeRateLimit(
+    getClientIdentifier(request),
+    RATE_LIMIT_MAX_REQUESTS,
+    RATE_LIMIT_WINDOW_SECONDS
+  )
+  if (result.allowed) return null
+  return jsonResponse(
+    { ok: false, error: 'Çok fazla istek. Lütfen biraz sonra tekrar deneyin.' },
+    429,
+    { 'Retry-After': String(result.retryAfterSeconds) }
+  )
 }
 
 const ALLOWED_ORIGIN_HOSTNAMES = new Set(['rikapp.tr', 'www.rikapp.tr', 'localhost', '127.0.0.1'])
@@ -90,6 +119,14 @@ export async function POST(request: Request): Promise<Response> {
     )
   }
 
+  try {
+    const limited = await enforceRateLimit(request)
+    if (limited) return limited
+  } catch (err) {
+    console.error('[push/subscribe POST rate-limit]', err)
+    return jsonResponse({ ok: false, error: 'Abonelik kaydedilemedi.' }, 500)
+  }
+
   const body = await readSafeJson(request)
   if (!body) {
     return jsonResponse({ ok: false, error: 'Geçersiz JSON gövdesi.' }, 400)
@@ -124,6 +161,14 @@ export async function DELETE(request: Request): Promise<Response> {
 
   if (!isPushStorageConfigured()) {
     return jsonResponse({ ok: true, removed: false })
+  }
+
+  try {
+    const limited = await enforceRateLimit(request)
+    if (limited) return limited
+  } catch (err) {
+    console.error('[push/subscribe DELETE rate-limit]', err)
+    return jsonResponse({ ok: false, error: 'Abonelik silinemedi.' }, 500)
   }
 
   const body = await readSafeJson(request)

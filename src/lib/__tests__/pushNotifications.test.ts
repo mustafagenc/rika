@@ -130,10 +130,12 @@ describe('Push API & Cron uç noktaları (Upstash Redis taklidiyle)', () => {
   const originalEnv = { ...process.env }
   const redisHash = new Map<string, string>()
   const redisKeys = new Map<string, string>()
+  const redisTtls = new Map<string, number>()
 
   beforeEach(() => {
     redisHash.clear()
     redisKeys.clear()
+    redisTtls.clear()
     const vapid = generateVAPIDKeys()
     process.env.UPSTASH_REDIS_REST_URL = 'https://mock-redis.upstash.io'
     process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-upstash-token'
@@ -178,6 +180,21 @@ describe('Push API & Cron uç noktaları (Upstash Redis taklidiyle)', () => {
             }
             redisKeys.set(key, String(cmd[2]))
             return new Response(JSON.stringify({ result: 'OK' }), { status: 200 })
+          }
+          if (op === 'INCR') {
+            const key = String(cmd[1])
+            const next = Number(redisKeys.get(key) ?? '0') + 1
+            redisKeys.set(key, String(next))
+            return new Response(JSON.stringify({ result: next }), { status: 200 })
+          }
+          if (op === 'EXPIRE') {
+            redisTtls.set(String(cmd[1]), Number(cmd[2]))
+            return new Response(JSON.stringify({ result: 1 }), { status: 200 })
+          }
+          if (op === 'TTL') {
+            return new Response(JSON.stringify({ result: redisTtls.get(String(cmd[1])) ?? -1 }), {
+              status: 200,
+            })
           }
           if (op === 'DEL') {
             const removed = redisKeys.delete(String(cmd[1])) ? 1 : 0
@@ -327,6 +344,47 @@ describe('Push API & Cron uç noktaları (Upstash Redis taklidiyle)', () => {
       })
     )
     expect(preview.status).toBe(200)
+  })
+
+  it('aynı IP için dakikada 10 isteği aşınca 429 döner; IP düz metin saklanmaz, diğer IPler etkilenmez', async () => {
+    const send = (method: 'POST' | 'DELETE', ip: string) =>
+      subscribeApi[method](
+        new Request('https://rikapp.tr/api/push/subscribe', {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: 'https://rikapp.tr',
+            'x-forwarded-for': `${ip}, 10.0.0.1`,
+          },
+          body:
+            method === 'POST'
+              ? validBody
+              : JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/origin-check' }),
+        })
+      )
+
+    // POST ve DELETE aynı kotayı paylaşır
+    for (let i = 0; i < 5; i += 1) {
+      expect((await send('POST', '203.0.113.7')).status).toBe(200)
+      expect((await send('DELETE', '203.0.113.7')).status).toBe(200)
+    }
+
+    const limited = await send('POST', '203.0.113.7')
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get('Retry-After')).toBe('60')
+    expect((await send('DELETE', '203.0.113.7')).status).toBe(429)
+
+    // Başka bir IP kendi kotasına sahiptir
+    expect((await send('POST', '198.51.100.20')).status).toBe(200)
+
+    // Redis anahtarlarında IP düz metin olarak geçmez ve her sayaç 60 sn ömürlüdür
+    const rlKeys = [...redisKeys.keys()].filter((k) => k.startsWith('rika:push:rl:'))
+    expect(rlKeys).toHaveLength(2)
+    for (const key of rlKeys) {
+      expect(key).not.toContain('203.0.113.7')
+      expect(key).not.toContain('198.51.100.20')
+      expect(redisTtls.get(key)).toBe(subscribeApi.RATE_LIMIT_WINDOW_SECONDS)
+    }
   })
 
   it('gönderim tamamen başarısız olursa günlük kilidi bırakır ve yeniden denemeye izin verir', async () => {

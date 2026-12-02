@@ -204,6 +204,47 @@ export async function acquireDailyDispatchLock(dateKey: string): Promise<boolean
   return result === 'OK'
 }
 
+const RATE_LIMIT_PREFIX = 'rika:push:rl:'
+
+export interface RateLimitResult {
+  allowed: boolean
+  /** Pencerenin sıfırlanmasına kalan saniye (429 yanıtındaki Retry-After için) */
+  retryAfterSeconds: number
+}
+
+/**
+ * İstemci kimliğini (IP) gizlilik gereği düz metin olarak saklamaz: sunucu tarafı gizli
+ * anahtarla HMAC-SHA256 özeti alınır ve yalnızca pencere süresi kadar (varsayılan 60 sn) tutulur.
+ */
+export function hashRateLimitClient(clientId: string): string {
+  const secret = (process.env.VAPID_PRIVATE_KEY || process.env.CRON_SECRET || 'rika-rl').trim()
+  return crypto.createHmac('sha256', secret).update(clientId).digest('hex').slice(0, 32)
+}
+
+/**
+ * Sabit pencereli hız sınırı: aynı istemci `windowSeconds` içinde en fazla `limit` istek yapabilir.
+ */
+export async function consumeRateLimit(
+  clientId: string,
+  limit: number,
+  windowSeconds: number
+): Promise<RateLimitResult> {
+  const key = `${RATE_LIMIT_PREFIX}${hashRateLimitClient(clientId)}`
+  const count = await redisCommand<number>(['INCR', key])
+  if (count === 1) {
+    await redisCommand<number>(['EXPIRE', key, windowSeconds])
+  }
+  if (count <= limit) {
+    return { allowed: true, retryAfterSeconds: 0 }
+  }
+  const ttl = await redisCommand<number>(['TTL', key])
+  if (ttl < 0) {
+    // Süresi atanmamış anahtar kalmasın (EXPIRE çağrısı kesilmiş olabilir)
+    await redisCommand<number>(['EXPIRE', key, windowSeconds])
+  }
+  return { allowed: false, retryAfterSeconds: ttl > 0 ? ttl : windowSeconds }
+}
+
 /**
  * Gönderim tamamen başarısız olduğunda kilidi bırakır; böylece aynı gün yeniden
  * tetiklenen Cron bildirimi tekrar deneyebilir.
