@@ -72,6 +72,8 @@ function getPresetShapeClass(id: CanvasPresetId): string {
     case 'reels-9x16':
     case 'youtube-shorts':
       return 'w-2 h-3.5'
+    case 'phone-wallpaper':
+      return 'w-1.5 h-3.5'
     case 'facebook-cover':
       return 'w-4 h-2'
     case 'facebook-post':

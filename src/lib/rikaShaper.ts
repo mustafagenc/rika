@@ -15,6 +15,7 @@ export type CanvasPresetId =
   | 'whatsapp-status'
   | 'square-1x1'
   | 'post-4x5'
+  | 'phone-wallpaper'
   | 'reels-9x16'
   | 'youtube-shorts'
   | 'pinterest-2x3'
@@ -119,10 +120,26 @@ export const CANVAS_PRESETS: CanvasPresetMeta[] = [
     fileSlug: '4x5-post',
   },
   {
+    id: 'phone-wallpaper',
+    name: 'Telefon Duvar Kâğıdı',
+    shortRatio: '9:19.5',
+    subtitle: 'Saat ve alt düğmelere yer bırakan telefon kilit ekranı levhası (1080×2340)',
+    fixedWidth: 1080,
+    fixedHeight: 2340,
+    minWidth: 1080,
+    minHeight: 2340,
+    maxLineWidth: 840,
+    paddingX: 120,
+    paddingY: 640,
+    fontMultiplier: 1.25,
+    pngScale: 2,
+    fileSlug: 'telefon-duvar-kagidi',
+  },
+  {
     id: 'reels-9x16',
     name: 'Reels / TikTok / Story',
     shortRatio: '9:16',
-    subtitle: 'TikTok, Instagram Reels, Hikâye ve telefon duvar kağıdı (1080×1920)',
+    subtitle: 'TikTok, Instagram Reels ve Hikâye (1080×1920)',
     fixedWidth: 1080,
     fixedHeight: 1920,
     minWidth: 1080,

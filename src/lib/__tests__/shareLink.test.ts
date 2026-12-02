@@ -128,4 +128,12 @@ describe('shareLink tasarım URL kodlama ve çözme', () => {
       expect(decoded?.canvasPreset).toBe(presetId)
     }
   })
+
+  it('phone-wallpaper boyutunu #tasarim= içinde kayıpsız taşır', () => {
+    const snap = sanitizeLevhaSnapshot({ canvasPreset: 'phone-wallpaper' }, DEFAULT_ATELIER_STATE)
+    const url = new URL(buildShareableDesignUrl(snap, DEFAULT_ATELIER_STATE, 'https://rikapp.tr/'))
+    expect(
+      parseDesignFromLocation({ hash: url.hash, search: url.search }, DEFAULT_ATELIER_STATE)?.canvasPreset
+    ).toBe('phone-wallpaper')
+  })
 })
