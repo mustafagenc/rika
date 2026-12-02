@@ -80,6 +80,7 @@ export const OTTOMAN_PHRASES: Array<[string, string]> = [
   ['edep ya hu', 'ادب يا هو'],
   ['hoş gör ya hu', 'خوش گور يا هو'],
   ['kıyl ü kal', 'قيل و قال'],
+  ['nur-ı hudadan', 'نور خدادن'],
   ['zübde-i alemsin', 'زبدهٔ عالمسڭ'],
   ['zübdei alemsin', 'زبدهٔ عالمسڭ'],
   ['hiç bilenlerle bilmeyenler bir olur mu', 'هيچ بيلنلرله بيلميه نلر بر اولور مى'],
@@ -839,6 +840,9 @@ export const OTTOMAN_DICTIONARY: Record<string, string> = {
   günler: 'گونلر',
   saadettir: 'سعادتدر',
 
+  tac: 'تاج',
+  tacı: 'تاجى',
+  beladan: 'بلادن',
   // Risale-i Nur sözlerinde geçen kelimeler
   hayatından: 'حياتندن',
   lezzet: 'لذت',

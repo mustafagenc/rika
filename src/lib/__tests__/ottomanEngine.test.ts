@@ -71,6 +71,15 @@ describe('ottomanEngine dönüşüm kuralları', () => {
     expect(convertTurkishWordToOttoman('mamma')).toBe(convertTurkishWordToOttoman('mama'))
   })
 
+  it('nur-ı Hudadan beytini klasik imlâsıyla yazar', () => {
+    expect(
+      convertToRikaScript('Edeb bir tac imiş nur-ı Hudadan\nGiy ol tacı emin ol her beladan', {
+        mode: 'tr-to-ota',
+        removeHarakat: false,
+      })
+    ).toBe('ادب بر تاج ايمش نور خدادن\nگی اول تاجی امین اول هر بلادن')
+  })
+
   it('çok satırlı metinde satır yapısını korur', () => {
     const multi = convertToRikaScript('Birinci satır\nİkinci satır', {
       mode: 'tr-to-ota',
