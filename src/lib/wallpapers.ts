@@ -8,6 +8,7 @@
  */
 import { DEFAULT_ATELIER_STATE } from './atelierState'
 import type { LevhaSnapshot } from './history'
+import { convertToRikaScript } from './ottomanEngine'
 import type { PaperStyleId } from './paperTextures'
 import { SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets'
 import { buildShareableDesignUrl, sanitizeLevhaSnapshot } from './shareLink'
@@ -229,13 +230,47 @@ export function balanceWallpaperLines(text: string): string {
   return (best as { lines: string[] } | null)?.lines.join('\n') ?? words.join(' ')
 }
 
+/**
+ * Satır başına kelime sayısı (dönüşmüş metnin kelimeleri). Satırlar ibarenin anlamına göre
+ * bölünür: örneğin tevhid'de "الله محمد" aynı satıra düşmemelidir.
+ */
+export const WALLPAPER_LINE_WORD_COUNTS: Readonly<Record<string, readonly number[]>> = {
+  'rabbi-yessir': [2, 2, 3],
+  'kelime-i-tevhid': [4, 3],
+  estagfirullah: [3, 2],
+  'rabbi-ishrah': [4, 3],
+  'allahumme-barik': [3, 2],
+  'bu-da-gecer': [3, 2],
+  'allah-celle-celaluhu': [1, 2],
+  'bakara-153': [2, 2],
+  'talak-3': [4, 2],
+  'hadis-tebessum': [1, 3, 1],
+  'mevlana-gel': [3, 2],
+  'mevlana-hamdim': [1, 1, 1],
+  'haci-bektas-incitme': [2, 1],
+  'risale-kalp-ayna': [1, 3],
+}
+
+/**
+ * Duvar kâğıdına yazılan Osmanlıca metin. Dönüşüm satırlamadan önce yapılır; aksi hâlde
+ * OTTOMAN_PHRASES kalıpları satır sonunda bölünüp tanınmaz.
+ */
+export function wallpaperRikaText(preset: SamplePreset): string {
+  const text = convertToRikaScript(preset.input, { mode: preset.mode, removeHarakat: false })
+  const counts = WALLPAPER_LINE_WORD_COUNTS[preset.id]
+  if (!counts) return balanceWallpaperLines(text)
+  const words = text.split(/\s+/).filter(Boolean)
+  let start = 0
+  return counts.map((n) => words.slice(start, (start += n)).join(' ')).join('\n')
+}
+
 export function buildWallpaperSnapshot(preset: SamplePreset, theme: WallpaperTheme): LevhaSnapshot {
   return sanitizeLevhaSnapshot(
     {
       ...DEFAULT_ATELIER_STATE,
-      sourceText: balanceWallpaperLines(preset.input),
+      sourceText: preset.input,
       autoWrap: false,
-      manualOverrideText: null,
+      manualOverrideText: wallpaperRikaText(preset),
       langMode: preset.mode,
       canvasPreset: 'phone-wallpaper',
       paperStyle: theme.paperStyle,

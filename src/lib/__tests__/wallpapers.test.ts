@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_ATELIER_STATE } from '../atelierState'
+import { convertToRikaScript } from '../ottomanEngine'
 import { PAPER_STYLES } from '../paperTextures'
 import { parseDesignFromLocation } from '../shareLink'
 import {
   balanceWallpaperLines,
   buildWallpaperEditUrl,
+  buildWallpaperSnapshot,
   getWallpaperPaths,
   WALLPAPER_IDS,
+  WALLPAPER_LINE_WORD_COUNTS,
   WALLPAPER_PEN_NIB_MM,
   WALLPAPER_PRESETS,
   WALLPAPER_THEMES,
   WALLPAPER_TOPICS,
   wallpaperFileName,
+  wallpaperRikaText,
 } from '../wallpapers'
 
 describe('telefon duvar kâğıdı seçkisi ve temaları', () => {
@@ -56,7 +60,8 @@ describe('telefon duvar kâğıdı seçkisi ve temaları', () => {
       const url = new URL(buildWallpaperEditUrl(WALLPAPER_PRESETS[0], theme), 'https://rikapp.tr')
       const snap = parseDesignFromLocation({ hash: url.hash, search: '' }, DEFAULT_ATELIER_STATE)
       expect(snap).toMatchObject({
-        sourceText: balanceWallpaperLines(WALLPAPER_PRESETS[0].input),
+        sourceText: WALLPAPER_PRESETS[0].input,
+        manualOverrideText: wallpaperRikaText(WALLPAPER_PRESETS[0]),
         autoWrap: false,
         langMode: WALLPAPER_PRESETS[0].mode,
         canvasPreset: 'phone-wallpaper',
@@ -87,5 +92,39 @@ describe('balanceWallpaperLines', () => {
       const words = (t: string) => t.split(/\s+/).filter(Boolean)
       expect(words(balanceWallpaperLines(p.input))).toEqual(words(p.input))
     }
+  })
+})
+
+describe('wallpaperRikaText', () => {
+  const byId = (id: string) => WALLPAPER_PRESETS.find((p) => p.id === id)!
+  const collapse = (t: string) => t.replace(/\s+/g, ' ').trim()
+  const convert = (id: string) => {
+    const p = byId(id)
+    return convertToRikaScript(p.input, { mode: p.mode, removeHarakat: false })
+  }
+
+  it('40 levhada satırlama yazıyı değiştirmez, kaynak metin olduğu gibi kalır', () => {
+    for (const p of WALLPAPER_PRESETS) {
+      const snap = buildWallpaperSnapshot(p, WALLPAPER_THEMES[0])
+      expect(snap.sourceText, p.id).toBe(p.input)
+      expect(snap.autoWrap, p.id).toBe(false)
+      expect(collapse(snap.manualOverrideText ?? ''), p.id).toBe(collapse(convert(p.id)))
+    }
+  })
+  it('elle belirlenen satırlar dönüşen metnin kelime sayısını karşılar', () => {
+    expect(Object.keys(WALLPAPER_LINE_WORD_COUNTS)).toHaveLength(14)
+    for (const [id, counts] of Object.entries(WALLPAPER_LINE_WORD_COUNTS)) {
+      expect(WALLPAPER_IDS, id).toContain(id)
+      const total = counts.reduce((a, b) => a + b, 0)
+      expect(total, id).toBe(collapse(convert(id)).split(' ').length)
+      expect(wallpaperRikaText(byId(id)).split('\n').map((l) => l.split(' ').length), id).toEqual(counts)
+    }
+  })
+  it('kelime-i tevhid iki cümle hâlinde yazılır', () => {
+    expect(wallpaperRikaText(byId('kelime-i-tevhid')).split('\n')).toEqual(['لا إله إلا الله', 'محمد رسول الله'])
+  })
+  it('kalıp ifadeler satırlamadan önce dönüştürülür', () => {
+    expect(wallpaperRikaText(byId('bu-da-gecer')).split('\n')).toEqual(['بو ده گچر', 'يا هو'])
+    expect(wallpaperRikaText(byId('risale-kalp-ayna'))).toContain('آیینهٔ صمددر')
   })
 })

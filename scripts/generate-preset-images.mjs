@@ -324,10 +324,7 @@ try {
           const heightPx = Math.round(spec.fixedHeight * scale);
           const smallWidth = Math.round(spec.fixedWidth / 2);
           const smallHeight = Math.round(spec.fixedHeight / 2);
-          const rikaText = convertToRikaScript(wallpapers.balanceWallpaperLines(p.input), {
-            mode: p.mode,
-            removeHarakat: false,
-          });
+          const rikaText = wallpapers.wallpaperRikaText(p);
           const doc = shapeRikaText({
             text: rikaText,
             fontSize: Math.round(wallpapers.WALLPAPER_PEN_NIB_MM * 32 * spec.fontMultiplier),
