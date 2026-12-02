@@ -23,6 +23,7 @@
 
 # promo & reels outputs
 /reels
+/assets
 
 # misc
 .DS_Store
