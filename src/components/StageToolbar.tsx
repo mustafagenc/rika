@@ -308,24 +308,6 @@ export function StageToolbar({
                     </span>
                   </span>
                 </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onCloseToolbarMenu()
-                    onOpenDesignFile()
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#262019] text-[#ede2cf] flex items-start gap-2.5 cursor-pointer transition-colors"
-                >
-                  <FolderOpen className="w-4 h-4 text-[#c69c53] mt-0.5 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold">Dosyadan Tasarımı Aç</span>
-                    <span className="block text-[11px] text-[#9b8d79] leading-snug mt-0.5">
-                      İndirilen PNG, SVG, PDF veya MP4’ten ayarları geri yükle
-                    </span>
-                  </span>
-                </button>
               </div>
             )}
           </div>
