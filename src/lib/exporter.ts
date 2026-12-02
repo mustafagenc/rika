@@ -5,14 +5,9 @@
 import type { ShapedDocument } from './rikaShaper'
 import { SAMPLE_PRESETS, type SamplePreset } from './presets'
 import type { LevhaSnapshot } from './history'
-import {
-  applyPdfMetadata,
-  buildLevhaMetadata,
-  buildSvgMetadataXml,
-  DEFAULT_EXPORT_DPI,
-  injectPngBlobMetadata,
-  RIKA_APP_URL,
-} from './levhaMetadata'
+
+/** Künye/metaveri modülü yalnızca dışa aktarma anında yüklenir (ana paketi küçültür) */
+const loadLevhaMetadata = () => import('./levhaMetadata')
 import {
   type FrameStyleId,
   type PaperStyleId,
@@ -177,8 +172,10 @@ export interface ExportConfig {
   preset?: SamplePreset | null
 }
 
-function resolveExportMetadata(config: ExportConfig, widthPx: number, heightPx: number) {
-  return buildLevhaMetadata({
+async function resolveExportMetadata(config: ExportConfig, widthPx: number, heightPx: number) {
+  const metadataLib = await loadLevhaMetadata()
+  const { buildLevhaMetadata, DEFAULT_EXPORT_DPI } = metadataLib
+  const meta = buildLevhaMetadata({
     sourceText: config.sourceText,
     rikaText: config.rikaText,
     subtitleText: config.subtitleText,
@@ -195,6 +192,7 @@ function resolveExportMetadata(config: ExportConfig, widthPx: number, heightPx: 
     snapshot: config.snapshot,
     preset: config.preset,
   })
+  return { meta, metadataLib }
 }
 
 export function triggerDownload(blobOrUrl: Blob | string, filename: string): void {
@@ -301,8 +299,8 @@ export async function renderPngBlob(config: ExportConfig, scaleMultiplier = 3): 
   })
   if (!rawBlob) return null
 
-  const meta = resolveExportMetadata(config, canvas.width, canvas.height)
-  return injectPngBlobMetadata(rawBlob, meta)
+  const { meta, metadataLib } = await resolveExportMetadata(config, canvas.width, canvas.height)
+  return metadataLib.injectPngBlobMetadata(rawBlob, meta)
 }
 
 export async function exportAsPng(config: ExportConfig, scaleMultiplier = 3): Promise<void> {
@@ -378,7 +376,8 @@ export async function exportAsSvg(config: ExportConfig): Promise<void> {
   )
   const escapedWm = escapeXml(wm.text)
 
-  const meta = resolveExportMetadata(config, doc.width, doc.height)
+  const { meta, metadataLib } = await resolveExportMetadata(config, doc.width, doc.height)
+  const { buildSvgMetadataXml, RIKA_APP_URL } = metadataLib
   const metadataXml = buildSvgMetadataXml(meta)
   const designAttr = meta.designUrl ? ` data-rika-design-url="${escapeXml(meta.designUrl)}"` : ''
 
@@ -416,8 +415,8 @@ export async function exportAsPdf(config: ExportConfig): Promise<void> {
     format: [pdfW, pdfH],
   })
 
-  const meta = resolveExportMetadata(config, canvas.width, canvas.height)
-  applyPdfMetadata(pdf, meta)
+  const { meta, metadataLib } = await resolveExportMetadata(config, canvas.width, canvas.height)
+  metadataLib.applyPdfMetadata(pdf, meta)
 
   if (paperStyle === 'seffaf') {
     pdf.setFillColor(255, 255, 255)

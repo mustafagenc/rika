@@ -496,4 +496,16 @@ function rikaLocalApiPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), rikaLocalApiPlugin(), rikaPwaPlugin(), rikaSeoPlugin()],
   assetsInclude: ['**/*.wasm'],
+  build: {
+    rollupOptions: {
+      output: {
+        // React nadiren değişir: ayrı parçada tutulursa her dağıtımda yeniden indirilmez
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(react|react-dom|scheduler)[\\/]/.test(id)) {
+            return 'react-vendor'
+          }
+        },
+      },
+    },
+  },
 })

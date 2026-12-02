@@ -44,7 +44,6 @@ import {
   renderPngBlob,
   triggerDownload,
 } from './lib/exporter'
-import { extractDesignSnapshotFromFile } from './lib/levhaMetadata'
 import { buildShareableDesignUrl, parseDesignFromLocation } from './lib/shareLink'
 import {
   buildHistoryTitle,
@@ -923,6 +922,7 @@ export function App() {
   const handleImportDesignFile = useCallback(
     async (file: File) => {
       try {
+        const { extractDesignSnapshotFromFile } = await import('./lib/levhaMetadata')
         const snap = await extractDesignSnapshotFromFile(file, DEFAULT_ATELIER_STATE)
         if (!snap) {
           showShareFeedback(
