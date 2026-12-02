@@ -11,6 +11,7 @@ import {
   type SamplePreset,
 } from '../lib/presets'
 import { convertToRikaScript } from '../lib/ottomanEngine'
+import { trackDebouncedEvent, trackEvent } from '../lib/analytics'
 
 interface PresetsModalProps {
   isOpen: boolean
@@ -63,6 +64,26 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
       )
     })
   }, [enrichedPresets, selectedCategory, query])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const trimmed = query.trim().toLowerCase()
+    if (trimmed.length < 2) return
+    // E-posta veya uzun numara gibi olası kişisel verileri GA4'e göndermekten kaçın
+    const safeTerm =
+      trimmed.includes('@') || /\d{4,}/.test(trimmed) ? '[redacted]' : trimmed.slice(0, 40)
+    trackDebouncedEvent(
+      'preset_search',
+      'search_presets',
+      {
+        search_term: safeTerm,
+        category: selectedCategory,
+        results_count: filteredPresets.length,
+        has_results: filteredPresets.length > 0,
+      },
+      1000
+    )
+  }, [isOpen, query, selectedCategory, filteredPresets.length])
 
   if (!isOpen) return null
 
@@ -131,7 +152,12 @@ export const PresetsModal: React.FC<PresetsModalProps> = ({
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => setSelectedCategory(cat)}
+                  onClick={() => {
+                    if (selectedCategory !== cat) {
+                      setSelectedCategory(cat)
+                      trackEvent('filter_preset_category', { category: cat })
+                    }
+                  }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     active
                       ? 'bg-[#c69c53] border-[#c69c53] text-[#181310] font-semibold'

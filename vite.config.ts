@@ -1,4 +1,4 @@
-import { defineConfig, type Connect, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
@@ -300,11 +300,18 @@ function createSeoMiddleware(rootDir: string, includeHtmlRoutes: boolean): Conne
 function rikaSeoPlugin(): Plugin {
   let rootDir = process.cwd()
   let outDir = 'dist'
+  let gaMeasurementId: string | undefined
   return {
     name: 'rika-seo-assets',
     configResolved(config) {
       rootDir = config.root
       outDir = path.resolve(config.root, config.build.outDir)
+      if (config.isProduction) {
+        const env = loadEnv(config.mode, config.root, 'VITE_')
+        gaMeasurementId =
+          (env.VITE_GA_MEASUREMENT_ID || process.env.VITE_GA_MEASUREMENT_ID || '').trim() ||
+          undefined
+      }
     },
     configureServer(server) {
       server.middlewares.use(createSeoMiddleware(rootDir, true))
@@ -314,7 +321,7 @@ function rikaSeoPlugin(): Plugin {
     },
     closeBundle() {
       if (!fs.existsSync(outDir)) return
-      generateSeoDistAssets(outDir)
+      generateSeoDistAssets(outDir, { gaMeasurementId })
     },
   }
 }

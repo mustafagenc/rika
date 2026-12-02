@@ -155,4 +155,28 @@ describe('SEO ve statik çıktı üreticileri', () => {
       expect(() => JSON.parse(match![1])).not.toThrow()
     })
   })
+
+  it('statik SEO sayfalarına geçerli GA4 veya GTM etiketini fetchpriority="low" ile ekler', () => {
+    const preset = SAMPLE_PRESETS[0]
+    const withoutGa = renderPresetDetailHtml(preset, 0)
+    expect(withoutGa).not.toContain('googletagmanager.com')
+
+    const invalidGa = renderPresetDetailHtml(preset, 0, 'invalid<script>')
+    expect(invalidGa).not.toContain('googletagmanager.com')
+
+    const withGa4 = renderPresetDetailHtml(preset, 0, 'G-TEST123456')
+    expect(withGa4).toContain(
+      '<script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=G-TEST123456"></script>'
+    )
+    expect(withGa4).toContain('gtag(\'config\',"G-TEST123456",{anonymize_ip:true})')
+    expect(withGa4).toContain('data-track-cta="open_preset_in_atelier"')
+
+    const galleryWithGa4 = renderGalleryPageHtml(null, 1, 'G-TEST123456')
+    expect(galleryWithGa4).toContain('gtag/js?id=G-TEST123456')
+
+    const notFoundWithGtm = renderNotFoundPageHtml('GTM-ABC999')
+    expect(notFoundWithGtm).toContain(
+      '<script async fetchpriority="low" src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC999"></script>'
+    )
+  })
 })

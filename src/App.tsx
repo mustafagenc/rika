@@ -73,7 +73,7 @@ import { TypographyCard } from './components/TypographyCard'
 import { AppearanceCards } from './components/AppearanceCards'
 import { AtelierFooter } from './components/AtelierFooter'
 import type { AboutModalView } from './components/AboutModal'
-import { trackEvent } from './lib/analytics'
+import { getWordCountBucket, trackDebouncedEvent, trackEvent } from './lib/analytics'
 import type { AtelierWebMcpBridge } from './lib/webMcp'
 
 const PresetsModal = lazy(() =>
@@ -279,7 +279,8 @@ export function App() {
   const handleInstallPwa = async () => {
     if (!installPromptEvent) return
     installPromptEvent.prompt()
-    await installPromptEvent.userChoice
+    const choice = await installPromptEvent.userChoice
+    trackEvent('install_pwa', { outcome: choice?.outcome ?? 'unknown' })
     setInstallPromptEvent(null)
   }
 
@@ -387,6 +388,7 @@ export function App() {
       setSourceText(DEFAULT_ATELIER_STATE.sourceText)
       setManualOverrideText(null)
     }
+    trackEvent('reset_atelier')
   }, [sourceText])
 
   // Otomatik dönüştürülen Osmanlıca/Arapça metin
@@ -736,12 +738,14 @@ export function App() {
     setAnimProgress(0)
     lastFrameTimeRef.current = null
     setIsAnimating(true)
-  }, [shapedDoc.glyphs.length])
+    trackEvent('replay_animation', { speed: animSpeed })
+  }, [animSpeed, shapedDoc.glyphs.length])
 
   const handleKeyboardInsert = useCallback(
     (chars: string) => {
       const el = otaTextareaRef.current
       const current = finalRikaText
+      trackDebouncedEvent('virtual_kb', 'edit_manual_rika', { source: 'virtual_keyboard' }, 1200)
       if (!el) {
         setManualOverrideText(current + chars)
         return
@@ -809,12 +813,15 @@ export function App() {
     }
   }
 
-  const handleSelectPaper = (styleId: PaperStyleId) => {
+  const handleSelectPaper = (styleId: PaperStyleId, fromUi = false) => {
     if (styleId === 'ozel-gorsel' && !customImageName) {
       customImageInputRef.current?.click()
       return
     }
     setPaperStyle(styleId)
+    if (fromUi) {
+      trackEvent('select_paper_style', { paper: styleId })
+    }
     if (styleId === 'duz-renk') {
       setCustomPaperColor(paperColor)
       setTextureIntensity(1)
@@ -835,6 +842,7 @@ export function App() {
     if (paperStyle !== 'duz-renk') setPaperStyle('duz-renk')
     const isDark = isHexColorDark(hex)
     applyContrastForBackground(isDark, isDark ? '#e7c675' : '#181310')
+    trackDebouncedEvent('paper_color', 'select_paper_color', { is_dark: isDark }, 800)
   }
 
   const handleCustomImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -872,6 +880,7 @@ export function App() {
     if (!finalRikaText) return
     await navigator.clipboard.writeText(finalRikaText)
     setCopied(true)
+    trackEvent('copy_ottoman_text', { script: detectedScript })
     setTimeout(() => setCopied(false), 1800)
   }
 
@@ -1243,7 +1252,10 @@ export function App() {
       <AtelierHeader
         hasInstallPrompt={Boolean(installPromptEvent)}
         onInstallPwa={handleInstallPwa}
-        onOpenAbout={() => setAboutModalView('about')}
+        onOpenAbout={() => {
+          setAboutModalView('about')
+          trackEvent('open_about_modal', { location: 'header' })
+        }}
       />
 
       {/* Ana Çalışma Alanı */}
@@ -1259,7 +1271,10 @@ export function App() {
             onCloseToolbarMenu={() => setOpenToolbarMenu(null)}
             activeCanvasPreset={activeCanvasPreset}
             canvasPreset={canvasPreset}
-            onSelectCanvasPreset={setCanvasPreset}
+            onSelectCanvasPreset={(preset) => {
+              setCanvasPreset(preset)
+              trackEvent('select_canvas_preset', { preset })
+            }}
             shapedWidth={shapedDoc.width}
             shapedHeight={shapedDoc.height}
             shaperReady={shaperReady}
@@ -1341,13 +1356,28 @@ export function App() {
               setIsAnimating(false)
               setAnimProgress(value)
             }}
-            onChangeSpeed={setAnimSpeed}
-            onToggleGhostGuide={() => setShowGhostGuide((v) => !v)}
+            onChangeSpeed={(speed) => {
+              setAnimSpeed(speed)
+              trackEvent('change_animation_speed', { speed })
+            }}
+            onToggleGhostGuide={() =>
+              setShowGhostGuide((v) => {
+                const next = !v
+                trackEvent('toggle_ghost_guide', { enabled: next })
+                return next
+              })
+            }
           />
 
           <HistoryStrip
             isOpen={isHistoryOpen}
-            onToggleOpen={() => setIsHistoryOpen((v) => !v)}
+            onToggleOpen={() =>
+              setIsHistoryOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'history', open: next })
+                return next
+              })
+            }
             historyItems={historyItems}
             currentSnapshotSignature={currentSnapshotSignature}
             shaperReady={shaperReady}
@@ -1356,9 +1386,15 @@ export function App() {
             historyScrollState={historyScrollState}
             onUpdateScrollState={updateHistoryScrollState}
             onScrollStrip={scrollHistoryStrip}
-            onSaveNow={() => recordCurrentToHistory(false)}
+            onSaveNow={() => {
+              recordCurrentToHistory(false)
+              trackEvent('save_history_item')
+            }}
             onClearHistory={() => setHistoryItems([])}
-            onRestoreItem={(item) => applySnapshot(item.snapshot)}
+            onRestoreItem={(item) => {
+              applySnapshot(item.snapshot)
+              trackEvent('restore_history_item', { paper: item.snapshot.paperStyle })
+            }}
             onDeleteItem={(id) => setHistoryItems((prev) => prev.filter((it) => it.id !== id))}
           />
         </section>
@@ -1367,11 +1403,18 @@ export function App() {
         <section className="lg:col-span-5 space-y-4">
           <SourceTextCard
             isInputOpen={isInputOpen}
-            onToggleOpen={() => setIsInputOpen((v) => !v)}
+            onToggleOpen={() =>
+              setIsInputOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'input', open: next })
+                return next
+              })
+            }
             langMode={langMode}
             onSelectLangMode={(mode) => {
               setLangMode(mode)
               setManualOverrideText(null)
+              trackEvent('change_lang_mode', { mode })
             }}
             sourceText={sourceText}
             detectedScript={detectedScript}
@@ -1382,6 +1425,19 @@ export function App() {
                 setIsAnimating(false)
                 setAnimProgress(1)
               }
+              if (value.trim()) {
+                const lines = value.split(/\r?\n/).filter((l) => l.trim().length > 0).length
+                trackDebouncedEvent(
+                  'custom_text',
+                  'write_custom_text',
+                  {
+                    script: detectScript(value),
+                    word_bucket: getWordCountBucket(value),
+                    line_count: lines,
+                  },
+                  2000
+                )
+              }
             }}
             onClearSourceText={() => {
               setSourceText('')
@@ -1391,26 +1447,57 @@ export function App() {
             onToggleRemoveHarakat={(checked) => {
               setRemoveHarakat(checked)
               setManualOverrideText(null)
+              trackEvent('toggle_remove_harakat', { enabled: checked })
             }}
             canShowTurkishSubtitle={canShowTurkishSubtitle}
             showTurkishSubtitle={showTurkishSubtitle}
-            onToggleTurkishSubtitle={setShowTurkishSubtitle}
+            onToggleTurkishSubtitle={(checked) => {
+              setShowTurkishSubtitle(checked)
+              trackEvent('toggle_turkish_subtitle', { enabled: checked })
+            }}
             isArabicPresetReadingMode={isArabicPresetReadingMode}
             turkishSubtitleColor={turkishSubtitleColor}
-            onChangeTurkishSubtitleColor={setTurkishSubtitleColor}
+            onChangeTurkishSubtitleColor={(color) => {
+              setTurkishSubtitleColor(color)
+              trackDebouncedEvent('subtitle_color', 'customize_subtitle', { property: 'color' }, 800)
+            }}
             turkishSubtitleSize={turkishSubtitleSize}
-            onChangeTurkishSubtitleSize={setTurkishSubtitleSize}
+            onChangeTurkishSubtitleSize={(size) => {
+              setTurkishSubtitleSize(size)
+              trackEvent('customize_subtitle', { property: 'size', size })
+            }}
             turkishSubtitleSingleLine={turkishSubtitleSingleLine}
-            onToggleTurkishSubtitleSingleLine={setTurkishSubtitleSingleLine}
+            onToggleTurkishSubtitleSingleLine={(checked) => {
+              setTurkishSubtitleSingleLine(checked)
+              trackEvent('customize_subtitle', { property: 'single_line', enabled: checked })
+            }}
             wordExplanations={wordExplanations}
             isSpellingGuideOpen={isSpellingGuideOpen}
-            onToggleSpellingGuide={() => setIsSpellingGuideOpen((v) => !v)}
+            onToggleSpellingGuide={() =>
+              setIsSpellingGuideOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'spelling_guide', open: next })
+                return next
+              })
+            }
             activeExplanation={activeExplanation}
-            onSelectWordId={setSelectedWordId}
+            onSelectWordId={(id) => {
+              setSelectedWordId(id)
+              trackEvent('inspect_word_spelling')
+            }}
             isRikaEditorOpen={isRikaEditorOpen}
-            onToggleRikaEditor={() => setIsRikaEditorOpen((v) => !v)}
+            onToggleRikaEditor={() =>
+              setIsRikaEditorOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'rika_editor', open: next })
+                return next
+              })
+            }
             manualOverrideText={manualOverrideText}
-            onResetOverride={() => setManualOverrideText(null)}
+            onResetOverride={() => {
+              setManualOverrideText(null)
+              trackEvent('edit_manual_rika', { source: 'reset' })
+            }}
             finalRikaText={finalRikaText}
             onChangeManualOverride={(value) => {
               setManualOverrideText(value)
@@ -1418,39 +1505,79 @@ export function App() {
                 setIsAnimating(false)
                 setAnimProgress(1)
               }
+              trackDebouncedEvent('manual_rika', 'edit_manual_rika', { source: 'textarea' }, 1500)
             }}
             copied={copied}
             onCopyOttoman={handleCopyOttoman}
             showKeyboard={showKeyboard}
-            onToggleKeyboard={() => setShowKeyboard((v) => !v)}
+            onToggleKeyboard={() =>
+              setShowKeyboard((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'virtual_keyboard', open: next })
+                return next
+              })
+            }
             otaTextareaRef={otaTextareaRef}
             activeFontMeta={activeFontMeta}
             onKeyboardInsert={handleKeyboardInsert}
             onKeyboardBackspace={handleKeyboardBackspace}
-            onOpenPresets={() => setIsPresetsOpen(true)}
+            onOpenPresets={() => {
+              setIsPresetsOpen(true)
+              trackEvent('open_presets_modal')
+            }}
           />
 
           <TypographyCard
             isIstifOpen={isIstifOpen}
-            onToggleOpen={() => setIsIstifOpen((v) => !v)}
+            onToggleOpen={() =>
+              setIsIstifOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'istif', open: next })
+                return next
+              })
+            }
             activeFontMeta={activeFontMeta}
             fontId={fontId}
-            onChangeFontId={setFontId}
+            onChangeFontId={(id) => {
+              setFontId(id)
+              trackEvent('change_font', { font_id: id })
+            }}
             penNibMm={penNibMm}
-            onChangePenNibMm={setPenNibMm}
+            onChangePenNibMm={(val) => {
+              setPenNibMm(val)
+              trackDebouncedEvent('typo_nib', 'adjust_typography', { control: 'pen_nib', value: val }, 1000)
+            }}
             lineHeight={lineHeight}
-            onChangeLineHeight={setLineHeight}
+            onChangeLineHeight={(val) => {
+              setLineHeight(val)
+              trackDebouncedEvent('typo_lh', 'adjust_typography', { control: 'line_height', value: val }, 1000)
+            }}
             wordSpacing={wordSpacing}
-            onChangeWordSpacing={setWordSpacing}
+            onChangeWordSpacing={(val) => {
+              setWordSpacing(val)
+              trackDebouncedEvent('typo_ws', 'adjust_typography', { control: 'word_spacing', value: val }, 1000)
+            }}
             textAlign={textAlign}
-            onChangeTextAlign={setTextAlign}
+            onChangeTextAlign={(align) => {
+              setTextAlign(align)
+              trackEvent('change_text_align', { align })
+            }}
             autoWrap={autoWrap}
-            onToggleAutoWrap={setAutoWrap}
+            onToggleAutoWrap={(checked) => {
+              setAutoWrap(checked)
+              trackEvent('toggle_auto_wrap', { enabled: checked })
+            }}
           />
 
           <AppearanceCards
             isPaperOpen={isPaperOpen}
-            onTogglePaperOpen={() => setIsPaperOpen((v) => !v)}
+            onTogglePaperOpen={() =>
+              setIsPaperOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'paper', open: next })
+                return next
+              })
+            }
             paperStyle={paperStyle}
             activePaperMeta={activePaperMeta}
             paperColor={paperColor}
@@ -1458,30 +1585,58 @@ export function App() {
             customImageName={customImageName}
             customImageInputRef={customImageInputRef}
             onCustomImageChange={handleCustomImageChange}
-            onSelectPaper={handleSelectPaper}
+            onSelectPaper={(id) => handleSelectPaper(id, true)}
             onRemoveCustomImage={handleRemoveCustomImage}
             onSelectPaperColor={handleSelectPaperColor}
             textureIntensity={textureIntensity}
-            onChangeTextureIntensity={setTextureIntensity}
+            onChangeTextureIntensity={(val) => {
+              setTextureIntensity(val)
+              trackDebouncedEvent(
+                'paper_intensity',
+                'adjust_texture_intensity',
+                { paper: paperStyle, intensity: Number(val.toFixed(2)) },
+                1000
+              )
+            }}
             isInkOpen={isInkOpen}
-            onToggleInkOpen={() => setIsInkOpen((v) => !v)}
+            onToggleInkOpen={() =>
+              setIsInkOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'ink', open: next })
+                return next
+              })
+            }
             inkColor={inkColor}
             activeInkMeta={activeInkMeta}
-            onChangeInkColor={setInkColor}
+            onChangeInkColor={(color) => {
+              setInkColor(color)
+              trackDebouncedEvent('ink_color', 'select_ink_color', { color }, 800)
+            }}
             isFrameOpen={isFrameOpen}
-            onToggleFrameOpen={() => setIsFrameOpen((v) => !v)}
+            onToggleFrameOpen={() =>
+              setIsFrameOpen((v) => {
+                const next = !v
+                trackEvent('toggle_panel', { panel: 'frame', open: next })
+                return next
+              })
+            }
             showFrame={showFrame}
-            onToggleShowFrame={setShowFrame}
+            onToggleShowFrame={(checked) => {
+              setShowFrame(checked)
+              trackEvent('toggle_frame', { enabled: checked })
+            }}
             frameStyle={frameStyle}
             activeFrameMeta={activeFrameMeta}
             onSelectFrameStyle={(id) => {
               setFrameStyle(id)
               if (!showFrame) setShowFrame(true)
+              trackEvent('select_frame_style', { frame_style: id })
             }}
             frameColor={frameColor}
             onSelectFrameColor={(color) => {
               setFrameColor(color)
               if (!showFrame) setShowFrame(true)
+              trackDebouncedEvent('frame_color', 'select_frame_color', { color }, 800)
             }}
           />
         </section>

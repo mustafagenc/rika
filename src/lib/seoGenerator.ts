@@ -48,6 +48,28 @@ const FAVICON_HEAD_LINKS = [
   '  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />',
 ].join('\n')
 
+const VALID_GA_TAG_RE = /^(G|GT|GTM)-[A-Z0-9]+$/i
+
+export function renderAnalyticsHeadHtml(gaMeasurementId?: string): string {
+  const tagId = gaMeasurementId?.trim()
+  if (!tagId || !VALID_GA_TAG_RE.test(tagId)) return ''
+
+  const encodedId = encodeURIComponent(tagId)
+  const jsonId = JSON.stringify(tagId)
+
+  if (tagId.toUpperCase().startsWith('GTM-')) {
+    return [
+      `  <script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});window.gtag=function(){window.dataLayer.push(arguments);};</script>`,
+      `  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtm.js?id=${encodedId}"></script>`,
+    ].join('\n')
+  }
+
+  return [
+    `  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=${encodedId}"></script>`,
+    `  <script>window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',${jsonId},{anonymize_ip:true});</script>`,
+  ].join('\n')
+}
+
 export interface CategoryMeta {
   name: PresetCategory
   slug: string
@@ -555,7 +577,11 @@ function buildPinDescription(preset: SamplePreset): string {
     .join('\n\n')
 }
 
-export function renderPresetDetailHtml(preset: SamplePreset, index: number): string {
+export function renderPresetDetailHtml(
+  preset: SamplePreset,
+  index: number,
+  gaMeasurementId?: string
+): string {
   const pageUrl = `${SITE_URL}/ornek/${preset.id}`
   const imageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
   const imageRelUrl = `${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
@@ -663,6 +689,7 @@ ${FAVICON_HEAD_LINKS}
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+${renderAnalyticsHeadHtml(gaMeasurementId)}
   <style>
     ${getBaseStyles()}
     .crumb {
@@ -830,8 +857,8 @@ ${FAVICON_HEAD_LINKS}
     </section>
 
     <div class="cta-row">
-      <a class="btn btn-primary" href="/?ornek=${escapeHtml(preset.id)}">Bu Örneği Atölyede Düzenle</a>
-      <a class="btn" href="${escapeHtml(imageRelUrl)}" download="${escapeHtml(preset.id)}.webp">Levha Görselini İndir (.webp)</a>
+      <a class="btn btn-primary" href="/?ornek=${escapeHtml(preset.id)}" data-track-cta="open_preset_in_atelier">Bu Örneği Atölyede Düzenle</a>
+      <a class="btn" href="${escapeHtml(imageRelUrl)}" download="${escapeHtml(preset.id)}.webp" data-track-cta="download_preset_webp">Levha Görselini İndir (.webp)</a>
       <a class="btn" href="${escapeHtml(categoryPath)}">${escapeHtml(preset.category)} Kategorisi</a>
     </div>
 
@@ -841,28 +868,32 @@ ${FAVICON_HEAD_LINKS}
         class="btn btn-share btn-pinterest"
         href="${escapeHtml(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(pinImageUrl)}&description=${encodeURIComponent(pinDescription)}`)}"
         data-pin-copy="${escapeHtml(pinDescription)}"
+        data-track-share="pinterest"
         target="_blank"
         rel="noopener noreferrer"
       >Pinterest&#39;te Kaydet</a>
       <a
         class="btn btn-share"
         href="${escapeHtml(`https://wa.me/?text=${encodeURIComponent(`${preset.title} (${preset.reading}) — Rik'a Hat Levhası\n${pageUrl}`)}`)}"
+        data-track-share="whatsapp"
         target="_blank"
         rel="noopener noreferrer"
       >WhatsApp</a>
       <a
         class="btn btn-share"
         href="${escapeHtml(`https://x.com/intent/tweet?text=${encodeURIComponent(`${preset.title} — ${preset.reading} | Rik'a Hat Atölyesi`)}&url=${encodeURIComponent(pageUrl)}`)}"
+        data-track-share="x"
         target="_blank"
         rel="noopener noreferrer"
       >X (Twitter)</a>
       <a
         class="btn btn-share"
         href="${escapeHtml(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`)}"
+        data-track-share="facebook"
         target="_blank"
         rel="noopener noreferrer"
       >Facebook</a>
-      <button type="button" class="btn btn-share" data-copy-url="${escapeHtml(pageUrl)}">Bağlantıyı Kopyala</button>
+      <button type="button" class="btn btn-share" data-copy-url="${escapeHtml(pageUrl)}" data-track-share="copy_link">Bağlantıyı Kopyala</button>
       <span id="pin-copy-hint" style="display:none;width:100%;font-size:0.75rem;color:#e9c983;margin-top:2px;">Açıklama panoya kopyalandı — Pinterest&#39;te açıklama alanına yapıştırabilirsiniz.</span>
     </div>
 
@@ -899,6 +930,27 @@ ${FAVICON_HEAD_LINKS}
   ${renderFooter()}
   <script>
     (function(){
+      var presetId=${JSON.stringify(preset.id)};
+      var presetCat=${JSON.stringify(preset.category)};
+      function sendGa(ev,extra){
+        try{
+          if(typeof window.gtag==='function'){
+            window.gtag('event',ev,Object.assign({preset_id:presetId,category:presetCat},extra||{}));
+          }
+        }catch(e){}
+      }
+      document.querySelectorAll('[data-track-cta]').forEach(function(el){
+        el.addEventListener('click',function(){
+          var ev=el.getAttribute('data-track-cta');
+          if(ev)sendGa(ev);
+        });
+      });
+      document.querySelectorAll('[data-track-share]').forEach(function(el){
+        el.addEventListener('click',function(){
+          var m=el.getAttribute('data-track-share');
+          if(m)sendGa('share_preset_page',{method:m});
+        });
+      });
       var btn=document.querySelector('[data-copy-url]');
       if(btn){
         btn.addEventListener('click',function(){
@@ -974,7 +1026,8 @@ function renderPagination(
 
 export function renderGalleryPageHtml(
   activeCategory: CategoryMeta | null = null,
-  page = 1
+  page = 1,
+  gaMeasurementId?: string
 ): string {
   const allItems = activeCategory ? activeCategory.items : SAMPLE_PRESETS
   const totalPages = Math.max(1, Math.ceil(allItems.length / PAGE_SIZE))
@@ -1052,6 +1105,7 @@ ${FAVICON_HEAD_LINKS}
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+${renderAnalyticsHeadHtml(gaMeasurementId)}
   <style>
     ${getBaseStyles()}
     .hero {
@@ -1443,7 +1497,7 @@ function writeHtmlRoute(outDir: string, routePath: string, html: string): void {
   fs.writeFileSync(filePath, html, 'utf8')
 }
 
-export function renderNotFoundPageHtml(): string {
+export function renderNotFoundPageHtml(gaMeasurementId?: string): string {
   return `<!doctype html>
 <html lang="tr">
 <head>
@@ -1456,6 +1510,7 @@ ${FAVICON_HEAD_LINKS}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+${renderAnalyticsHeadHtml(gaMeasurementId)}
   <style>
     ${getBaseStyles()}
   </style>
@@ -1480,27 +1535,31 @@ ${FAVICON_HEAD_LINKS}
 </html>`
 }
 
-export function generateSeoDistAssets(outDir: string): void {
+export function generateSeoDistAssets(
+  outDir: string,
+  options?: { gaMeasurementId?: string }
+): void {
+  const gaId = options?.gaMeasurementId
   // Ana galeri sayfaları (/ornekler ve /ornekler/sayfa/2..N)
   const totalGalleryPages = Math.max(1, Math.ceil(SAMPLE_PRESETS.length / PAGE_SIZE))
   for (let p = 1; p <= totalGalleryPages; p++) {
-    writeHtmlRoute(outDir, getGalleryPagePath(null, p), renderGalleryPageHtml(null, p))
+    writeHtmlRoute(outDir, getGalleryPagePath(null, p), renderGalleryPageHtml(null, p, gaId))
   }
 
   // Her kategori için ayrı sayfalar (/ornekler/kategori/<slug> ve /sayfa/2..N)
   for (const cat of CATEGORY_LIST) {
     for (let p = 1; p <= cat.totalPages; p++) {
-      writeHtmlRoute(outDir, getGalleryPagePath(cat.slug, p), renderGalleryPageHtml(cat, p))
+      writeHtmlRoute(outDir, getGalleryPagePath(cat.slug, p), renderGalleryPageHtml(cat, p, gaId))
     }
   }
 
   // Her preset için ayrı SEO detay sayfası (/ornek/<id>)
   SAMPLE_PRESETS.forEach((preset, idx) => {
-    writeHtmlRoute(outDir, `/ornek/${preset.id}`, renderPresetDetailHtml(preset, idx))
+    writeHtmlRoute(outDir, `/ornek/${preset.id}`, renderPresetDetailHtml(preset, idx, gaId))
   })
 
   // 404 hata sayfası (Vercel / statik sunucu fallback)
-  fs.writeFileSync(path.join(outDir, '404.html'), renderNotFoundPageHtml(), 'utf8')
+  fs.writeFileSync(path.join(outDir, '404.html'), renderNotFoundPageHtml(gaId), 'utf8')
 
   // Pinterest RSS Beslemesi (/pinterest-feed.xml), sitemap.xml, robots.txt, llms.txt, llms-full.txt, .well-known/ard.json
   fs.writeFileSync(path.join(outDir, 'pinterest-feed.xml'), renderPinterestFeedXml(), 'utf8')
