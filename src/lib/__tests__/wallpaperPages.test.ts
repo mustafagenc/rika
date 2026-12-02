@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_PRESETS } from '../presets'
+import { WALLPAPER_PRESETS } from '../wallpapers'
 import { renderLlmsTxt, renderPresetDetailHtml, renderSitemapXml, SITE_URL } from '../seoGenerator'
 import {
   buildWallpaperEditUrl,
@@ -53,5 +54,27 @@ describe('telefon duvar kâğıdı sayfaları', () => {
     const detail = (id: string) => renderPresetDetailHtml(SAMPLE_PRESETS.find((p) => p.id === id)!, 0)
     expect(detail('besmele')).toContain('href="/duvar-kagidi/besmele"')
     expect(detail('salavat-uzun')).not.toContain('href="/duvar-kagidi/')
+  })
+  it('üst menü dar ekranda tek satırda kalır ve her bağlantının erişilebilir adı vardır', () => {
+    for (const p of ['/duvar-kagitlari', '/duvar-kagidi/besmele']) {
+      const html = renderWallpaperRoute(p)!
+      expect(html).toContain('aria-label="Örnekler"')
+      expect(html).toContain('aria-label="Duvar Kâğıtları"')
+      expect(html).toMatch(/@media \(max-width: 640px\) \{\s*\.nav-actions \{ flex-wrap: nowrap;/)
+      expect(html).toContain('.btn-icon .nav-label { display: none; }')
+    }
+  })
+  it('kilit ekranı tarihi sabit ve gizlidir', () => {
+    const html = renderWallpaperRoute('/duvar-kagidi/besmele')!
+    expect(html).toContain('<div class="wp-phone-date" aria-hidden="true">Cuma, 1 Ocak</div>')
+  })
+  it('kesme işaretli başlık ve not JSON-LD içinde olduğu gibi kalır', () => {
+    const preset = WALLPAPER_PRESETS.find((p) => /['’]/.test(p.title + p.note))!
+    expect(preset).toBeDefined()
+    const html = renderWallpaperRoute(`/duvar-kagidi/${preset.id}`)!
+    const page = ld(html)[0]
+    expect(page.name).toBe(`${preset.title} Telefon Duvar Kâğıdı`)
+    expect(page.description).toContain(preset.note)
+    expect(page.image[0].description).toBe(`${preset.reading} — ${preset.note}`)
   })
 })

@@ -302,7 +302,7 @@ function detailSpec(preset: SamplePreset): PageSpec {
     <div class="wp-detail">
       <div class="wp-phone">
         <img src="${escapeHtml(imageSrc(preset.id, PREVIEW_THEME, true))}" alt="${escapeHtml(`${preset.title} kilit ekranı önizlemesi`)}" width="540" height="1170" />
-        <div class="wp-phone-date" aria-hidden="true">Perşembe, 3 Aralık</div>
+        <div class="wp-phone-date" aria-hidden="true">Cuma, 1 Ocak</div>
         <div class="wp-phone-clock" aria-hidden="true">09:41</div>
         <div class="wp-phone-bar" aria-hidden="true"><span></span><span></span></div>
       </div>

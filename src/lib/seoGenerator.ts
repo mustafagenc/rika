@@ -242,6 +242,14 @@ export function getBaseStyles(): string {
       .brand-tagline { display: none; }
     }
     .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-icon { display: none; flex-shrink: 0; }
+    @media (max-width: 640px) {
+      .nav-actions { flex-wrap: nowrap; gap: 6px; flex-shrink: 0; }
+      .nav-actions .btn { padding: 8px 10px; white-space: nowrap; }
+      .nav-actions .btn-icon { width: 36px; padding: 8px 0; }
+      .btn-icon .nav-label { display: none; }
+      .btn-icon .nav-icon { display: block; }
+    }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -490,8 +498,8 @@ export function renderTopbar(includeGalleryButton = true, maxWidth1520 = false):
         </span>
       </a>
       <nav class="nav-actions" aria-label="Üst Menü">
-        ${includeGalleryButton ? `<a class="btn" href="${GALLERY_PATH}">Örnekler</a>` : ''}
-        <a class="btn" href="${WALLPAPER_GALLERY_PATH}">Duvar Kâğıtları</a>
+        ${includeGalleryButton ? `<a class="btn btn-icon" href="${GALLERY_PATH}" aria-label="Örnekler"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg><span class="nav-label">Örnekler</span></a>` : ''}
+        <a class="btn btn-icon" href="${WALLPAPER_GALLERY_PATH}" aria-label="Duvar Kâğıtları"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></svg><span class="nav-label">Duvar Kâğıtları</span></a>
         <a class="btn btn-primary" href="/">Atölyeyi Aç</a>
       </nav>
     </div>

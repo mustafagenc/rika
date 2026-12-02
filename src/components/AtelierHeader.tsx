@@ -29,11 +29,12 @@ export function AtelierHeader({
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <a
             href="/ornekler"
+            aria-label="Örnekler"
             data-tooltip="Hazır örnek levhalar galerisini aç"
-            className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] hover:border-[#c69c53]/50 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3.5 justify-center rounded-lg bg-[#27221c] hover:bg-[#332c24] border border-[#42382e] hover:border-[#c69c53]/50 text-[#ede2cf] font-medium text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <FileImage className="w-4 h-4 text-[#c69c53] shrink-0" />
-            <span>Örnekler</span>
+            <span className="hidden sm:inline">Örnekler</span>
           </a>
           <a
             href="/duvar-kagitlari"
