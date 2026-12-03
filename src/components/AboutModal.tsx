@@ -65,6 +65,13 @@ const OTHER_LIBRARIES: OpenSourceItem[] = [
     projectUrl: 'https://github.com/Vanilagy/mp4-muxer',
   },
   {
+    name: 'Quill and Parchment — Nickh69 (Freesound)',
+    description: 'Video kalem sesi için kullanılan tüy kalem yazı kaydı',
+    license: 'CC0 1.0',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    projectUrl: 'https://freesound.org/people/Nickh69/sounds/507864/',
+  },
+  {
     name: 'Lucide Icons',
     description: 'Arayüz simge seti (lucide-react)',
     license: 'ISC',

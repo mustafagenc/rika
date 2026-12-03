@@ -7,6 +7,7 @@ import { getAnimationDurationSec, getPenFrame, getPenLiftOffset, getPenShadow } 
 import { drawTurkishSubtitleToCanvas, drawWatermarkToCanvas, ensurePaperTextureLoaded, renderPaperToCanvas } from './paperTextures'
 import { triggerDownload, type ExportConfig } from './exporter'
 import { buildLevhaMetadata, injectMp4Metadata } from './levhaMetadata'
+import { encodeAudioBuffer, pickAudioCodec, renderSoundtrack } from './videoAudio'
 
 export interface VideoExportOptions {
   /** Yazılış hızı çarpanı (0.5x, 1x, 2x) */
@@ -16,6 +17,10 @@ export interface VideoExportOptions {
   /** 0..1 ilerleme bildirimi */
   onProgress?: (ratio: number) => void
   filenameBase?: string
+  /** Kamış kalem cızırtısı eklensin mi */
+  penSound?: boolean
+  /** Kullanıcının yüklediği arka plan müziği */
+  music?: Blob | null
 }
 
 const FPS = 30
@@ -65,7 +70,7 @@ export async function renderMp4Blob(config: ExportConfig, options: VideoExportOp
     frameColor,
     inkColor,
   } = config
-  const { speed, showGhostGuide, onProgress } = options
+  const { speed, showGhostGuide, onProgress, penSound = false, music = null } = options
 
   await ensurePaperTextureLoaded(paperStyle)
 
@@ -155,11 +160,44 @@ export async function renderMp4Blob(config: ExportConfig, options: VideoExportOp
   frameCanvas.height = height
   const ctx = frameCanvas.getContext('2d')!
 
+  const drawSec = getAnimationDurationSec(doc) / Math.max(0.1, speed)
+  const totalFrames = Math.ceil((INTRO_SEC + drawSec + OUTRO_SEC) * FPS)
+  const frameDurationUs = Math.round(1_000_000 / FPS)
+
+  // Ses kanalı (kalem cızırtısı + müzik): görüntüden önce hazırlanır, muxer ayarı buna göre kurulur
+  const soundtrack = await renderSoundtrack(doc, {
+    speed,
+    introSec: INTRO_SEC,
+    drawSec,
+    totalSec: totalFrames / FPS,
+    penSound,
+    music,
+  })
+  const audioCodec = soundtrack ? await pickAudioCodec() : null
+  if (soundtrack && !audioCodec) {
+    throw new Error('Bu tarayıcı videoya ses eklemeyi desteklemiyor. Sesi kapatıp tekrar deneyin.')
+  }
+
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: 'avc', width, height, frameRate: FPS },
+    ...(soundtrack && audioCodec
+      ? {
+          audio: {
+            codec: audioCodec.muxerCodec,
+            numberOfChannels: soundtrack.numberOfChannels,
+            sampleRate: soundtrack.sampleRate,
+          },
+        }
+      : {}),
     fastStart: 'in-memory',
+    // AAC kodlayıcı ilk parçayı 0'dan biraz farklı zamanla verebilir
+    firstTimestampBehavior: 'offset',
   })
+
+  if (soundtrack && audioCodec) {
+    await encodeAudioBuffer(soundtrack, audioCodec, (chunk, meta) => muxer.addAudioChunk(chunk, meta))
+  }
 
   let encoderError: Error | null = null
   const encoder = new VideoEncoder({
@@ -175,10 +213,6 @@ export async function renderMp4Blob(config: ExportConfig, options: VideoExportOp
     bitrate: 8_000_000,
     framerate: FPS,
   })
-
-  const drawSec = getAnimationDurationSec(doc) / Math.max(0.1, speed)
-  const totalFrames = Math.ceil((INTRO_SEC + drawSec + OUTRO_SEC) * FPS)
-  const frameDurationUs = Math.round(1_000_000 / FPS)
 
   try {
     for (let i = 0; i < totalFrames; i++) {

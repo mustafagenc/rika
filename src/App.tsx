@@ -177,6 +177,9 @@ export function App() {
   const [animProgress, setAnimProgress] = useState<number>(1)
   const [animSpeed, setAnimSpeed] = useState<number>(initialState.animSpeed)
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(initialState.showGhostGuide)
+  const [penSound, setPenSound] = useState<boolean>(initialState.penSound)
+  /** Videoya eklenecek müzik; dosya olduğu için kalıcı ayarlara yazılmaz */
+  const [musicFile, setMusicFile] = useState<File | null>(null)
   const [exportingFormat, setExportingFormat] = useState<string | null>(null)
   const [isSharing, setIsSharing] = useState<boolean>(false)
   const [shareNotice, setShareNotice] = useState<string | null>(null)
@@ -333,6 +336,7 @@ export function App() {
         inkColor,
         animSpeed,
         showGhostGuide,
+        penSound,
         isInputOpen,
         isRikaEditorOpen,
         isIstifOpen,
@@ -377,6 +381,7 @@ export function App() {
     inkColor,
     animSpeed,
     showGhostGuide,
+    penSound,
     isInputOpen,
     isRikaEditorOpen,
     isIstifOpen,
@@ -412,6 +417,7 @@ export function App() {
     setInkColor(DEFAULT_ATELIER_STATE.inkColor)
     setAnimSpeed(DEFAULT_ATELIER_STATE.animSpeed)
     setShowGhostGuide(DEFAULT_ATELIER_STATE.showGhostGuide)
+    setPenSound(DEFAULT_ATELIER_STATE.penSound)
     if (!sourceText.trim()) {
       setSourceText(DEFAULT_ATELIER_STATE.sourceText)
       setManualOverrideText(null)
@@ -1106,7 +1112,7 @@ export function App() {
   // Tasarım veya animasyon ayarları değişirse bekleyen hazır video paylaşımını temizle
   useEffect(() => {
     setReadyVideoShare(null)
-  }, [currentSnapshotSignature, animSpeed, showGhostGuide])
+  }, [currentSnapshotSignature, animSpeed, showGhostGuide, penSound, musicFile])
 
   const shareVideoTarget = async (target: ReadyVideoShare) => {
     if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [target.file] })) {
@@ -1167,6 +1173,8 @@ export function App() {
       const blob = await renderMp4Blob(config, {
         speed: animSpeed,
         showGhostGuide,
+        penSound,
+        music: musicFile,
         onProgress: setVideoProgress,
         filenameBase: config.filenameBase,
       })
@@ -1212,10 +1220,18 @@ export function App() {
       await exportAsMp4(config, {
         speed: animSpeed,
         showGhostGuide,
+        penSound,
+        music: musicFile,
         onProgress: setVideoProgress,
         filenameBase: config.filenameBase,
       })
-      trackEvent('export_video', { paper: paperStyle, preset: canvasPreset, speed: animSpeed })
+      trackEvent('export_video', {
+        paper: paperStyle,
+        preset: canvasPreset,
+        speed: animSpeed,
+        pen_sound: penSound,
+        music: Boolean(musicFile),
+      })
     } catch (err) {
       console.error(err)
       setVideoError(err instanceof Error ? err.message : 'Video oluşturulamadı.')
@@ -1425,6 +1441,8 @@ export function App() {
             animProgress={animProgress}
             animSpeed={animSpeed}
             showGhostGuide={showGhostGuide}
+            penSound={penSound}
+            musicName={musicFile?.name ?? null}
             videoError={videoError}
             onTogglePlay={() => (isAnimating ? setIsAnimating(false) : handleStartAnimation())}
             onReplay={handleReplayAnimation}
@@ -1443,6 +1461,19 @@ export function App() {
                 return next
               })
             }
+            onTogglePenSound={() =>
+              setPenSound((v) => {
+                const next = !v
+                trackEvent('toggle_pen_sound', { enabled: next })
+                return next
+              })
+            }
+            onSelectMusic={(file) => {
+              setVideoError(null)
+              setMusicFile(file)
+              if (file) trackEvent('select_video_music', { type: file.type || 'unknown' })
+            }}
+            onMusicError={setVideoError}
           />
 
           {atelierSettings.historyEnabled && (

@@ -55,8 +55,8 @@ export const PERSIST_GROUPS: PersistGroup[] = [
   {
     id: 'animation',
     label: 'Animasyon',
-    description: 'Kalemle yazdırma hızı ve meşk izi',
-    keys: ['animSpeed', 'showGhostGuide'],
+    description: 'Kalemle yazdırma hızı, meşk izi ve video kalem sesi',
+    keys: ['animSpeed', 'showGhostGuide', 'penSound'],
   },
   {
     id: 'layout',

@@ -36,6 +36,8 @@ export interface PersistedAtelierState {
   inkColor: string
   animSpeed: number
   showGhostGuide: boolean
+  /** Videoya kamış kalem cızırtısı eklensin mi */
+  penSound: boolean
   isInputOpen: boolean
   isRikaEditorOpen: boolean
   isIstifOpen: boolean
@@ -70,6 +72,7 @@ export const DEFAULT_ATELIER_STATE: PersistedAtelierState = {
   inkColor: '#181310',
   animSpeed: 1,
   showGhostGuide: false,
+  penSound: true,
   isInputOpen: true,
   isRikaEditorOpen: false,
   isIstifOpen: false,
@@ -99,6 +102,8 @@ export function loadPersistedState(): { state: PersistedAtelierState; hasUrlDesi
             typeof parsed.showGhostGuide === 'boolean'
               ? parsed.showGhostGuide
               : DEFAULT_ATELIER_STATE.showGhostGuide,
+          penSound:
+            typeof parsed.penSound === 'boolean' ? parsed.penSound : DEFAULT_ATELIER_STATE.penSound,
           isInputOpen:
             typeof parsed.isInputOpen === 'boolean'
               ? parsed.isInputOpen
