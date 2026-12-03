@@ -57,10 +57,29 @@ describe('telefon duvar kâğıdı sayfaları', () => {
     expect(renderWallpaperRoute('/duvar-kagitlari/tema/tasavvuf-divan')!.match(card)).toHaveLength(4)
     expect(renderWallpaperRoute('/duvar-kagitlari')!).toContain('loading="lazy"')
   })
+  it('liste sayfalarının ItemList öğeleri karttaki görseli lisansıyla verir', () => {
+    for (const [path, theme] of [
+      ['/duvar-kagitlari/renk/lacivert', 'lacivert'],
+      ['/duvar-kagitlari/tema/tasavvuf-divan', 'siyah'],
+    ]) {
+      const html = renderWallpaperRoute(path)!
+      const list = ld(html).find((b) => b['@type'] === 'CollectionPage').mainEntity
+      for (const el of list.itemListElement) {
+        const img = el.item.image
+        expect(img.license).toBe(`${SITE_URL}/LICENSE.txt`)
+        expect(img.contentUrl).toMatch(new RegExp(`-duvar-kagidi-${theme}-kucuk\\.webp$`))
+        expect(html).toContain(`src="${img.contentUrl.slice(SITE_URL.length)}"`)
+      }
+    }
+  })
+
   it('sitemap, llms ve örnek sayfaları karşılıklı bağlanır', () => {
     const sitemap = renderSitemapXml()
     for (const p of getWallpaperPaths()) expect(sitemap).toContain(`<loc>${SITE_URL}${p}</loc>`)
-    expect(sitemap.match(/-duvar-kagidi-/g)).toHaveLength(200)
+    // Levha sayfaları: 40 × 5 tam boy; galeri, renk ve konu sayfaları: kart başına bir küçük görsel
+    expect(sitemap.match(/-duvar-kagidi-[a-z-]+?(?<!-kucuk)\.webp/g)).toHaveLength(200)
+    const cardCount = 40 + WALLPAPER_THEMES.length * 40 + WALLPAPER_TOPICS.reduce((n, t) => n + t.items.length, 0)
+    expect(sitemap.match(/-duvar-kagidi-[a-z-]+-kucuk\.webp/g)).toHaveLength(cardCount)
     expect(renderLlmsTxt()).toContain(`${SITE_URL}/duvar-kagitlari`)
     const detail = (id: string) => renderPresetDetailHtml(SAMPLE_PRESETS.find((p) => p.id === id)!, 0)
     expect(detail('besmele')).toContain('href="/duvar-kagidi/besmele"')

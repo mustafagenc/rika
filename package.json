@@ -16,7 +16,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "generate:preset-images": "node scripts/generate-preset-images.mjs",
-    "generate:vapid": "node scripts/generate-vapid-keys.mjs"
+    "generate:vapid": "node scripts/generate-vapid-keys.mjs",
+    "sitemap:lastmod": "node scripts/update-sitemap-lastmod.mjs"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.1.1",

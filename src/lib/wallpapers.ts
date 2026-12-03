@@ -188,6 +188,28 @@ export function getWallpaperPaths(): string[] {
   ]
 }
 
+/** Konu kartlarında ve levha önizlemesinde kullanılan renk (siyah). */
+export const WALLPAPER_PREVIEW_THEME = WALLPAPER_THEMES[1]
+
+/** Galeri kartları temaları sırayla gösterir; böylece siyah renk sayfasından ayrılır. */
+export const wallpaperGalleryCardTheme = (index: number): WallpaperTheme =>
+  WALLPAPER_THEMES[index % WALLPAPER_THEMES.length]
+
+export interface WallpaperListing {
+  items: SamplePreset[]
+  themeAt: (index: number) => WallpaperTheme
+}
+
+/** Galeri, renk ve konu sayfalarındaki kartlar ve renkleri; levha sayfası veya bilinmeyen yol için null. */
+export function getWallpaperListing(routePath: string): WallpaperListing | null {
+  if (routePath === WALLPAPER_GALLERY_PATH) return { items: WALLPAPER_PRESETS, themeAt: wallpaperGalleryCardTheme }
+  const theme = WALLPAPER_THEMES.find((t) => wallpaperThemePath(t.id) === routePath)
+  if (theme) return { items: WALLPAPER_PRESETS, themeAt: () => theme }
+  const topic = WALLPAPER_TOPICS.find((t) => wallpaperTopicPath(t.slug) === routePath)
+  if (topic) return { items: topic.items, themeAt: () => WALLPAPER_PREVIEW_THEME }
+  return null
+}
+
 /**
  * Satır sonu yoksa metni 1-4 satıra en dengeli biçimde böler (en uzun satır en kısa olacak
  * şekilde); satır sayısını, motorun sığdıracağı tahmini punto en yüksek olacak biçimde seçer.

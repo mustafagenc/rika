@@ -25,10 +25,12 @@ import {
   getWallpaperPaths,
   WALLPAPER_GALLERY_PATH,
   WALLPAPER_PRESETS,
+  WALLPAPER_PREVIEW_THEME,
   WALLPAPER_THEMES,
   WALLPAPER_TOPICS,
   wallpaperDetailPath,
   wallpaperFileName,
+  wallpaperGalleryCardTheme,
   wallpaperThemePath,
   wallpaperTopicPath,
   type WallpaperTheme,
@@ -40,10 +42,6 @@ const ARTWORK_CREDIT = "Rik'a Hat Atölyesi • rikapp.tr"
 const ARTWORK_COPYRIGHT =
   "rikapp.tr — Bu görsel Rik'a Hat Atölyesi (https://rikapp.tr) uygulamasında hazırlanmıştır."
 const LICENSE_URL = `${SITE_URL}/LICENSE.txt`
-const PREVIEW_THEME = WALLPAPER_THEMES[1] // siyah: konu kartlarında ve levha önizlemesinde kullanılır
-
-/** Galeri kartları temaları sırayla gösterir; böylece siyah renk sayfasından ayrılır. */
-const galleryCardTheme = (index: number) => WALLPAPER_THEMES[index % WALLPAPER_THEMES.length]
 const EAGER_CARD_COUNT = 5 // geniş ekranda ilk satır
 
 const imageSrc = (id: string, theme: WallpaperTheme, small: boolean) =>
@@ -149,7 +147,45 @@ function renderNavPills(active: string | null): string {
     </nav>`
 }
 
-function collectionLd(spec: { path: string; title: string; description: string }, items: SamplePreset[]): object {
+/** Liste kartındaki duvar kâğıdı: sayfada gösterilen renkteki görseli ve lisans bilgisi. */
+function cardArtworkLd(preset: SamplePreset, theme: WallpaperTheme): object {
+  const pageUrl = `${SITE_URL}${wallpaperDetailPath(preset.id)}`
+  const imageUrl = `${SITE_URL}${imageSrc(preset.id, theme, true)}`
+  const rights = {
+    creditText: ARTWORK_CREDIT,
+    copyrightNotice: ARTWORK_COPYRIGHT,
+    license: LICENSE_URL,
+    acquireLicensePage: `${SITE_URL}/`,
+  }
+  return {
+    '@type': 'VisualArtwork',
+    url: pageUrl,
+    name: `${preset.title} Telefon Duvar Kâğıdı`,
+    alternateName: preset.reading,
+    description: `${preset.reading} — ${preset.note}`,
+    artform: 'Calligraphy',
+    genre: preset.category,
+    creator: ORGANIZATION_REF,
+    ...rights,
+    image: {
+      '@type': 'ImageObject',
+      url: imageUrl,
+      contentUrl: imageUrl,
+      width: 540,
+      height: 1170,
+      encodingFormat: 'image/webp',
+      caption: wallpaperImageAlt(preset, theme),
+      creator: ORGANIZATION_REF,
+      ...rights,
+    },
+  }
+}
+
+function collectionLd(
+  spec: { path: string; title: string; description: string },
+  items: SamplePreset[],
+  themeAt: (index: number) => WallpaperTheme
+): object {
   const url = `${SITE_URL}${spec.path}`
   return {
     '@context': 'https://schema.org',
@@ -169,6 +205,7 @@ function collectionLd(spec: { path: string; title: string; description: string }
         position: i + 1,
         url: `${SITE_URL}${wallpaperDetailPath(p.id)}`,
         name: p.title,
+        item: cardArtworkLd(p, themeAt(i)),
       })),
     },
   }
@@ -191,7 +228,7 @@ function collectionSpec(opts: {
     ogImage: `${SITE_URL}${imageSrc(items[0].id, themeAt(0), true)}`,
     ogImageAlt: wallpaperImageAlt(items[0], themeAt(0)),
     jsonLd: [
-      collectionLd({ path, title, description }, items),
+      collectionLd({ path, title, description }, items, themeAt),
       breadcrumb([{ name: 'Ana Sayfa', path: '/' }, ...crumbs]),
     ],
     body: `
@@ -213,7 +250,7 @@ function gallerySpec(): PageSpec {
     description: `Rik'a hattıyla yazılmış ${WALLPAPER_PRESETS.length} levha, beş renkte: ücretsiz, 1440×3120 telefon duvar kâğıtları. Dua, âyet, hadis ve tasavvuf sözlerini kilit ekranınıza taşıyın ya da atölyede kendinize göre düzenleyin.`,
     intro: `Bu galeride Rik'a hattıyla yazılmış ${WALLPAPER_PRESETS.length} levha, beş renk seçeneğiyle telefon duvar kâğıdı olarak yer alır. Görseller 1440×3120 WebP biçimindedir ve kişisel kullanım için ücretsiz indirilir. Her birini atölyede açıp kendinize göre düzenleyebilirsiniz.`,
     items: WALLPAPER_PRESETS,
-    themeAt: galleryCardTheme,
+    themeAt: wallpaperGalleryCardTheme,
     crumbs: [{ name: 'Duvar Kâğıtları', path: WALLPAPER_GALLERY_PATH }],
   })
 }
@@ -238,7 +275,7 @@ function topicSpec(topic: (typeof WALLPAPER_TOPICS)[number]): PageSpec {
     title: `${topic.name} Telefon Duvar Kâğıtları`,
     description: `${topic.name} konusundan ${topic.items.length} Rik'a hat levhası, beş renkte 1440×3120 telefon duvar kâğıdı olarak. Her levhanın sayfasında okunuşu, anlamı ve indirme bağlantıları yer alır.`,
     items: topic.items,
-    themeAt: () => PREVIEW_THEME,
+    themeAt: () => WALLPAPER_PREVIEW_THEME,
     crumbs: [
       { name: 'Duvar Kâğıtları', path: WALLPAPER_GALLERY_PATH },
       { name: topic.name, path: wallpaperTopicPath(topic.slug) },
@@ -290,8 +327,8 @@ function detailSpec(preset: SamplePreset): PageSpec {
     title,
     description,
     metaDescription: clipMetaDescription(description),
-    ogImage: `${SITE_URL}${imageSrc(preset.id, PREVIEW_THEME, true)}`,
-    ogImageAlt: wallpaperImageAlt(preset, PREVIEW_THEME),
+    ogImage: `${SITE_URL}${imageSrc(preset.id, WALLPAPER_PREVIEW_THEME, true)}`,
+    ogImageAlt: wallpaperImageAlt(preset, WALLPAPER_PREVIEW_THEME),
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -317,7 +354,7 @@ function detailSpec(preset: SamplePreset): PageSpec {
 
     <div class="wp-detail">
       <div class="wp-phone">
-        <img src="${escapeHtml(imageSrc(preset.id, PREVIEW_THEME, true))}" alt="${escapeHtml(`${preset.title} kilit ekranı önizlemesi`)}" width="540" height="1170" />
+        <img src="${escapeHtml(imageSrc(preset.id, WALLPAPER_PREVIEW_THEME, true))}" alt="${escapeHtml(`${preset.title} kilit ekranı önizlemesi`)}" width="540" height="1170" />
         <div class="wp-phone-date" aria-hidden="true">Cuma, 1 Ocak</div>
         <div class="wp-phone-clock" aria-hidden="true">09:41</div>
         <div class="wp-phone-bar" aria-hidden="true"><span></span><span></span></div>

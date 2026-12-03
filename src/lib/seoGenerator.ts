@@ -1,12 +1,15 @@
 /**
  * Rik'a Hat Atölyesi — Statik SEO Sayfaları, Galeri, Kategori Sayfalama, Sitemap, Robots ve LLMs Üreticisi
  */
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { renderRikaLogoSvg, RIKA_BRAND_NAME, RIKA_BRAND_TAGLINE } from './brandLogo'
 import { convertToRikaScript } from './ottomanEngine'
+import SITEMAP_LASTMOD from './sitemap-lastmod.json'
 import { PRESET_CATEGORIES, SAMPLE_PRESETS, type PresetCategory, type SamplePreset } from './presets'
 import {
+  getWallpaperListing,
   getWallpaperPaths,
   isWallpaperPreset,
   WALLPAPER_GALLERY_PATH,
@@ -18,6 +21,7 @@ import {
   wallpaperRikaText,
   wallpaperThemePath,
   wallpaperTopicPath,
+  type WallpaperThemeId,
 } from './wallpapers'
 
 export const SITE_URL = 'https://rikapp.tr'
@@ -607,6 +611,48 @@ export function clipMetaDescription(description: string): string {
   return description.length > 165 ? `${description.slice(0, 162)}...` : description
 }
 
+const ARTWORK_CREDIT = "Rik'a Hat Atölyesi • rikapp.tr"
+const ARTWORK_COPYRIGHT =
+  "rikapp.tr — Bu levha Rik'a Hat Atölyesi (https://rikapp.tr) uygulamasında hazırlanmıştır."
+const ARTWORK_LICENSE_URL = `${SITE_URL}/LICENSE.txt`
+const ORGANIZATION_REF = { '@id': `${SITE_URL}/#organization` }
+
+/** Galeri kartındaki levha: künyesi, sayfadaki kare görseli ve lisans bilgisi (Google Görseller için). */
+function galleryArtworkLd(preset: SamplePreset): object {
+  const pageUrl = `${SITE_URL}/ornek/${preset.id}`
+  const imageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}-kare.webp`
+  const rights = {
+    creditText: ARTWORK_CREDIT,
+    copyrightNotice: ARTWORK_COPYRIGHT,
+    license: ARTWORK_LICENSE_URL,
+    acquireLicensePage: `${SITE_URL}/`,
+  }
+  return {
+    '@type': 'VisualArtwork',
+    '@id': pageUrl,
+    url: pageUrl,
+    name: preset.title,
+    alternateName: preset.reading,
+    description: `${preset.reading} — ${preset.note}`,
+    artform: 'Calligraphy',
+    artMedium: "Rik'a Hat (Osmanlıca / Arapça Vektörel Kaligrafi)",
+    genre: preset.category,
+    creator: ORGANIZATION_REF,
+    ...rights,
+    image: {
+      '@type': 'ImageObject',
+      url: imageUrl,
+      contentUrl: imageUrl,
+      width: 900,
+      height: 900,
+      encodingFormat: 'image/webp',
+      caption: `${preset.title} — ${preset.reading}`,
+      creator: ORGANIZATION_REF,
+      ...rights,
+    },
+  }
+}
+
 export function renderPresetDetailHtml(
   preset: SamplePreset,
   index: number,
@@ -631,10 +677,9 @@ export function renderPresetDetailHtml(
     (p) => p.category === preset.category && p.id !== preset.id
   ).slice(0, 3)
 
-  const artworkCredit = "Rik'a Hat Atölyesi • rikapp.tr"
-  const artworkCopyright =
-    "rikapp.tr — Bu levha Rik'a Hat Atölyesi (https://rikapp.tr) uygulamasında hazırlanmıştır."
-  const artworkLicenseUrl = `${SITE_URL}/LICENSE.txt`
+  const artworkCredit = ARTWORK_CREDIT
+  const artworkCopyright = ARTWORK_COPYRIGHT
+  const artworkLicenseUrl = ARTWORK_LICENSE_URL
   const keywordList = Array.from(
     new Set([
       preset.category,
@@ -1114,6 +1159,7 @@ export function renderGalleryPageHtml(
         position: startIdx + idx + 1,
         url: `${SITE_URL}/ornek/${p.id}`,
         name: p.title,
+        item: galleryArtworkLd(p),
       })),
     },
   }
@@ -1343,73 +1389,158 @@ ${items}
 `
 }
 
-export function renderSitemapXml(): string {
-  const today = new Date().toISOString().slice(0, 10)
-  const urls: string[] = [
-    `  <url>
-    <loc>${SITE_URL}/</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>`,
-  ]
+interface SitemapImage {
+  loc: string
+  title?: string
+  caption?: string
+}
+
+interface SitemapEntry {
+  path: string
+  changefreq: 'weekly' | 'monthly'
+  priority: string
+  images: SitemapImage[]
+  /** Sayfanın içeriğini belirleyen veri; değişince lastmod güncellenir. Yoksa lastmod yazılmaz. */
+  content?: unknown
+}
+
+function getSitemapEntries(): SitemapEntry[] {
+  const entries: SitemapEntry[] = [{ path: '/', changefreq: 'weekly', priority: '1.0', images: [] }]
+
+  const galleryImages = (items: SamplePreset[]): SitemapImage[] =>
+    items.map((p) => ({ loc: `${SITE_URL}${PRESET_IMAGE_PREFIX}/${p.id}-kare.webp` }))
 
   const allGalleryPages = Math.max(1, Math.ceil(SAMPLE_PRESETS.length / PAGE_SIZE))
   for (let p = 1; p <= allGalleryPages; p++) {
-    urls.push(`  <url>
-    <loc>${SITE_URL}${getGalleryPagePath(null, p)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${p === 1 ? '0.9' : '0.7'}</priority>
-  </url>`)
+    const items = SAMPLE_PRESETS.slice((p - 1) * PAGE_SIZE, p * PAGE_SIZE)
+    entries.push({
+      path: getGalleryPagePath(null, p),
+      changefreq: 'weekly',
+      priority: p === 1 ? '0.9' : '0.7',
+      images: galleryImages(items),
+      content: { total: SAMPLE_PRESETS.length, items },
+    })
   }
 
   for (const cat of CATEGORY_LIST) {
     for (let p = 1; p <= cat.totalPages; p++) {
-      urls.push(`  <url>
-    <loc>${SITE_URL}${getGalleryPagePath(cat.slug, p)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${p === 1 ? '0.85' : '0.7'}</priority>
-  </url>`)
+      const items = cat.items.slice((p - 1) * PAGE_SIZE, p * PAGE_SIZE)
+      entries.push({
+        path: getGalleryPagePath(cat.slug, p),
+        changefreq: 'weekly',
+        priority: p === 1 ? '0.85' : '0.7',
+        images: galleryImages(items),
+        content: { intro: cat.intro, total: cat.items.length, items },
+      })
     }
   }
 
   for (const preset of SAMPLE_PRESETS) {
-    const pageUrl = `${SITE_URL}/ornek/${preset.id}`
-    const wideImageUrl = `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`
-    urls.push(`  <url>
-    <loc>${escapeXml(pageUrl)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>${escapeXml(wideImageUrl)}</image:loc>
-      <image:title>${escapeXml(`${preset.title} — Rik'a Hat Levhası`)}</image:title>
-      <image:caption>${escapeXml(`${preset.reading} — ${preset.note}`)}</image:caption>
-    </image:image>
-  </url>`)
+    entries.push({
+      path: `/ornek/${preset.id}`,
+      changefreq: 'monthly',
+      priority: '0.8',
+      images: [
+        {
+          loc: `${SITE_URL}${PRESET_IMAGE_PREFIX}/${preset.id}.webp`,
+          title: `${preset.title} — Rik'a Hat Levhası`,
+          caption: `${preset.reading} — ${preset.note}`,
+        },
+      ],
+      content: preset,
+    })
   }
 
-  const wallpaperDetailPaths = new Set(WALLPAPER_PRESETS.map((p) => wallpaperDetailPath(p.id)))
+  const wallpaperImage = (id: string, theme: WallpaperThemeId, small: boolean) =>
+    `${SITE_URL}${PRESET_IMAGE_PREFIX}/${wallpaperFileName(id, theme, small)}`
+
   for (const wpPath of getWallpaperPaths()) {
+    const listing = getWallpaperListing(wpPath)
+    if (listing) {
+      // Galeri, renk ve konu sayfaları: sayfadaki küçük kart görselleri
+      const cards = listing.items.map((p, i) => ({ id: p.id, title: p.title, theme: listing.themeAt(i).id }))
+      entries.push({
+        path: wpPath,
+        changefreq: 'monthly',
+        priority: wpPath === WALLPAPER_GALLERY_PATH ? '0.8' : '0.7',
+        images: cards.map((c) => ({ loc: wallpaperImage(c.id, c.theme, true) })),
+        content: { cards, themes: WALLPAPER_THEMES },
+      })
+      continue
+    }
     const preset = WALLPAPER_PRESETS.find((p) => wallpaperDetailPath(p.id) === wpPath)
-    const images = preset
-      ? WALLPAPER_THEMES.map(
-          (t) => `
-    <image:image>
-      <image:loc>${escapeXml(`${SITE_URL}${PRESET_IMAGE_PREFIX}/${wallpaperFileName(preset.id, t.id)}`)}</image:loc>
-      <image:title>${escapeXml(`${preset.title} — Telefon Duvar Kâğıdı (${t.name})`)}</image:title>
-    </image:image>`
-        ).join('')
-      : ''
-    urls.push(`  <url>
-    <loc>${escapeXml(`${SITE_URL}${wpPath}`)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>${wpPath === WALLPAPER_GALLERY_PATH ? '0.8' : wallpaperDetailPaths.has(wpPath) ? '0.6' : '0.7'}</priority>${images}
-  </url>`)
+    if (!preset) continue
+    // Levha sayfası: her rengin indirilen tam boy görseli
+    entries.push({
+      path: wpPath,
+      changefreq: 'monthly',
+      priority: '0.6',
+      images: WALLPAPER_THEMES.map((t) => ({
+        loc: wallpaperImage(preset.id, t.id, false),
+        title: `${preset.title} — Telefon Duvar Kâğıdı (${t.name})`,
+      })),
+      content: { preset, text: wallpaperRikaText(preset), themes: WALLPAPER_THEMES },
+    })
   }
+
+  return entries
+}
+
+function fingerprint(content: unknown): string {
+  return createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 16)
+}
+
+export interface SitemapLastmodRecord {
+  hash: string
+  date: string
+}
+
+export type SitemapLastmodManifest = Record<string, SitemapLastmodRecord>
+
+/**
+ * Kayıtlı lastmod tarihlerini güncel içerikle karşılaştırır: içeriği değişmeyen sayfa eski tarihini
+ * korur, yeni ya da değişen sayfa `today` alır. `pnpm sitemap:lastmod` bu sonucu dosyaya yazar.
+ */
+export function buildSitemapLastmodManifest(
+  previous: SitemapLastmodManifest,
+  today: string
+): SitemapLastmodManifest {
+  const next: SitemapLastmodManifest = {}
+  for (const entry of getSitemapEntries()) {
+    if (entry.content === undefined) continue
+    const hash = fingerprint(entry.content)
+    const prev = previous[entry.path]
+    next[entry.path] = prev && prev.hash === hash ? prev : { hash, date: today }
+  }
+  return next
+}
+
+function renderSitemapImage(image: SitemapImage): string {
+  return `
+    <image:image>
+      <image:loc>${escapeXml(image.loc)}</image:loc>${image.title ? `
+      <image:title>${escapeXml(image.title)}</image:title>` : ''}${image.caption ? `
+      <image:caption>${escapeXml(image.caption)}</image:caption>` : ''}
+    </image:image>`
+}
+
+export function renderSitemapXml(manifest: SitemapLastmodManifest = SITEMAP_LASTMOD): string {
+  const today = new Date().toISOString().slice(0, 10)
+  const urls = getSitemapEntries().map((entry) => {
+    let lastmod = ''
+    if (entry.content !== undefined) {
+      // Kayıt güncel değilse (sitemap:lastmod çalıştırılmamış) sayfa değişmiş sayılır
+      const record = manifest[entry.path]
+      const date = record && record.hash === fingerprint(entry.content) ? record.date : today
+      lastmod = `
+    <lastmod>${date}</lastmod>`
+    }
+    return `  <url>
+    <loc>${escapeXml(`${SITE_URL}${entry.path}`)}</loc>${lastmod}
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>${entry.images.map(renderSitemapImage).join('')}
+  </url>`
+  })
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

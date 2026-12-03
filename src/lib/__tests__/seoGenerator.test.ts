@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { explainOttomanConversion } from '../ottomanEngine'
 import { PRESET_CATEGORIES, SAMPLE_PRESETS } from '../presets'
+import SITEMAP_LASTMOD from '../sitemap-lastmod.json'
 import {
+  buildSitemapLastmodManifest,
   CATEGORY_LIST,
   PAGE_SIZE,
   renderArdManifestJson,
@@ -72,6 +74,51 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(sitemap).toContain(`<loc>${SITE_URL}/ornekler</loc>`)
     for (const p of SAMPLE_PRESETS) {
       expect(sitemap).toContain(`<loc>${SITE_URL}/ornek/${p.id}</loc>`)
+    }
+  })
+
+  it('sitemap galeri ve kategori sayfalarındaki kare görselleri listeler', () => {
+    const sitemap = renderSitemapXml()
+    const block = (loc: string) => sitemap.split('<url>').find((b) => b.includes(`<loc>${loc}</loc>`))!
+    const gallery = block(`${SITE_URL}/ornekler`)
+    for (const p of SAMPLE_PRESETS.slice(0, PAGE_SIZE)) {
+      expect(gallery).toContain(`<image:loc>${SITE_URL}/ornek-gorsel/${p.id}-kare.webp</image:loc>`)
+    }
+    expect(gallery.match(/<image:image>/g)).toHaveLength(PAGE_SIZE)
+    const cat = CATEGORY_LIST[0]
+    expect(block(`${SITE_URL}/ornekler/kategori/${cat.slug}`)).toContain(`${cat.items[0].id}-kare.webp`)
+    expect(block(`${SITE_URL}/`)).not.toContain('<lastmod>')
+  })
+
+  it('sitemap lastmod tarihleri kayıtlı dosyadan gelir, içerik değişince bugüne döner', () => {
+    // Başarısızsa: pnpm sitemap:lastmod çalıştırıp src/lib/sitemap-lastmod.json dosyasını commit edin
+    expect(buildSitemapLastmodManifest(SITEMAP_LASTMOD, '2000-01-01')).toEqual(SITEMAP_LASTMOD)
+
+    const preset = SAMPLE_PRESETS[0]
+    const path = `/ornek/${preset.id}`
+    const manifest = { ...SITEMAP_LASTMOD, [path]: { ...SITEMAP_LASTMOD[path as keyof typeof SITEMAP_LASTMOD], date: '2001-02-03' } }
+    expect(renderSitemapXml(manifest)).toMatch(new RegExp(`<loc>${SITE_URL}${path}</loc>\\s*<lastmod>2001-02-03</lastmod>`))
+    const stale = { ...manifest, [path]: { hash: 'eski', date: '2001-02-03' } }
+    const today = new Date().toISOString().slice(0, 10)
+    expect(renderSitemapXml(stale)).toMatch(new RegExp(`<loc>${SITE_URL}${path}</loc>\\s*<lastmod>${today}</lastmod>`))
+  })
+
+  it('galeri ItemList her levhayı kare görsel ve lisans bilgisiyle VisualArtwork olarak verir', () => {
+    const html = renderGalleryPageHtml(CATEGORY_LIST[0], 1)
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) =>
+      JSON.parse(m[1])
+    )
+    const list = blocks.flat().find((b) => b['@type'] === 'CollectionPage').mainEntity
+    const first = CATEGORY_LIST[0].items[0]
+    expect(list.itemListElement).toHaveLength(Math.min(PAGE_SIZE, CATEGORY_LIST[0].items.length))
+    const art = list.itemListElement[0].item
+    expect(art['@type']).toBe('VisualArtwork')
+    expect(art['@id']).toBe(`${SITE_URL}/ornek/${first.id}`)
+    expect(art.image.contentUrl).toBe(`${SITE_URL}/ornek-gorsel/${first.id}-kare.webp`)
+    expect(html).toContain(`src="/ornek-gorsel/${first.id}-kare.webp"`)
+    for (const k of ['license', 'acquireLicensePage', 'creditText', 'copyrightNotice']) {
+      expect(art[k]).toBeTruthy()
+      expect(art.image[k]).toBeTruthy()
     }
   })
 
