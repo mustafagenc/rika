@@ -30,6 +30,7 @@ const SCHEMA_SOCIAL_PROFILES = [
   "https://www.facebook.com/rikapp.tr/",
   "https://pinterest.com/rikaapptr/",
   "https://www.youtube.com/@rikapp-tr",
+  "https://www.tiktok.com/@rikapp.tr",
 ];
 
 const SCHEMA_ORGANIZATION = {
@@ -536,6 +537,11 @@ function renderSocialLinks(): string {
             <circle cx="12" cy="12" r="9.5" />
             <path d="M8.5 20.5 11 11" />
             <path d="M10.5 14.5c.8.9 2.1 1.4 3.4 1.1 2.2-.5 3.4-2.8 3.1-5.1-.4-2.7-2.8-4.5-5.6-4.2-3 .3-5 2.7-4.5 5.4.2 1 .8 1.9 1.6 2.3" />
+          </svg>
+        </a>
+        <a href="https://www.tiktok.com/@rikapp.tr" target="_blank" rel="noopener noreferrer" title="TikTok — @rikapp.tr" aria-label="TikTok" class="footer-social-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 12a4 4 0 1 0 4 4V2a5 5 0 0 0 5 5" />
           </svg>
         </a>
         <a href="https://mustafagenc.com/iletisim" target="_blank" rel="noopener noreferrer" title="İletişim" aria-label="İletişim" class="footer-social-btn">

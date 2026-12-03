@@ -106,6 +106,27 @@ export function AtelierFooter({ onOpenOpenSource }: AtelierFooterProps) {
             </svg>
           </a>
           <a
+            href="https://www.tiktok.com/@rikapp.tr"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tooltip="TikTok — @rikapp.tr"
+            aria-label="TikTok"
+            className="inline-flex items-center justify-center w-7 h-7 rounded-md text-[#b7a58d] hover:text-[#f2d8a0] hover:bg-[#262019] transition-colors"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-3.5 h-3.5"
+              aria-hidden="true"
+            >
+              <path d="M9 12a4 4 0 1 0 4 4V2a5 5 0 0 0 5 5" />
+            </svg>
+          </a>
+          <a
             href="https://mustafagenc.com/iletisim"
             target="_blank"
             rel="noopener noreferrer"

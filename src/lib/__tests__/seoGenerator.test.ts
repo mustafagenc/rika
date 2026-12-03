@@ -106,6 +106,7 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(html).toContain('https://www.facebook.com/rikapp.tr/')
     expect(html).toContain("https://pinterest.com/rikaapptr/")
     expect(html).toContain("https://www.youtube.com/@rikapp-tr");
+    expect(html).toContain('https://www.tiktok.com/@rikapp.tr')
   })
 
   it('örnek detay sayfası geçerli JSON-LD grafı ve Pinterest paylaşım öznitelikleri içerir', () => {
@@ -128,6 +129,7 @@ describe('SEO ve statik çıktı üreticileri', () => {
     expect(parsed[0].isPartOf?.['@id']).toBe(`${SITE_URL}/#website`)
     expect(parsed[0].publisher?.['@id']).toBe(`${SITE_URL}/#organization`)
     expect(parsed[0].publisher?.sameAs).toContain('https://pinterest.com/rikaapptr/')
+    expect(parsed[0].publisher?.sameAs).toContain('https://www.tiktok.com/@rikapp.tr')
     expect(parsed[0].creditText).toContain('rikapp.tr')
     expect(parsed[0].copyrightNotice).toContain('rikapp.tr')
     expect(parsed[0].copyrightNotice).toContain('hazırlanmıştır')
