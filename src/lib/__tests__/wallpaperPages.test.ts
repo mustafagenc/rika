@@ -3,6 +3,7 @@ import { SAMPLE_PRESETS } from '../presets'
 import { WALLPAPER_PRESETS } from '../wallpapers'
 import {
   clipMetaDescription,
+  renderLlmsFullTxt,
   renderLlmsTxt,
   renderPresetDetailHtml,
   renderSitemapXml,
@@ -12,7 +13,11 @@ import {
   buildWallpaperEditUrl,
   getWallpaperPaths,
   WALLPAPER_THEMES,
+  WALLPAPER_TOPICS,
   wallpaperFileName,
+  wallpaperRikaText,
+  wallpaperThemePath,
+  wallpaperTopicPath,
 } from '../wallpapers'
 import { renderWallpaperRoute } from '../wallpaperPages'
 
@@ -60,6 +65,21 @@ describe('telefon duvar kâğıdı sayfaları', () => {
     const detail = (id: string) => renderPresetDetailHtml(SAMPLE_PRESETS.find((p) => p.id === id)!, 0)
     expect(detail('besmele')).toContain('href="/duvar-kagidi/besmele"')
     expect(detail('salavat-uzun')).not.toContain('href="/duvar-kagidi/')
+  })
+  it('llms.txt renk ve konu sayfalarını, llms-full.txt her levhayı listeler', () => {
+    const llms = renderLlmsTxt()
+    for (const t of WALLPAPER_THEMES) expect(llms).toContain(`${SITE_URL}${wallpaperThemePath(t.id)}`)
+    for (const t of WALLPAPER_TOPICS) expect(llms).toContain(`${SITE_URL}${wallpaperTopicPath(t.slug)}`)
+    const full = renderLlmsFullTxt()
+    expect(full).toContain('## Telefon Duvar Kâğıtları')
+    for (const p of WALLPAPER_PRESETS) {
+      expect(full).toContain(`${SITE_URL}/duvar-kagidi/${p.id}`)
+      expect(full).toContain(wallpaperRikaText(p).replace(/\s+/g, ' '))
+      for (const t of WALLPAPER_THEMES) {
+        expect(full).toContain(`${SITE_URL}/ornek-gorsel/${wallpaperFileName(p.id, t.id)}`)
+      }
+    }
+    expect(full.match(/-duvar-kagidi-[a-z-]+\.webp/g)).toHaveLength(200)
   })
   it('üst menü dar ekranda tek satırda kalır ve her bağlantının erişilebilir adı vardır', () => {
     for (const p of ['/duvar-kagitlari', '/duvar-kagidi/besmele']) {

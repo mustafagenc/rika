@@ -12,8 +12,12 @@ import {
   WALLPAPER_GALLERY_PATH,
   WALLPAPER_PRESETS,
   WALLPAPER_THEMES,
+  WALLPAPER_TOPICS,
   wallpaperDetailPath,
   wallpaperFileName,
+  wallpaperRikaText,
+  wallpaperThemePath,
+  wallpaperTopicPath,
 } from './wallpapers'
 
 export const SITE_URL = 'https://rikapp.tr'
@@ -1487,6 +1491,13 @@ export function renderLlmsTxt(): string {
     .map((p) => `- [${p.title}](${SITE_URL}/ornek/${p.id}): ${p.reading} — ${p.note}`)
     .join('\n')
 
+  const wallpaperThemeLinks = WALLPAPER_THEMES.map(
+    (t) => `- [${t.name}](${SITE_URL}${wallpaperThemePath(t.id)})`,
+  ).join('\n')
+  const wallpaperTopicLinks = WALLPAPER_TOPICS.map(
+    (t) => `- [${t.name} (${t.items.length} levha)](${SITE_URL}${wallpaperTopicPath(t.slug)})`,
+  ).join('\n')
+
   return `# Rik'a Hat Atölyesi
 
 > Türkçe (Osmanlıca İmlâ) ve Arapça metinleri HarfBuzz OpenType motoruyla gerçek Rik'a hattına dönüştüren, kamış kalem animasyonlu, geleneksel ebru kağıtlı ve tezhip çerçeveli vektörel hat levhası stüdyosu.
@@ -1507,6 +1518,12 @@ export function renderLlmsTxt(): string {
 
 ## Örnek Kategorileri
 ${categoryLinks}
+
+## Telefon Duvar Kâğıdı Renkleri
+${wallpaperThemeLinks}
+
+## Telefon Duvar Kâğıdı Konuları
+${wallpaperTopicLinks}
 
 ## Seçme Örnek Levhalar
 ${featuredLinks}
@@ -1533,15 +1550,38 @@ export function renderLlmsFullTxt(): string {
     return `## ${cat.name} (${cat.items.length}) — ${SITE_URL}${getGalleryPagePath(cat.slug, 1)}\n\n${lines.join('\n\n')}`
   }).join('\n\n')
 
+  const wallpaperEntries = WALLPAPER_PRESETS.map((p) =>
+    [
+      `### ${p.title}`,
+      `- Sayfa: ${SITE_URL}${wallpaperDetailPath(p.id)}`,
+      `- Kategori: ${p.category}`,
+      `- Türkçe Yazılışı / Okunuşu: ${p.reading}`,
+      `- Osmanlıca / Arapça Metin: ${wallpaperRikaText(p).replace(/\s+/g, ' ')}`,
+      ...WALLPAPER_THEMES.map(
+        (t) => `- ${t.name} (1440×3120 WebP): ${SITE_URL}${PRESET_IMAGE_PREFIX}/${wallpaperFileName(p.id, t.id)}`,
+      ),
+    ].join('\n'),
+  ).join('\n\n')
+  const wallpaperSection = `## Telefon Duvar Kâğıtları (${WALLPAPER_PRESETS.length} levha × ${WALLPAPER_THEMES.length} renk) — ${SITE_URL}${WALLPAPER_GALLERY_PATH}
+
+> Seçilmiş kısa levhaların telefon kilit ekranına göre hazırlanmış 1440×3120 WebP duvar kâğıtları. Kişisel kullanım için ücretsiz indirilir; her renk atölyede açılıp düzenlenebilir.
+
+- Renkler: ${WALLPAPER_THEMES.map((t) => `${t.name} (${SITE_URL}${wallpaperThemePath(t.id)})`).join(', ')}
+
+${wallpaperEntries}`
+
   return `# Rik'a Hat Atölyesi — Tam Eser Kataloğu (${SAMPLE_PRESETS.length} Hazır Örnek)
 
 > ${SITE_URL} üzerinde yer alan tüm hazır Rik'a hat levhalarının Türkçe yazılış/okunuş, Osmanlıca/Arapça metin, açıklama, kaynak/müellif, konu etiketleri ve görsel bağlantıları. Tüm levhalar rikapp.tr (Rik'a Hat Atölyesi) uygulamasında hazırlanmıştır.
 
 - Ana Sayfa: ${SITE_URL}/
 - Örnek Galerisi: ${SITE_URL}${GALLERY_PATH}
+- Telefon Duvar Kâğıtları: ${SITE_URL}${WALLPAPER_GALLERY_PATH}
 - Site Haritası: ${SITE_URL}/sitemap.xml
 
 ${sections}
+
+${wallpaperSection}
 `
 }
 
